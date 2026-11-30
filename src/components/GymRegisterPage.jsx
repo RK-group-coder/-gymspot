@@ -388,6 +388,26 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
   };
 
   const geocodeAddress = async (address, city, district) => {
+    const base = CITY_FALLBACK_COORDS[city] || { lat: 25.0428, lng: 121.5450 };
+    const googleKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+    if (googleKey) {
+      try {
+        const fullQuery = `${city || ''}${district || ''}${address || ''}`.trim();
+        const res = await fetch(
+          `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(fullQuery)}&language=zh-TW&region=tw&key=${encodeURIComponent(googleKey)}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data.status === 'OK' && data.results?.[0]?.geometry?.location) {
+            const { lat, lng } = data.results[0].geometry.location;
+            if (!CITY_FALLBACK_COORDS[city] || (Math.abs(lat - base.lat) <= 0.6 && Math.abs(lng - base.lng) <= 0.6)) {
+              return { lat, lng };
+            }
+          }
+        }
+      } catch {}
+    }
+
     const cleanAddr = (address || '')
       .replace(/^\d{3,6}\s*/, '')
       .replace(/[^\s市區鄉鎮]+?[里鄰]/g, '')
@@ -400,7 +420,6 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
       streetOnly && `${city} ${district} ${streetOnly}`,
       `${city} ${district}`
     ].filter((q, idx, arr) => q && arr.indexOf(q) === idx);
-    const base = CITY_FALLBACK_COORDS[city] || { lat: 25.0428, lng: 121.5450 };
     for (const q of queries) {
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&q=${encodeURIComponent(q)}`);
