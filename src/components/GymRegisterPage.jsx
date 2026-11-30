@@ -400,18 +400,22 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
       streetOnly && `${city} ${district} ${streetOnly}`,
       `${city} ${district}`
     ].filter((q, idx, arr) => q && arr.indexOf(q) === idx);
+    const base = CITY_FALLBACK_COORDS[city] || { lat: 25.0428, lng: 121.5450 };
     for (const q of queries) {
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&q=${encodeURIComponent(q)}`);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
-            return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+            const lat = parseFloat(data[0].lat);
+            const lng = parseFloat(data[0].lon);
+            if (!CITY_FALLBACK_COORDS[city] || (Math.abs(lat - base.lat) <= 0.6 && Math.abs(lng - base.lng) <= 0.6)) {
+              return { lat, lng };
+            }
           }
         }
       } catch {}
     }
-    const base = CITY_FALLBACK_COORDS[city] || { lat: 25.0428, lng: 121.5450 };
     return {
       lat: base.lat + (Math.random() - 0.5) * 0.01,
       lng: base.lng + (Math.random() - 0.5) * 0.01
