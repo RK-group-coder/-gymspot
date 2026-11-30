@@ -137,9 +137,9 @@ export default function ProfileModal({ isOpen, onClose }) {
             width: '100%',
             maxWidth: '640px',
             maxHeight: '90vh',
-            background: '#0d131f',
-            border: '1px solid #243248',
-            borderRadius: '20px',
+            background: '#ffffff',
+            border: '1px solid #e5e7eb',
+            borderRadius: '8px',
             display: 'flex',
             flexDirection: 'column',
             boxShadow: '0 25px 60px rgba(0, 0, 0, 0.7)',
@@ -224,7 +224,7 @@ export default function ProfileModal({ isOpen, onClose }) {
           {/* Profile Info Summary Header */}
           <div style={{
             padding: '18px 24px 16px',
-            borderBottom: '1px solid #1e293b'
+            borderBottom: '1px solid #e5e7eb', background: '#ffffff'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -236,9 +236,9 @@ export default function ProfileModal({ isOpen, onClose }) {
                       onChange={(e) => setCoachProfile({ ...coachProfile, name: e.target.value })}
                       placeholder="請填寫真實姓名"
                       style={{
-                        background: '#090d16',
-                        border: '1px solid #334155',
-                        borderRadius: '8px',
+                        background: '#ffffff',
+                        border: '1px solid #d1d5db',
+                        borderRadius: '6px',
                         padding: '6px 12px',
                         color: '#f8fafc',
                         fontSize: '18px',
@@ -251,9 +251,9 @@ export default function ProfileModal({ isOpen, onClose }) {
                       value={coachProfile.gender || '男'}
                       onChange={(e) => setCoachProfile({ ...coachProfile, gender: e.target.value })}
                       style={{
-                        background: '#090d16',
-                        border: '1px solid #334155',
-                        borderRadius: '8px',
+                        background: '#ffffff',
+                        border: '1px solid #d1d5db',
+                        borderRadius: '6px',
                         padding: '7px 10px',
                         color: '#f8fafc',
                         fontSize: '14px',
@@ -268,16 +268,16 @@ export default function ProfileModal({ isOpen, onClose }) {
                   </div>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                    <h2 style={{ fontSize: '22px', fontWeight: 800, color: '#f8fafc', margin: 0, letterSpacing: '0.2px' }}>
+                    <h2 style={{ fontSize: '22px', fontWeight: 800, color: '#111827', margin: 0, letterSpacing: '0.2px' }}>
                       {coachProfile.name}
                     </h2>
-                    <span style={{ fontSize: '13.5px', color: '#cbd5e1', fontWeight: 600 }}>
+                    <span style={{ fontSize: '13.5px', color: '#4b5563', fontWeight: 600 }}>
                       ({coachProfile.gender || '男'})
                     </span>
                   </div>
                 )}
                 <span style={{
-                  color: '#ffffff',
+                  color: '#374151',
                   fontSize: '13.5px',
                   fontWeight: 700,
                   letterSpacing: '0.4px'
@@ -296,10 +296,10 @@ export default function ProfileModal({ isOpen, onClose }) {
                   }
                 }}
                 style={{
-                  background: isEditing ? '#b4ff04' : '#1e293b',
-                  color: isEditing ? '#0a1402' : '#cbd5e1',
-                  border: '1px solid #334155',
-                  borderRadius: '8px',
+                  background: isEditing ? '#111827' : '#f3f4f6',
+                  color: isEditing ? '#ffffff' : '#111827',
+                  border: '1px solid #d1d5db',
+                  borderRadius: '6px',
                   padding: '7px 14px',
                   fontSize: '12px',
                   fontWeight: 800,
@@ -311,7 +311,7 @@ export default function ProfileModal({ isOpen, onClose }) {
               </button>
             </div>
 
-            <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '8px', lineHeight: 1.6 }}>
+            <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '8px', lineHeight: 1.6 }}>
               姓名請填寫真實姓名。預約場館時，系統將發送您的姓名、證照與聯絡資訊給場館方確認。
             </div>
 
@@ -343,14 +343,171 @@ export default function ProfileModal({ isOpen, onClose }) {
             flexDirection: 'column',
             gap: '22px'
           }}>
+            {/* 2. Contact Details (常駐商圈、電話、Gmail、IG) */}
+            <div>
+              <h4 style={{ fontSize: '13.5px', fontWeight: 800, color: '#111827', margin: '0 0 10px' }}>
+                聯絡方式與常駐教學地點
+              </h4>
+
+              {isEditing ? (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+                  <div>
+                    <label style={{ fontSize: '11.5px', color: '#374151', display: 'block', marginBottom: '6px', fontWeight: 600 }}>常駐教學地點</label>
+                    <input
+                      type="text"
+                      value={coachProfile.primaryAreas}
+                      onChange={(e) => setCoachProfile({ ...coachProfile, primaryAreas: e.target.value })}
+                      placeholder="例如：台北大安 / 信義 / 板橋"
+                      style={{
+                        width: '100%',
+                        background: '#ffffff',
+                        border: '1px solid #d1d5db',
+                        borderRadius: '6px',
+                        padding: '9px 12px',
+                        color: '#111827',
+                        fontSize: '13px',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '11.5px', color: '#374151', display: 'block', marginBottom: '6px', fontWeight: 600 }}>聯絡電話</label>
+                    <input
+                      type="text"
+                      value={coachProfile.phone}
+                      onChange={(e) => setCoachProfile({ ...coachProfile, phone: e.target.value })}
+                      placeholder="例如：0912-345-678"
+                      style={{
+                        width: '100%',
+                        background: '#ffffff',
+                        border: '1px solid #d1d5db',
+                        borderRadius: '6px',
+                        padding: '9px 12px',
+                        color: '#111827',
+                        fontSize: '13px',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '11.5px', color: '#374151', display: 'block', marginBottom: '6px', fontWeight: 600 }}>Gmail / 電子信箱</label>
+                    <input
+                      type="email"
+                      value={coachProfile.email}
+                      onChange={(e) => setCoachProfile({ ...coachProfile, email: e.target.value })}
+                      placeholder="例如：alex.lin@gmail.com"
+                      style={{
+                        width: '100%',
+                        background: '#ffffff',
+                        border: '1px solid #d1d5db',
+                        borderRadius: '6px',
+                        padding: '9px 12px',
+                        color: '#111827',
+                        fontSize: '13px',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '11.5px', color: '#374151', display: 'block', marginBottom: '6px', fontWeight: 600 }}>Instagram</label>
+                    <input
+                      type="text"
+                      value={coachProfile.instagram}
+                      onChange={(e) => setCoachProfile({ ...coachProfile, instagram: e.target.value })}
+                      placeholder="例如：@alex_coach_fit"
+                      style={{
+                        width: '100%',
+                        background: '#ffffff',
+                        border: '1px solid #d1d5db',
+                        borderRadius: '6px',
+                        padding: '9px 12px',
+                        color: '#111827',
+                        fontSize: '13px',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+                  {/* 1. 常駐教學地點 */}
+                  <div style={{
+                    background: '#f8fafc',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '6px',
+                    padding: '12px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    fontSize: '13px',
+                    color: '#4b5563'
+                  }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      常駐教學地點：<strong style={{ color: '#111827' }}>{coachProfile.primaryAreas}</strong>
+                    </span>
+                  </div>
+
+                  {/* 2. 聯絡電話 */}
+                  <div style={{
+                    background: '#f8fafc',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '6px',
+                    padding: '12px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    fontSize: '13px',
+                    color: '#4b5563'
+                  }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      電話：<strong style={{ color: '#111827' }}>{coachProfile.phone}</strong>
+                    </span>
+                  </div>
+
+                  {/* 3. Gmail 信箱 */}
+                  <div style={{
+                    background: '#f8fafc',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '6px',
+                    padding: '12px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    fontSize: '13px',
+                    color: '#4b5563'
+                  }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      Gmail：<strong style={{ color: '#111827' }}>{coachProfile.email}</strong>
+                    </span>
+                  </div>
+
+                  {/* 4. Instagram */}
+                  <div style={{
+                    background: '#f8fafc',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '6px',
+                    padding: '12px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    fontSize: '13px',
+                    color: '#4b5563'
+                  }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      IG：<strong style={{ color: '#111827' }}>{coachProfile.instagram}</strong>
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
             {/* 1. 專業證照（教練自主檢附證明，無官方背書字眼） */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '6px' }}>
-                <h4 style={{ fontSize: '13.5px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+                <h4 style={{ fontSize: '13.5px', fontWeight: 800, color: '#111827', margin: 0 }}>
                   專業證照（教練自行填寫，平台不審核）
                 </h4>
               </div>
-              <div style={{ fontSize: '12px', color: '#94a3b8', lineHeight: 1.7, marginBottom: '12px' }}>
+              <div style={{ fontSize: '12px', color: '#4b5563', lineHeight: 1.7, marginBottom: '12px' }}>
                 本平台不審核教練證照。於場館授課時，場館有權要求教練出示證照，請自行攜帶證照備查。預約時段前，帳號需至少填寫 1 項專業證照，否則系統將自動阻擋預約。
               </div>
 
@@ -362,15 +519,15 @@ export default function ProfileModal({ isOpen, onClose }) {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '10px',
-                    background: '#111827',
-                    border: '1px solid #1f293d',
-                    borderRadius: '10px',
+                    background: '#f8fafc',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '6px',
                     padding: '10px 14px',
                     transition: 'border-color 0.15s ease'
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, overflow: 'hidden' }}>
                       <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        <span style={{ fontSize: '13px', color: '#f1f5f9', fontWeight: 600 }}>{cert.name}</span>
+                        <span style={{ fontSize: '13px', color: '#111827', fontWeight: 600 }}>{cert.name}</span>
                         {cert.uploadDate && (
                           <span style={{ fontSize: '11px', color: '#64748b', marginLeft: '6px' }}>({cert.uploadDate})</span>
                         )}
@@ -410,9 +567,9 @@ export default function ProfileModal({ isOpen, onClose }) {
               {isEditing && (
                 <div style={{
                   marginTop: '12px',
-                  background: '#090e17',
+                  background: '#f8fafc',
                   border: '1px dashed rgba(180, 255, 4, 0.4)',
-                  borderRadius: '12px',
+                  borderRadius: '6px',
                   padding: '14px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -467,163 +624,6 @@ export default function ProfileModal({ isOpen, onClose }) {
               )}
             </div>
 
-            {/* 2. Contact Details (常駐商圈、電話、Gmail、IG) */}
-            <div>
-              <h4 style={{ fontSize: '13.5px', fontWeight: 800, color: '#f8fafc', margin: '0 0 10px' }}>
-                聯絡方式與常駐教學地點
-              </h4>
-
-              {isEditing ? (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
-                  <div>
-                    <label style={{ fontSize: '11.5px', color: '#94a3b8', display: 'block', marginBottom: '6px', fontWeight: 600 }}>常駐教學地點</label>
-                    <input
-                      type="text"
-                      value={coachProfile.primaryAreas}
-                      onChange={(e) => setCoachProfile({ ...coachProfile, primaryAreas: e.target.value })}
-                      placeholder="例如：台北大安 / 信義 / 板橋"
-                      style={{
-                        width: '100%',
-                        background: '#090d16',
-                        border: '1px solid #334155',
-                        borderRadius: '8px',
-                        padding: '9px 12px',
-                        color: '#f8fafc',
-                        fontSize: '13px',
-                        outline: 'none',
-                        boxSizing: 'border-box'
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '11.5px', color: '#94a3b8', display: 'block', marginBottom: '6px', fontWeight: 600 }}>聯絡電話</label>
-                    <input
-                      type="text"
-                      value={coachProfile.phone}
-                      onChange={(e) => setCoachProfile({ ...coachProfile, phone: e.target.value })}
-                      placeholder="例如：0912-345-678"
-                      style={{
-                        width: '100%',
-                        background: '#090d16',
-                        border: '1px solid #334155',
-                        borderRadius: '8px',
-                        padding: '9px 12px',
-                        color: '#f8fafc',
-                        fontSize: '13px',
-                        outline: 'none',
-                        boxSizing: 'border-box'
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '11.5px', color: '#94a3b8', display: 'block', marginBottom: '6px', fontWeight: 600 }}>Gmail / 電子信箱</label>
-                    <input
-                      type="email"
-                      value={coachProfile.email}
-                      onChange={(e) => setCoachProfile({ ...coachProfile, email: e.target.value })}
-                      placeholder="例如：alex.lin@gmail.com"
-                      style={{
-                        width: '100%',
-                        background: '#090d16',
-                        border: '1px solid #334155',
-                        borderRadius: '8px',
-                        padding: '9px 12px',
-                        color: '#f8fafc',
-                        fontSize: '13px',
-                        outline: 'none',
-                        boxSizing: 'border-box'
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '11.5px', color: '#94a3b8', display: 'block', marginBottom: '6px', fontWeight: 600 }}>Instagram</label>
-                    <input
-                      type="text"
-                      value={coachProfile.instagram}
-                      onChange={(e) => setCoachProfile({ ...coachProfile, instagram: e.target.value })}
-                      placeholder="例如：@alex_coach_fit"
-                      style={{
-                        width: '100%',
-                        background: '#090d16',
-                        border: '1px solid #334155',
-                        borderRadius: '8px',
-                        padding: '9px 12px',
-                        color: '#f8fafc',
-                        fontSize: '13px',
-                        outline: 'none',
-                        boxSizing: 'border-box'
-                      }}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
-                  {/* 1. 常駐教學地點 */}
-                  <div style={{
-                    background: '#111827',
-                    border: '1px solid #1f293d',
-                    borderRadius: '10px',
-                    padding: '12px 14px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    fontSize: '13px',
-                    color: '#cbd5e1'
-                  }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      常駐教學地點：<strong style={{ color: '#f8fafc' }}>{coachProfile.primaryAreas}</strong>
-                    </span>
-                  </div>
-
-                  {/* 2. 聯絡電話 */}
-                  <div style={{
-                    background: '#111827',
-                    border: '1px solid #1f293d',
-                    borderRadius: '10px',
-                    padding: '12px 14px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    fontSize: '13px',
-                    color: '#cbd5e1'
-                  }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      電話：<strong style={{ color: '#f8fafc' }}>{coachProfile.phone}</strong>
-                    </span>
-                  </div>
-
-                  {/* 3. Gmail 信箱 */}
-                  <div style={{
-                    background: '#111827',
-                    border: '1px solid #1f293d',
-                    borderRadius: '10px',
-                    padding: '12px 14px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    fontSize: '13px',
-                    color: '#cbd5e1'
-                  }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      Gmail：<strong style={{ color: '#f8fafc' }}>{coachProfile.email}</strong>
-                    </span>
-                  </div>
-
-                  {/* 4. Instagram */}
-                  <div style={{
-                    background: '#111827',
-                    border: '1px solid #1f293d',
-                    borderRadius: '10px',
-                    padding: '12px 14px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    fontSize: '13px',
-                    color: '#cbd5e1'
-                  }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      IG：<strong style={{ color: '#f8fafc' }}>{coachProfile.instagram}</strong>
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </div>
