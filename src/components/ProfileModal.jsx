@@ -551,7 +551,14 @@ export default function ProfileModal({ isOpen, onClose }) {
                 </h4>
               </div>
               <div style={{ fontSize: '12px', color: '#4b5563', lineHeight: 1.7, marginBottom: '12px' }}>
-                本平台不審核教練證照。於場館授課時，場館有權要求教練出示證照，請自行攜帶證照備查。預約時段前，帳號需至少填寫 1 項專業證照，否則系統將自動阻擋預約。
+                本平台不審核教練證照。於場館授課時，場館有權要求教練出示證照，請自行攜帶證照備查。預約時段前，帳號需至少填寫 1 項專業證照，否則系統將自動阻擋預約。可參閱
+                <a
+                  href="/coach-terms"
+                  style={{ color: '#2563eb', textDecoration: 'underline', fontWeight: 700, margin: '0 2px' }}
+                >
+                  GYMspot 自由教練服務條款
+                </a>
+                第二條。
               </div>
 
               {/* 證照清單（跟隨整個頁面一起滑動，點擊展開完整名稱，不顯示日期） */}
