@@ -1796,6 +1796,178 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
 
                   </div>
                 </div>
+
+                {/* 即時模擬預覽區塊 */}
+                <div style={{
+                  marginTop: '24px',
+                  paddingTop: '20px',
+                  borderTop: '1px solid #1e293b'
+                }}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                    marginBottom: '14px'
+                  }}>
+                    <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#e2e8f0' }}>
+                      即時上架畫面預覽
+                      <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#94a3b8', marginLeft: '8px' }}>
+                        上傳照片後可即時查看實際呈現效果
+                      </span>
+                    </div>
+                  </div>
+
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+                    gap: '18px',
+                    alignItems: 'start'
+                  }}>
+                    {/* 預覽 1：首頁場館卡片 */}
+                    <div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#94a3b8', marginBottom: '8px' }}>
+                        1. 首頁場館卡片（顯示「首頁圖」）
+                      </div>
+                      <div style={{
+                        background: '#0d131f',
+                        border: '1.5px solid #b4ff04',
+                        borderRadius: '14px',
+                        overflow: 'hidden',
+                        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)'
+                      }}>
+                        <div style={{ position: 'relative', aspectRatio: '16 / 9', background: '#121927' }}>
+                          {coverPhoto ? (
+                            <img
+                              src={coverPhoto.preview}
+                              alt="首頁卡片預覽"
+                              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                            />
+                          ) : (
+                            <div style={{
+                              width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
+                              alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '12px', gap: '6px'
+                            }}>
+                              <ImageIcon size={24} color="#475569" />
+                              <span>尚未上傳首頁圖</span>
+                            </div>
+                          )}
+                          <div style={{
+                            position: 'absolute', bottom: '8px', right: '8px',
+                            background: 'rgba(10, 15, 26, 0.85)', border: '1px solid #243248',
+                            borderRadius: '999px', padding: '3px 8px', fontSize: '10.5px', color: '#e2e8f0', fontWeight: 700
+                          }}>
+                            距您 757 m
+                          </div>
+                        </div>
+                        <div style={{ padding: '12px 14px' }}>
+                          <div style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>
+                            {formData.city || '台北市'} · {formData.district || '大安區'}
+                          </div>
+                          <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#f8fafc', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {formData.name || '您的場館名稱'}
+                          </div>
+                          <div style={{
+                            marginTop: '10px', padding: '8px 10px', background: '#121927',
+                            border: '1px solid #1e293b', borderRadius: '8px',
+                            display: 'flex', alignItems: 'center', justifyContent: 'space-between'
+                          }}>
+                            <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>小時制場租</span>
+                            <span style={{ fontSize: '15px', fontWeight: 900, color: '#b4ff04' }}>
+                              ${formData.hourlyRate || '180'}<span style={{ fontSize: '11px', fontWeight: 600, color: '#94a3b8' }}>/小時</span>
+                            </span>
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px', marginTop: '10px' }}>
+                            <div style={{ background: '#121927', border: '1px solid #243248', borderRadius: '7px', padding: '6px 4px', textAlign: 'center', fontSize: '11px', color: '#cbd5e1', fontWeight: 700 }}>
+                              預約上課
+                            </div>
+                            <div style={{ background: '#121927', border: '1px solid #243248', borderRadius: '7px', padding: '6px 4px', textAlign: 'center', fontSize: '11px', color: '#cbd5e1', fontWeight: 700 }}>
+                              查看場館
+                            </div>
+                            <div style={{ background: '#b4ff04', borderRadius: '7px', padding: '6px 4px', textAlign: 'center', fontSize: '11px', color: '#0a1402', fontWeight: 800 }}>
+                              路線導航
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 預覽 2：查看場館詳情頁 */}
+                    <div>
+                      <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#94a3b8', marginBottom: '8px' }}>
+                        2. 查看場館詳情（上方封面＋下方照片牆）
+                      </div>
+                      <div style={{
+                        background: '#0d131f',
+                        border: '1px solid #243248',
+                        borderRadius: '14px',
+                        overflow: 'hidden',
+                        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)'
+                      }}>
+                        {/* 頂部封面 Banner */}
+                        <div style={{ position: 'relative', height: '105px', background: '#121927' }}>
+                          {coverPhoto ? (
+                            <img
+                              src={coverPhoto.preview}
+                              alt="詳情頁封面預覽"
+                              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.65 }}
+                            />
+                          ) : null}
+                          <div style={{
+                            position: 'absolute', inset: 0,
+                            background: 'linear-gradient(to top, rgba(13,19,31,0.98) 10%, rgba(13,19,31,0.35) 100%)',
+                            padding: '10px 12px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end'
+                          }}>
+                            <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {formData.name || '您的場館名稱'}
+                            </div>
+                            <div style={{ fontSize: '10.5px', color: '#94a3b8', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {(formData.city || '台北市') + (formData.district || '大安區') + (formData.address || '忠孝東路四段 181 巷 35 號')}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* 照片牆預覽 */}
+                        <div style={{ padding: '12px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                            <span style={{ fontSize: '12px', fontWeight: 800, color: '#f8fafc' }}>場館／器材照片牆</span>
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: '#b4ff04' }}>
+                              共 {venuePhotos.length} 張
+                            </span>
+                          </div>
+                          {venuePhotos.length > 0 ? (
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                              {venuePhotos.slice(0, 4).map((photo, idx) => (
+                                <div key={idx} style={{ aspectRatio: '4 / 3', borderRadius: '8px', overflow: 'hidden', background: '#121927', border: '1px solid #1e293b' }}>
+                                  <img
+                                    src={photo.preview}
+                                    alt={`照片牆預覽 ${idx + 1}`}
+                                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div style={{
+                              display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px'
+                            }}>
+                              {[1, 2].map((n) => (
+                                <div key={n} style={{
+                                  aspectRatio: '4 / 3', borderRadius: '8px', background: '#121927',
+                                  border: '1px dashed #243248', display: 'flex', alignItems: 'center',
+                                  justifyContent: 'center', color: '#475569', fontSize: '11px'
+                                }}>
+                                  尚未上傳
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* SECTION 7: 合作條款 */}
