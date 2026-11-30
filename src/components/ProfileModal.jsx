@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { getStoredCoachCerts } from '../utils/certUtils';
 import { upsertCoachMemberToSupabase } from '../lib/supabaseService';
+import { TAIWAN_CITIES, TAIWAN_DISTRICTS } from '../utils/geo';
 
 export default function ProfileModal({ isOpen, onClose }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -69,6 +70,7 @@ export default function ProfileModal({ isOpen, onClose }) {
 
   // State for adding a new certification
   const [newCertName, setNewCertName] = useState('');
+  const [expandedCertId, setExpandedCertId] = useState(null);
 
   const [savedSuccess, setSavedSuccess] = useState(false);
 
@@ -240,7 +242,7 @@ export default function ProfileModal({ isOpen, onClose }) {
                         border: '1px solid #d1d5db',
                         borderRadius: '6px',
                         padding: '6px 12px',
-                        color: '#f8fafc',
+                        color: '#111827',
                         fontSize: '18px',
                         fontWeight: 800,
                         outline: 'none',
@@ -255,7 +257,7 @@ export default function ProfileModal({ isOpen, onClose }) {
                         border: '1px solid #d1d5db',
                         borderRadius: '6px',
                         padding: '7px 10px',
-                        color: '#f8fafc',
+                        color: '#111827',
                         fontSize: '14px',
                         fontWeight: 700,
                         outline: 'none',
@@ -352,24 +354,65 @@ export default function ProfileModal({ isOpen, onClose }) {
               {isEditing ? (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
                   <div>
-                    <label style={{ fontSize: '11.5px', color: '#374151', display: 'block', marginBottom: '6px', fontWeight: 600 }}>常駐教學地點</label>
-                    <input
-                      type="text"
-                      value={coachProfile.primaryAreas}
-                      onChange={(e) => setCoachProfile({ ...coachProfile, primaryAreas: e.target.value })}
-                      placeholder="例如：台北大安 / 信義 / 板橋"
-                      style={{
-                        width: '100%',
-                        background: '#ffffff',
-                        border: '1px solid #d1d5db',
-                        borderRadius: '6px',
-                        padding: '9px 12px',
-                        color: '#111827',
-                        fontSize: '13px',
-                        outline: 'none',
-                        boxSizing: 'border-box'
-                      }}
-                    />
+                    <label style={{ fontSize: '11.5px', color: '#374151', display: 'block', marginBottom: '6px', fontWeight: 600 }}>常駐教學地點（縣市 / 行政區）</label>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <select
+                        value={coachProfile.city || (coachProfile.primaryAreas?.split(/\s+/)[0] && TAIWAN_CITIES.includes(coachProfile.primaryAreas.split(/\s+/)[0]) ? coachProfile.primaryAreas.split(/\s+/)[0] : '台北市')}
+                        onChange={(e) => {
+                          const nextCity = e.target.value;
+                          const nextDistrict = (TAIWAN_DISTRICTS[nextCity] && TAIWAN_DISTRICTS[nextCity][0]) || '';
+                          setCoachProfile({
+                            ...coachProfile,
+                            city: nextCity,
+                            district: nextDistrict,
+                            primaryAreas: `${nextCity} ${nextDistrict}`.trim()
+                          });
+                        }}
+                        style={{
+                          flex: 1,
+                          background: '#ffffff',
+                          border: '1px solid #d1d5db',
+                          borderRadius: '6px',
+                          padding: '9px 8px',
+                          color: '#111827',
+                          fontSize: '13px',
+                          outline: 'none',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {TAIWAN_CITIES.map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={coachProfile.district || (coachProfile.primaryAreas?.split(/\s+/)[1] || (TAIWAN_DISTRICTS[coachProfile.city || '台北市']?.[0] || ''))}
+                        onChange={(e) => {
+                          const nextDistrict = e.target.value;
+                          const curCity = coachProfile.city || (coachProfile.primaryAreas?.split(/\s+/)[0] && TAIWAN_CITIES.includes(coachProfile.primaryAreas.split(/\s+/)[0]) ? coachProfile.primaryAreas.split(/\s+/)[0] : '台北市');
+                          setCoachProfile({
+                            ...coachProfile,
+                            city: curCity,
+                            district: nextDistrict,
+                            primaryAreas: `${curCity} ${nextDistrict}`.trim()
+                          });
+                        }}
+                        style={{
+                          flex: 1,
+                          background: '#ffffff',
+                          border: '1px solid #d1d5db',
+                          borderRadius: '6px',
+                          padding: '9px 8px',
+                          color: '#111827',
+                          fontSize: '13px',
+                          outline: 'none',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {(TAIWAN_DISTRICTS[coachProfile.city || (coachProfile.primaryAreas?.split(/\s+/)[0] && TAIWAN_CITIES.includes(coachProfile.primaryAreas.split(/\s+/)[0]) ? coachProfile.primaryAreas.split(/\s+/)[0] : '台北市')] || []).map((d) => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                   <div>
                     <label style={{ fontSize: '11.5px', color: '#374151', display: 'block', marginBottom: '6px', fontWeight: 600 }}>聯絡電話</label>
@@ -511,30 +554,39 @@ export default function ProfileModal({ isOpen, onClose }) {
                 本平台不審核教練證照。於場館授課時，場館有權要求教練出示證照，請自行攜帶證照備查。預約時段前，帳號需至少填寫 1 項專業證照，否則系統將自動阻擋預約。
               </div>
 
-              {/* 證照清單（證照較多時於此區單獨滾動） */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '175px', overflowY: 'auto', paddingRight: '2px' }}>
-                {coachProfile.certifications.map((cert) => (
-                  <div key={cert.id} style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    background: '#f8fafc',
-                    border: '1px solid #e5e7eb',
-                    borderRadius: '6px',
-                    padding: '10px 14px',
-                    transition: 'border-color 0.15s ease'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, overflow: 'hidden' }}>
-                      <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        <span style={{ fontSize: '13px', color: '#111827', fontWeight: 600 }}>{cert.name}</span>
-                        {cert.uploadDate && (
-                          <span style={{ fontSize: '11px', color: '#64748b', marginLeft: '6px' }}>({cert.uploadDate})</span>
-                        )}
+              {/* 證照清單（跟隨整個頁面一起滑動，點擊展開完整名稱，不顯示日期） */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {coachProfile.certifications.map((cert) => {
+                  const isExpanded = expandedCertId === cert.id;
+                  return (
+                    <div
+                      key={cert.id}
+                      onClick={() => setExpandedCertId(isExpanded ? null : cert.id)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        background: '#f8fafc',
+                        border: '1px solid #e5e7eb',
+                        borderRadius: '6px',
+                        padding: '10px 14px',
+                        cursor: 'pointer',
+                        transition: 'border-color 0.15s ease'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
+                        <div style={{
+                          overflow: isExpanded ? 'visible' : 'hidden',
+                          textOverflow: isExpanded ? 'clip' : 'ellipsis',
+                          whiteSpace: isExpanded ? 'normal' : 'nowrap',
+                          wordBreak: isExpanded ? 'break-word' : 'normal'
+                        }}>
+                          <span style={{ fontSize: '13px', color: '#111827', fontWeight: 600 }}>{cert.name}</span>
+                        </div>
                       </div>
-                    </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
 
                       {/* 編輯模式下的刪除按鈕 */}
                       {isEditing && (
@@ -560,23 +612,24 @@ export default function ProfileModal({ isOpen, onClose }) {
                       )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
-              {/* 編輯模式下：新增證照表單 (強制必須檢附照片) */}
+              {/* 編輯模式下：新增證照表單 */}
               {isEditing && (
                 <div style={{
                   marginTop: '12px',
                   background: '#f8fafc',
-                  border: '1px dashed rgba(180, 255, 4, 0.4)',
+                  border: '1px dashed #d1d5db',
                   borderRadius: '6px',
                   padding: '14px',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '10px'
                 }}>
-                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Plus size={15} color="#b4ff04" />
+                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#111827', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Plus size={15} color="#111827" />
                     <span>新增專業證照</span>
                   </div>
 
@@ -587,27 +640,26 @@ export default function ProfileModal({ isOpen, onClose }) {
                     placeholder="請輸入證照名稱（例如：NASM-CPT、CPR+AED 等）"
                     style={{
                       width: '100%',
-                      background: '#111827',
-                      border: '1px solid #334155',
-                      borderRadius: '8px',
+                      background: '#ffffff',
+                      border: '1px solid #d1d5db',
+                      borderRadius: '6px',
                       padding: '8px 12px',
-                      color: '#f8fafc',
+                      color: '#111827',
                       fontSize: '12.5px',
                       outline: 'none',
                       boxSizing: 'border-box'
                     }}
                   />
 
-
                   <button
                     type="button"
                     onClick={handleAddCertification}
                     style={{
-                      background: 'linear-gradient(135deg, #b4ff04 0%, #8ce000 100%)',
-                      color: '#0a1402',
+                      background: '#111827',
+                      color: '#b4ff04',
                       border: 'none',
-                      borderRadius: '8px',
-                      padding: '8px',
+                      borderRadius: '6px',
+                      padding: '9px',
                       fontSize: '12.5px',
                       fontWeight: 900,
                       cursor: 'pointer',
