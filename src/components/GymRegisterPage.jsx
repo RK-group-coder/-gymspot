@@ -1837,7 +1837,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                         overflow: 'hidden',
                         boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)'
                       }}>
-                        <div style={{ position: 'relative', aspectRatio: '16 / 9', background: '#121927' }}>
+                        <div style={{ position: 'relative', height: '170px', background: '#121927' }}>
                           {coverPhoto ? (
                             <img
                               src={coverPhoto.preview}
@@ -1906,7 +1906,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                         boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)'
                       }}>
                         {/* 頂部封面 Banner */}
-                        <div style={{ position: 'relative', height: '105px', background: '#121927' }}>
+                        <div style={{ position: 'relative', aspectRatio: '3 / 1', background: '#121927' }}>
                           {coverPhoto ? (
                             <img
                               src={coverPhoto.preview}
@@ -1937,9 +1937,9 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                             </span>
                           </div>
                           {venuePhotos.length > 0 ? (
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                              {venuePhotos.slice(0, 4).map((photo, idx) => (
-                                <div key={idx} style={{ aspectRatio: '4 / 3', borderRadius: '8px', overflow: 'hidden', background: '#121927', border: '1px solid #1e293b' }}>
+                            <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '4px' }}>
+                              {venuePhotos.map((photo, idx) => (
+                                <div key={idx} style={{ flex: '0 0 190px', height: '134px', borderRadius: '12px', overflow: 'hidden', background: '#121927', border: '1px solid #222222' }}>
                                   <img
                                     src={photo.preview}
                                     alt={`照片牆預覽 ${idx + 1}`}
@@ -1950,11 +1950,11 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                             </div>
                           ) : (
                             <div style={{
-                              display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px'
+                              display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '4px'
                             }}>
                               {[1, 2].map((n) => (
                                 <div key={n} style={{
-                                  aspectRatio: '4 / 3', borderRadius: '8px', background: '#121927',
+                                  flex: '0 0 190px', height: '134px', borderRadius: '12px', background: '#121927',
                                   border: '1px dashed #243248', display: 'flex', alignItems: 'center',
                                   justifyContent: 'center', color: '#475569', fontSize: '11px'
                                 }}>
