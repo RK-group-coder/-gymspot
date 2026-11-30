@@ -354,8 +354,8 @@ export default function ProfileModal({ isOpen, onClose }) {
                 本平台不審核教練證照。於場館授課時，場館有權要求教練出示證照，請自行攜帶證照備查。預約時段前，帳號需至少填寫 1 項專業證照，否則系統將自動阻擋預約。
               </div>
 
-              {/* 證照清單 */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {/* 證照清單（證照較多時於此區單獨滾動） */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '175px', overflowY: 'auto', paddingRight: '2px' }}>
                 {coachProfile.certifications.map((cert) => (
                   <div key={cert.id} style={{
                     display: 'flex',
@@ -557,7 +557,7 @@ export default function ProfileModal({ isOpen, onClose }) {
                   </div>
                 </div>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
                   {/* 1. 常駐教學地點 */}
                   <div style={{
                     background: '#111827',
@@ -624,32 +624,6 @@ export default function ProfileModal({ isOpen, onClose }) {
                 </div>
               )}
             </div>
-          </div>
-
-          {/* Footer */}
-          <div style={{
-            padding: '14px 24px',
-            borderTop: '1px solid #1e293b',
-            display: 'flex',
-            justifyContent: 'flex-end',
-            background: '#090d16'
-          }}>
-            <button
-              onClick={onClose}
-              style={{
-                background: '#1e293b',
-                color: '#f8fafc',
-                border: '1px solid #334155',
-                borderRadius: '8px',
-                padding: '8px 18px',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              關閉頁面
-            </button>
           </div>
         </div>
       </div>
