@@ -388,11 +388,18 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
   };
 
   const geocodeAddress = async (address, city, district) => {
+    const cleanAddr = (address || '')
+      .replace(/^\d{3,6}\s*/, '')
+      .replace(/[^\s市區鄉鎮]+?[里鄰]/g, '')
+      .replace(/(之\d+|\d+樓.*|[Bb]?\d+[Ff].*)$/g, '')
+      .trim();
+    const streetOnly = cleanAddr.replace(/\d+巷.*|\d+弄.*|\d+號.*/g, '').trim();
     const queries = [
+      cleanAddr && `${city} ${district} ${cleanAddr}`,
       address,
-      `${city} ${district} ${address}`,
+      streetOnly && `${city} ${district} ${streetOnly}`,
       `${city} ${district}`
-    ].filter(Boolean);
+    ].filter((q, idx, arr) => q && arr.indexOf(q) === idx);
     for (const q of queries) {
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&q=${encodeURIComponent(q)}`);

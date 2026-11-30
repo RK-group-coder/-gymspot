@@ -377,8 +377,23 @@ export default function App() {
       return 0;
     });
 
+    // 5. 若有選取場館，將該場館置頂，其餘場館依距離該場館由近到遠排序
+    if (selectedGym) {
+      const selectedItem = list.find(g => g.id === selectedGym.id);
+      if (selectedItem) {
+        const others = list
+          .filter(g => g.id !== selectedGym.id)
+          .sort((a, b) => {
+            const distA = calculateDistanceKm(selectedGym.lat, selectedGym.lng, a.lat, a.lng);
+            const distB = calculateDistanceKm(selectedGym.lat, selectedGym.lng, b.lat, b.lng);
+            return distA - distB;
+          });
+        list = [selectedItem, ...others];
+      }
+    }
+
     return list;
-  }, [gyms, userLocation, activeCity, activeDistrict, searchQuery, sortBy]);
+  }, [gyms, userLocation, activeCity, activeDistrict, searchQuery, sortBy, selectedGym]);
 
   const verifiedCount = useMemo(() => gyms.filter(g => g.isVerified).length, [gyms]);
 
