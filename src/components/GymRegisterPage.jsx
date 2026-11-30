@@ -362,6 +362,55 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
     setIsTermsModalOpen(false);
   };
 
+  const CITY_FALLBACK_COORDS = {
+    '台北市': { lat: 25.0428, lng: 121.5450 },
+    '新北市': { lat: 25.0135, lng: 121.4645 },
+    '基隆市': { lat: 25.1276, lng: 121.7392 },
+    '桃園市': { lat: 24.9936, lng: 121.3010 },
+    '新竹市': { lat: 24.8138, lng: 120.9675 },
+    '新竹縣': { lat: 24.8387, lng: 121.0177 },
+    '苗栗縣': { lat: 24.5602, lng: 120.8214 },
+    '台中市': { lat: 24.1477, lng: 120.6736 },
+    '彰化縣': { lat: 24.0518, lng: 120.5161 },
+    '南投縣': { lat: 23.9609, lng: 120.9719 },
+    '雲林縣': { lat: 23.7092, lng: 120.4313 },
+    '嘉義市': { lat: 23.4801, lng: 120.4491 },
+    '嘉義縣': { lat: 23.4518, lng: 120.2555 },
+    '台南市': { lat: 22.9997, lng: 120.2270 },
+    '高雄市': { lat: 22.6273, lng: 120.3014 },
+    '屏東縣': { lat: 22.6762, lng: 120.4929 },
+    '宜蘭縣': { lat: 24.7021, lng: 121.7378 },
+    '花蓮縣': { lat: 23.9872, lng: 121.6016 },
+    '台東縣': { lat: 22.7583, lng: 121.1444 },
+    '澎湖縣': { lat: 23.5712, lng: 119.5793 },
+    '金門縣': { lat: 24.4493, lng: 118.3767 },
+    '連江縣': { lat: 26.1505, lng: 119.9499 }
+  };
+
+  const geocodeAddress = async (address, city, district) => {
+    const queries = [
+      address,
+      `${city} ${district} ${address}`,
+      `${city} ${district}`
+    ].filter(Boolean);
+    for (const q of queries) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&q=${encodeURIComponent(q)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+          }
+        }
+      } catch {}
+    }
+    const base = CITY_FALLBACK_COORDS[city] || { lat: 25.0428, lng: 121.5450 };
+    return {
+      lat: base.lat + (Math.random() - 0.5) * 0.01,
+      lng: base.lng + (Math.random() - 0.5) * 0.01
+    };
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!coverPhoto) {
@@ -382,7 +431,8 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
     }
     setIsSubmitting(true);
 
-    setTimeout(() => {
+    setTimeout(async () => {
+      const coords = await geocodeAddress(formData.address, formData.city, formData.district);
       const hourlyPrice = Number(formData.hourlyRate) || 200;
       const coachIntroText = formData.coachIntro?.trim() || '無特殊介紹';
       const gymIntroText = formData.gymIntro?.trim() || '無場館介紹';
@@ -395,8 +445,8 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
         district: formData.district || '市區',
         address: formData.address || `${formData.city}${formData.district}`,
         nearMrt: '交通便利',
-        lat: 25.0400 + (Math.random() - 0.5) * 0.05,
-        lng: 121.5400 + (Math.random() - 0.5) * 0.05,
+        lat: coords.lat,
+        lng: coords.lng,
         rating: 5.0,
         reviewCount: 1,
         phone: formData.phone || '02-8888-9999',
