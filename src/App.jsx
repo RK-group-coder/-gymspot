@@ -44,6 +44,60 @@ export default function App() {
     return INITIAL_GYMS;
   });
 
+  useEffect(() => {
+    const supaUrl = import.meta.env.VITE_SUPABASE_URL;
+    const supaKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    if (!supaUrl || !supaKey) return;
+    fetch(`${supaUrl}/rest/v1/gym_applications?status=eq.approved&select=*`, {
+      headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` }
+    })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows) => {
+        if (!Array.isArray(rows) || rows.length === 0) return;
+        const supaGyms = rows.map((app) => ({
+          id: app.id,
+          name: app.name,
+          brand: app.short_name || app.name,
+          city: app.city,
+          district: app.district,
+          address: app.address,
+          nearMrt: '交通便利',
+          lat: app.lat || 25.04,
+          lng: app.lng || 121.54,
+          rating: 5.0,
+          reviewCount: 1,
+          phone: app.phone,
+          email: app.email,
+          lineId: '',
+          igHandle: '',
+          gymIntro: app.gym_intro?.trim() || '無場館介紹',
+          coachIntro: app.coach_intro?.trim() || '無特殊介紹',
+          coverImage: app.cover_image || (Array.isArray(app.photos) && app.photos[0]) || '',
+          photos: Array.isArray(app.photos) ? app.photos : [],
+          pricing: {
+            hourlyRate: app.hourly_rate || 200,
+            offPeakPerHour: app.hourly_rate || 200,
+            peakPerHour: app.hourly_rate || 200,
+            studentCleanFee: 0,
+            cleanFeeDesc: '免收學員人頭清潔費',
+            peakHoursRange: '全時段開放',
+            offPeakHoursRange: '依週時段表格勾選開放',
+            packageDeals: []
+          },
+          availableSchedule: app.available_schedule || {},
+          openSlotsCount: 112,
+          equipment: { squatRacks: 2, benches: 3, dumbbellsMaxKg: 40, cableMachines: 2, cardioMachines: 4, hasTurf: false, hasShower: true, hasLocker: true },
+          tags: ['新進合作場館'],
+          isVerified: true
+        }));
+        setGyms((prev) => {
+          const supaIds = new Set(supaGyms.map((g) => g.id));
+          return [...supaGyms, ...prev.filter((g) => !supaIds.has(g.id))];
+        });
+      })
+      .catch(() => {});
+  }, []);
+
   // User Location State (Default: 台北大安商圈)
   const [userLocation, setUserLocation] = useState({
     lat: 25.0416,
