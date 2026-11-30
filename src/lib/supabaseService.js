@@ -162,3 +162,4 @@ export async function addVenueBookingToSupabase(b) {
     if (error) console.warn('[Supabase] addVenueBooking error:', error.message);
   } catch {}
 }
+
