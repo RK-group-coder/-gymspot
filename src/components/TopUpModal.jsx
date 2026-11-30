@@ -43,6 +43,8 @@ export const PLANS = [
 
 export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
   const [selected, setSelected] = useState('p2');
+  const [dragY, setDragY] = useState(0);
+  const [touchStartY, setTouchStartY] = useState(null);
   const [checkoutStep, setCheckoutStep] = useState(false);
   const [buyerName, setBuyerName] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
@@ -177,7 +179,34 @@ export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
         }
       `}</style>
 
-      <div className="topup-dialog" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="topup-dialog"
+        onClick={(e) => e.stopPropagation()}
+        onTouchStart={(e) => {
+          if (e.currentTarget.scrollTop <= 0 && e.touches && e.touches.length === 1) {
+            setTouchStartY(e.touches[0].clientY);
+          }
+        }}
+        onTouchMove={(e) => {
+          if (touchStartY === null) return;
+          const delta = e.touches[0].clientY - touchStartY;
+          if (delta > 0) {
+            setDragY(delta);
+          }
+        }}
+        onTouchEnd={() => {
+          if (dragY > 90) {
+            onClose();
+          } else {
+            setDragY(0);
+          }
+          setTouchStartY(null);
+        }}
+        style={{
+          transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
+          transition: touchStartY === null ? 'transform 0.2s ease' : 'none'
+        }}
+      >
         <div className="topup-drag-bar" />
 
         {!checkoutStep ? (
