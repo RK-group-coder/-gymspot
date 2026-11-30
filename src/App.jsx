@@ -362,12 +362,29 @@ export default function App() {
         name: `我的即時 GPS 座標 (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`
       });
       setSelectedPresetLocId(null);
+      setSelectedGym(null);
+      setActiveCity('全部縣市');
+      setActiveDistrict('全部行政區');
     } catch (err) {
       alert(err.message || '無法取得目前定位，已保留常用商圈');
     } finally {
       setIsLocating(false);
     }
   };
+
+  // Auto-locate on initial load (silent fallback if denied)
+  useEffect(() => {
+    getCurrentPositionAsync()
+      .then((pos) => {
+        setUserLocation({
+          lat: pos.lat,
+          lng: pos.lng,
+          name: `我的即時 GPS 座標 (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`
+        });
+        setSelectedPresetLocId(null);
+      })
+      .catch(() => {});
+  }, []);
 
   // Handle Gym Registered Success
   const handleRegisterSuccess = (newGym) => {
