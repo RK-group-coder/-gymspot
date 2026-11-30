@@ -1836,9 +1836,9 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                         borderRadius: '14px',
                         overflow: 'hidden',
                         boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
-                        maxWidth: '370px'
+                        maxWidth: '420px'
                       }}>
-                        <div style={{ position: 'relative', height: '170px', background: '#121927' }}>
+                        <div style={{ position: 'relative', aspectRatio: '2.47 / 1', background: '#121927' }}>
                           {coverPhoto ? (
                             <img
                               src={coverPhoto.preview}
@@ -1907,7 +1907,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                         boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)'
                       }}>
                         {/* 頂部封面 Banner */}
-                        <div style={{ position: 'relative', aspectRatio: '3.6 / 1', background: '#121927' }}>
+                        <div style={{ position: 'relative', aspectRatio: '3.7 / 1', background: '#121927' }}>
                           {coverPhoto ? (
                             <img
                               src={coverPhoto.preview}
