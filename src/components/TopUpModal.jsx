@@ -149,6 +149,8 @@ export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
           .topup-overlay {
             align-items: flex-end;
             padding: 0;
+            overscroll-behavior: contain;
+            touch-action: none;
           }
           .topup-dialog {
             max-width: none;
@@ -157,6 +159,8 @@ export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
             border-bottom: none;
             animation: sheetUp 0.25s cubic-bezier(0.22, 1, 0.36, 1);
             padding-bottom: env(safe-area-inset-bottom);
+            overscroll-behavior: contain;
+            touch-action: pan-y;
           }
           .topup-drag-bar {
             display: block;

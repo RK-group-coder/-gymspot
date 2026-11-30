@@ -35,6 +35,11 @@
   padding: 0;
 }
 
+html,
+body {
+  overscroll-behavior: none;
+}
+
 body {
   font-family: var(--font-sans);
   background-color: var(--bg-primary);
@@ -469,6 +474,6 @@ body {
     padding: 12px 0 10px; flex-shrink: 0; cursor: grab; touch-action: none; user-select: none;
   }
   .sheet-handle { width: 42px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.55); }
-  .app-list-scroll { padding: 10px 12px 70px !important; gap: 12px !important; }
+  .app-list-scroll { padding: 10px 12px 70px !important; gap: 12px !important; overscroll-behavior: contain !important; }
   .leaflet-control-zoom { display: none !important; }
 }
