@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
 import { TAIWAN_DISTRICTS } from './utils/geo';
 import CoachMapFilter from './components/CoachMapFilter';
@@ -555,7 +555,7 @@ export default function App() {
   // Full-page /about route
   if (currentPath === '/about' || currentPath === '/about/') {
     return (
-      <div style={{ minHeight: '100vh', background: '#070a10', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ minHeight: '100vh', background: '#000000', display: 'flex', flexDirection: 'column' }}>
         <Navbar
           onNavigateHome={() => navigateTo('/')}
           onOpenProfile={() => setIsProfileModalOpen(true)}
@@ -627,7 +627,7 @@ export default function App() {
     currentPath === '/join'
   ) {
     return (
-      <div style={{ minHeight: '100vh', background: '#070a10', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ minHeight: '100vh', background: '#000000', display: 'flex', flexDirection: 'column' }}>
         <Navbar
           onNavigateHome={() => navigateTo('/')}
           onOpenProfile={() => setIsProfileModalOpen(true)}
@@ -714,7 +714,7 @@ export default function App() {
   }
 
   return (
-    <div style={{ height: '100vh', maxHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#0a0d14', overflow: 'hidden' }}>
+    <div style={{ height: '100vh', maxHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#000000', overflow: 'hidden' }}>
       {/* 1. Header Navbar */}
       <Navbar
         onOpenProfile={() => setIsProfileModalOpen(true)}
@@ -872,7 +872,7 @@ export default function App() {
           height: '100%',
           position: 'relative',
           overflow: 'hidden',
-          background: '#090d16'
+          background: '#000000'
         }}>
           <LeafletMap
             gyms={processedGyms}

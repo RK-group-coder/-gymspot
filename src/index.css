@@ -1,7 +1,7 @@
-@import "leaflet/dist/leaflet.css";
+﻿@import "leaflet/dist/leaflet.css";
 
 :root {
-  --bg-primary: #0a0d14;
+  --bg-primary: #000000;
   --bg-secondary: #111827;
   --bg-card: #182234;
   --bg-card-hover: #1f2d45;
@@ -100,7 +100,7 @@ body {
 .leaflet-container {
   width: 100%;
   height: 100%;
-  background: #0d131f !important;
+  background: #0a0a0a !important;
   font-family: var(--font-sans) !important;
 }
 
@@ -138,7 +138,7 @@ body {
   align-items: center;
   gap: 6px;
   padding: 5px 11px;
-  background: #0f172a;
+  background: #111111;
   color: #f8fafc;
   border: 1.5px solid #b4ff04;
   border-radius: 9999px;
@@ -209,7 +209,7 @@ body {
 .pin-bubble.active {
   transform: translateX(-50%) scale(1.08);
   background: #b4ff04;
-  color: #090d16;
+  color: #000000;
   border-color: #d4ff66;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), 0 0 20px rgba(180, 255, 4, 0.75);
   z-index: 999;
@@ -217,14 +217,14 @@ body {
 
 .pin-bubble:hover .pin-dot,
 .pin-bubble.active .pin-dot {
-  background: #090d16;
+  background: #000000;
   box-shadow: none;
 }
 
 .pin-bubble:hover .pin-gym-name,
 .pin-bubble.active .pin-gym-name {
   max-width: 280px;
-  color: #090d16;
+  color: #000000;
 }
 
 .pin-bubble:hover .pin-divider,
@@ -234,7 +234,7 @@ body {
 
 .pin-bubble:hover .pin-price-badge,
 .pin-bubble.active .pin-price-badge {
-  background: #090d16;
+  background: #000000;
   color: #b4ff04;
   padding: 1px 6px;
   border-radius: 9999px;
@@ -321,7 +321,7 @@ body {
 /* About Page Dark Steel Diamond Plate Background (鋼鐵風健身背景 + 品牌綠元素) */
 .about-page-steel-bg {
   min-height: 100vh;
-  background-color: #06090e;
+  background-color: #000000;
   background-image: 
     radial-gradient(ellipse at 50% 140px, rgba(180, 255, 4, 0.16) 0%, rgba(6, 9, 14, 0.78) 50%, rgba(6, 9, 14, 0.94) 100%),
     linear-gradient(rgba(6, 9, 14, 0.82), rgba(6, 9, 14, 0.88)),
