@@ -120,6 +120,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     saveVenueScheduleOverride(venueId, nextOv);
   };
 
+  const [isEditingDefaultSchedule, setIsEditingDefaultSchedule] = useState(false);
   const [hasUnsavedSchedule, setHasUnsavedSchedule] = useState(false);
   const [scheduleSavedMsg, setScheduleSavedMsg] = useState(false);
 
@@ -148,6 +149,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   const handleConfirmWeeklySchedule = () => {
     persistOverride(scheduleOverride);
     setHasUnsavedSchedule(false);
+    setIsEditingDefaultSchedule(false);
     setScheduleSavedMsg(true);
     setTimeout(() => setScheduleSavedMsg(false), 2500);
   };
@@ -623,24 +625,79 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   {scheduleSavedMsg && (
                     <span style={{ fontSize: '12px', fontWeight: 700, color: '#b4ff04' }}>已儲存並同步至前台</span>
                   )}
-                  <button
-                    type="button"
-                    onClick={handleConfirmWeeklySchedule}
-                    disabled={!hasUnsavedSchedule}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: '8px',
-                      border: 'none',
-                      background: hasUnsavedSchedule ? '#b4ff04' : '#1e293b',
-                      color: hasUnsavedSchedule ? '#0a1402' : '#64748b',
-                      fontSize: '13px',
-                      fontWeight: 800,
-                      cursor: hasUnsavedSchedule ? 'pointer' : 'not-allowed',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    確認送出修改
-                  </button>
+                  {!isEditingDefaultSchedule ? (
+                    <>
+                      {hasUnsavedSchedule && (
+                        <button
+                          type="button"
+                          onClick={handleConfirmWeeklySchedule}
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            background: '#b4ff04',
+                            color: '#0a1402',
+                            fontSize: '13px',
+                            fontWeight: 800,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          確認送出修改
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingDefaultSchedule(true)}
+                        style={{
+                          padding: '8px 16px',
+                          borderRadius: '8px',
+                          border: '1px solid #334155',
+                          background: '#182030',
+                          color: '#f8fafc',
+                          fontSize: '13px',
+                          fontWeight: 800,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        編輯預設排表
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingDefaultSchedule(false)}
+                        style={{
+                          padding: '8px 14px',
+                          borderRadius: '8px',
+                          border: '1px solid #334155',
+                          background: '#0f172a',
+                          color: '#94a3b8',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        取消
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleConfirmWeeklySchedule}
+                        style={{
+                          padding: '8px 16px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: '#b4ff04',
+                          color: '#0a1402',
+                          fontSize: '13px',
+                          fontWeight: 800,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        確認送出修改
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '12px', fontSize: '12px', color: '#cbd5e1' }}>
@@ -663,13 +720,12 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               </div>
               {(() => {
                 const now = new Date();
-                const dayKeyOrder = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
                 const weekDates = Array.from({ length: 7 }, (_, i) => {
                   const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
                   const yyyy = dt.getFullYear();
                   const mm = String(dt.getMonth() + 1).padStart(2, '0');
                   const dd = String(dt.getDate()).padStart(2, '0');
-                  const dayKey = dayKeyOrder[dt.getDay()];
+                  const dayKey = dt.getDay();
                   const weekdayObj = WEEKDAYS.find((w) => w.key === dayKey) || { key: dayKey, label: '' };
                   return {
                     ...weekdayObj,
@@ -745,12 +801,20 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                 color = '#c084fc';
                               }
 
+                              const cellCanClick = isEditingDefaultSchedule ? (!isDayClosed && !isBooked) : canClick;
                               return (
                                 <td key={d.key} style={{ padding: '3px', borderBottom: '1px solid #151c28' }}>
                                   <button
                                     type="button"
-                                    disabled={!canClick}
-                                    onClick={() => canClick && toggleWeekClosedSlot(d.dateStr, hr)}
+                                    disabled={!cellCanClick}
+                                    onClick={() => {
+                                      if (!cellCanClick) return;
+                                      if (isEditingDefaultSchedule) {
+                                        toggleWeeklySlot(d.key, hr);
+                                      } else {
+                                        toggleWeekClosedSlot(d.dateStr, hr);
+                                      }
+                                    }}
                                     style={{
                                       width: '100%',
                                       padding: '5px 0',
@@ -760,7 +824,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                       color,
                                       fontSize: '11.5px',
                                       fontWeight: 700,
-                                      cursor: canClick ? 'pointer' : 'default',
+                                      cursor: cellCanClick ? 'pointer' : 'default',
                                       opacity: isPast ? 0.45 : 1
                                     }}
                                   >
