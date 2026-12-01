@@ -663,15 +663,20 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               </div>
               {(() => {
                 const now = new Date();
-                const dayOfWeek = now.getDay(); // 0=Sun..6=Sat
-                const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-                const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
-                const weekDates = WEEKDAYS.map((d, i) => {
-                  const dt = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+                const dayKeyOrder = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+                const weekDates = Array.from({ length: 7 }, (_, i) => {
+                  const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
                   const yyyy = dt.getFullYear();
                   const mm = String(dt.getMonth() + 1).padStart(2, '0');
                   const dd = String(dt.getDate()).padStart(2, '0');
-                  return { ...d, dateStr: `${yyyy}-${mm}-${dd}`, shortDate: `${mm}/${dd}` };
+                  const dayKey = dayKeyOrder[dt.getDay()];
+                  const weekdayObj = WEEKDAYS.find((w) => w.key === dayKey) || { key: dayKey, label: '' };
+                  return {
+                    ...weekdayObj,
+                    dateStr: `${yyyy}-${mm}-${dd}`,
+                    shortDate: `${mm}/${dd}`,
+                    isToday: i === 0
+                  };
                 });
 
                 const bookedSet = new Set();
