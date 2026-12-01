@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { Crosshair, ExternalLink, Navigation, Layers } from 'lucide-react';
 import { buildGoogleMapsRouteUrl, formatDistance } from '../utils/geo';
@@ -385,7 +385,7 @@ export default function LeafletMap({
         boxShadow: '0 4px 14px rgba(0,0,0,0.4)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ffffff', boxShadow: '0 0 8px rgba(255, 255, 255, 0.8)', display: 'inline-block' }}></span>
+          <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#b4ff04', boxShadow: '0 0 8px rgba(180, 255, 4, 0.8)', display: 'inline-block' }}></span>
           <span>您目前位置</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
