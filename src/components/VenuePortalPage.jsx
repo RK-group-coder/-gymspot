@@ -134,6 +134,17 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     setScheduleSavedMsg(false);
   };
 
+  const toggleWeekClosedSlot = (dateStr, hour) => {
+    const key = `${dateStr}-${hour}`;
+    const current = scheduleOverride.closedSlots || [];
+    const nextClosedSlots = current.includes(key)
+      ? current.filter((k) => k !== key)
+      : [...current, key];
+    setScheduleOverride({ ...scheduleOverride, closedSlots: nextClosedSlots });
+    setHasUnsavedSchedule(true);
+    setScheduleSavedMsg(false);
+  };
+
   const handleConfirmWeeklySchedule = () => {
     persistOverride(scheduleOverride);
     setHasUnsavedSchedule(false);
@@ -632,51 +643,134 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   </button>
                 </div>
               </div>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'center', minWidth: '560px' }}>
-                  <thead>
-                    <tr>
-                      <th style={{ padding: '8px', color: '#94a3b8', borderBottom: '1px solid #1f2937' }}>時段</th>
-                      {WEEKDAYS.map((d) => (
-                        <th key={d.key} style={{ padding: '8px', color: '#f8fafc', borderBottom: '1px solid #1f2937' }}>{d.label}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {HOURS.map((hr) => (
-                      <tr key={hr}>
-                        <td style={{ padding: '6px', color: '#94a3b8', borderBottom: '1px solid #151c28', fontWeight: 600 }}>
-                          {String(hr).padStart(2, '0')}:00
-                        </td>
-                        {WEEKDAYS.map((d) => {
-                          const isOpen = !!scheduleOverride.weeklySchedule?.[`${d.key}-${hr}`];
-                          return (
-                            <td key={d.key} style={{ padding: '3px', borderBottom: '1px solid #151c28' }}>
-                              <button
-                                type="button"
-                                onClick={() => toggleWeeklySlot(d.key, hr)}
-                                style={{
-                                  width: '100%',
-                                  padding: '5px 0',
-                                  borderRadius: '4px',
-                                  border: isOpen ? '1px solid rgba(180, 255, 4, 0.4)' : '1px solid #1f2937',
-                                  background: isOpen ? 'rgba(180, 255, 4, 0.12)' : '#090d16',
-                                  color: isOpen ? '#b4ff04' : '#475569',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                  fontSize: '11.5px'
-                                }}
-                              >
-                                {isOpen ? '開放' : '關閉'}
-                              </button>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '12px', fontSize: '12px', color: '#cbd5e1' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'rgba(180, 255, 4, 0.35)', border: '1px solid #b4ff04' }} />
+                  開放（空閒）
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: '#1e293b', border: '1px solid #475569' }} />
+                  預設未開放
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'rgba(239, 68, 68, 0.3)', border: '1px solid #ef4444' }} />
+                  已被預約
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'rgba(168, 85, 247, 0.3)', border: '1px solid #a855f7' }} />
+                  本週暫時關閉（點擊可切換）
+                </span>
               </div>
+              {(() => {
+                const now = new Date();
+                const dayOfWeek = now.getDay(); // 0=Sun..6=Sat
+                const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+                const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
+                const weekDates = WEEKDAYS.map((d, i) => {
+                  const dt = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+                  const yyyy = dt.getFullYear();
+                  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+                  const dd = String(dt.getDate()).padStart(2, '0');
+                  return { ...d, dateStr: `${yyyy}-${mm}-${dd}`, shortDate: `${mm}/${dd}` };
+                });
+
+                const bookedSet = new Set();
+                (bookings || []).forEach((b) => {
+                  if (b.status === 'cancelled') return;
+                  if (b.date && b.hour !== undefined) bookedSet.add(`${b.date}-${Number(b.hour)}`);
+                  if (b.bookingDate && b.startHour !== undefined) bookedSet.add(`${b.bookingDate}-${Number(b.startHour)}`);
+                });
+
+                return (
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'center', minWidth: '560px' }}>
+                      <thead>
+                        <tr>
+                          <th style={{ padding: '8px', color: '#94a3b8', borderBottom: '1px solid #1f2937' }}>時段</th>
+                          {weekDates.map((d) => (
+                            <th key={d.key} style={{ padding: '8px', color: '#f8fafc', borderBottom: '1px solid #1f2937' }}>
+                              <div>{d.label}</div>
+                              <div style={{ fontSize: '10.5px', color: '#94a3b8', fontWeight: 500 }}>{d.shortDate}</div>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {HOURS.map((hr) => (
+                          <tr key={hr}>
+                            <td style={{ padding: '6px', color: '#94a3b8', borderBottom: '1px solid #151c28', fontWeight: 600 }}>
+                              {String(hr).padStart(2, '0')}:00
+                            </td>
+                            {weekDates.map((d) => {
+                              const isDayClosed = (scheduleOverride.closedDates || []).includes(d.dateStr);
+                              const isBooked = bookedSet.has(`${d.dateStr}-${hr}`);
+                              const isDefaultOpen = !!scheduleOverride.weeklySchedule?.[`${d.key}-${hr}`];
+                              const isTempClosed = (scheduleOverride.closedSlots || []).includes(`${d.dateStr}-${hr}`);
+                              const slotDate = new Date(`${d.dateStr}T${String(hr).padStart(2, '0')}:00:00`);
+                              const isPast = slotDate < now;
+
+                              let label = '開放';
+                              let bg = 'rgba(180, 255, 4, 0.12)';
+                              let border = '1px solid rgba(180, 255, 4, 0.45)';
+                              let color = '#b4ff04';
+                              let canClick = true;
+
+                              if (isDayClosed) {
+                                label = '公休';
+                                bg = '#1e293b';
+                                border = '1px solid #334155';
+                                color = '#64748b';
+                                canClick = false;
+                              } else if (isBooked) {
+                                label = '已預約';
+                                bg = 'rgba(239, 68, 68, 0.16)';
+                                border = '1px solid rgba(239, 68, 68, 0.5)';
+                                color = '#f87171';
+                                canClick = false;
+                              } else if (!isDefaultOpen) {
+                                label = '未開放';
+                                bg = '#0f172a';
+                                border = '1px solid #1f2937';
+                                color = '#64748b';
+                                canClick = false;
+                              } else if (isTempClosed) {
+                                label = '本週關閉';
+                                bg = 'rgba(168, 85, 247, 0.18)';
+                                border = '1px solid rgba(168, 85, 247, 0.55)';
+                                color = '#c084fc';
+                              }
+
+                              return (
+                                <td key={d.key} style={{ padding: '3px', borderBottom: '1px solid #151c28' }}>
+                                  <button
+                                    type="button"
+                                    disabled={!canClick}
+                                    onClick={() => canClick && toggleWeekClosedSlot(d.dateStr, hr)}
+                                    style={{
+                                      width: '100%',
+                                      padding: '5px 0',
+                                      borderRadius: '4px',
+                                      border,
+                                      background: bg,
+                                      color,
+                                      fontSize: '11.5px',
+                                      fontWeight: 700,
+                                      cursor: canClick ? 'pointer' : 'default',
+                                      opacity: isPast ? 0.45 : 1
+                                    }}
+                                  >
+                                    {label}
+                                  </button>
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}
