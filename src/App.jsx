@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
 import { TAIWAN_DISTRICTS } from './utils/geo';
 import CoachMapFilter from './components/CoachMapFilter';
@@ -368,7 +368,7 @@ export default function App() {
       setActiveCity('全部縣市');
       setActiveDistrict('全部行政區');
     } catch (err) {
-      alert(err.message || '無法取得目前定位，已保留常用商圈');
+      alert('無法取得目前定位：若您先前曾封鎖位置權限，請點擊網址列左側的設定圖示，將「位置」改為「允許」或「詢問」後再點一次定位。');
     } finally {
       setIsLocating(false);
     }
