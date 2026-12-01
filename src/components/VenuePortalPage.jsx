@@ -120,13 +120,25 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     saveVenueScheduleOverride(venueId, nextOv);
   };
 
+  const [hasUnsavedSchedule, setHasUnsavedSchedule] = useState(false);
+  const [scheduleSavedMsg, setScheduleSavedMsg] = useState(false);
+
   const toggleWeeklySlot = (dayKey, hour) => {
     const key = `${dayKey}-${hour}`;
     const nextWeekly = {
       ...(scheduleOverride.weeklySchedule || {}),
       [key]: !scheduleOverride.weeklySchedule?.[key]
     };
-    persistOverride({ ...scheduleOverride, weeklySchedule: nextWeekly });
+    setScheduleOverride({ ...scheduleOverride, weeklySchedule: nextWeekly });
+    setHasUnsavedSchedule(true);
+    setScheduleSavedMsg(false);
+  };
+
+  const handleConfirmWeeklySchedule = () => {
+    persistOverride(scheduleOverride);
+    setHasUnsavedSchedule(false);
+    setScheduleSavedMsg(true);
+    setTimeout(() => setScheduleSavedMsg(false), 2500);
   };
 
   const handleAddClosedDate = () => {
@@ -686,10 +698,37 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               borderRadius: '10px',
               padding: '18px 20px'
             }}>
-              <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>每週常態開放時段表（點擊直接關閉或開啟）</h2>
-              <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 14px' }}>
-                變更後將即時同步至前台預約時段表。
-              </p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
+                <div>
+                  <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>每週常態開放時段表（點擊切換關閉或開啟）</h2>
+                  <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: 0 }}>
+                    調整完畢後，請點擊右側「確認送出修改」才會同步至前台預約時段表。
+                  </p>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  {scheduleSavedMsg && (
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#b4ff04' }}>已儲存並同步至前台</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleConfirmWeeklySchedule}
+                    disabled={!hasUnsavedSchedule}
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: hasUnsavedSchedule ? '#b4ff04' : '#1e293b',
+                      color: hasUnsavedSchedule ? '#0a1402' : '#64748b',
+                      fontSize: '13px',
+                      fontWeight: 800,
+                      cursor: hasUnsavedSchedule ? 'pointer' : 'not-allowed',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    確認送出修改
+                  </button>
+                </div>
+              </div>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'center', minWidth: '560px' }}>
                   <thead>
