@@ -249,6 +249,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   };
 
   const [confirmPasscode, setConfirmPasscode] = useState('');
+  const [showNewPasscode, setShowNewPasscode] = useState(false);
+  const [showConfirmPasscode, setShowConfirmPasscode] = useState(false);
   const [passErrorMsg, setPassErrorMsg] = useState('');
 
   const handleSavePasscode = (e) => {
@@ -1346,39 +1348,108 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>
                   目前密碼：<strong style={{ color: '#f8fafc' }}>{creds.passcode}</strong>
                 </label>
-                <input
-                  type="password"
-                  value={newPasscode}
-                  onChange={(e) => { setNewPasscode(e.target.value); setPassErrorMsg(''); }}
-                  placeholder="輸入新密碼（至少 8 碼，需包含英文與數字）"
-                  style={{
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    background: '#090d16',
-                    border: '1px solid #263042',
-                    borderRadius: '6px',
-                    padding: '9px 12px',
-                    color: '#fff',
-                    fontSize: '13.5px',
-                    marginBottom: '10px'
-                  }}
-                />
-                <input
-                  type="password"
-                  value={confirmPasscode}
-                  onChange={(e) => { setConfirmPasscode(e.target.value); setPassErrorMsg(''); }}
-                  placeholder="再次輸入新密碼以確認"
-                  style={{
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    background: '#090d16',
-                    border: '1px solid #263042',
-                    borderRadius: '6px',
-                    padding: '9px 12px',
-                    color: '#fff',
-                    fontSize: '13.5px'
-                  }}
-                />
+                <div style={{ position: 'relative', marginBottom: '10px' }}>
+                  <input
+                    type={showNewPasscode ? 'text' : 'password'}
+                    value={newPasscode}
+                    onChange={(e) => { setNewPasscode(e.target.value); setPassErrorMsg(''); }}
+                    placeholder="輸入新密碼（至少 8 碼，需包含英文與數字）"
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      background: '#090d16',
+                      border: '1px solid #263042',
+                      borderRadius: '6px',
+                      padding: '9px 38px 9px 12px',
+                      color: '#fff',
+                      fontSize: '13.5px'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPasscode((v) => !v)}
+                    title={showNewPasscode ? '隱藏密碼' : '顯示密碼'}
+                    style={{
+                      position: 'absolute',
+                      right: '10px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      color: '#94a3b8',
+                      cursor: 'pointer',
+                      padding: '2px',
+                      display: 'flex',
+                      alignItems: 'center'
+                    }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      {showNewPasscode ? (
+                        <>
+                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                          <line x1="1" y1="1" x2="23" y2="23" />
+                        </>
+                      ) : (
+                        <>
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </>
+                      )}
+                    </svg>
+                  </button>
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showConfirmPasscode ? 'text' : 'password'}
+                    value={confirmPasscode}
+                    onChange={(e) => { setConfirmPasscode(e.target.value); setPassErrorMsg(''); }}
+                    placeholder="再次輸入新密碼以確認"
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      background: '#090d16',
+                      border: '1px solid #263042',
+                      borderRadius: '6px',
+                      padding: '9px 38px 9px 12px',
+                      color: '#fff',
+                      fontSize: '13.5px'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPasscode((v) => !v)}
+                    title={showConfirmPasscode ? '隱藏密碼' : '顯示密碼'}
+                    style={{
+                      position: 'absolute',
+                      right: '10px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      color: '#94a3b8',
+                      cursor: 'pointer',
+                      padding: '2px',
+                      display: 'flex',
+                      alignItems: 'center'
+                    }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      {showConfirmPasscode ? (
+                        <>
+                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                          <line x1="1" y1="1" x2="23" y2="23" />
+                        </>
+                      ) : (
+                        <>
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </>
+                      )}
+                    </svg>
+                  </button>
+                </div>
               </div>
               {passErrorMsg && (
                 <div style={{ fontSize: '12.5px', color: '#f87171', fontWeight: 600 }}>{passErrorMsg}</div>
