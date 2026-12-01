@@ -110,9 +110,59 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     }
   };
 
-  const handleBookingAction = (bookingId, nextStatus) => {
+  const [inboxFilter, setInboxFilter] = useState('pending'); // 'pending' | 'approved' | 'cancelled' | 'all'
+  const [expandedBookingId, setExpandedBookingId] = useState(null);
+  const [reviewModal, setReviewModal] = useState(null); // { booking, action: 'approved' | 'cancelled', note: '' }
+  const [newQuickReply, setNewQuickReply] = useState('');
+  const quickRepliesKey = `gymspot_venue_quick_replies_${venueId}`;
+  const [quickReplies, setQuickReplies] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(`gymspot_venue_quick_replies_${venueId}`) || 'null');
+      if (Array.isArray(saved) && saved.length > 0) return saved.slice(0, 10);
+    } catch {}
+    return [
+      '請記得攜帶身分證與專業證照正本供現場核對。',
+      '請提前 10 分鐘至櫃檯報到，現場備有飲水機與置物櫃。',
+      '該時段場館已有其他活動安排，敬請見諒。'
+    ];
+  });
+
+  const saveQuickReplies = (nextList) => {
+    const trimmed = nextList.slice(0, 10);
+    setQuickReplies(trimmed);
+    try {
+      localStorage.setItem(quickRepliesKey, JSON.stringify(trimmed));
+    } catch {}
+  };
+
+  const formatDateTime = (ts) => {
+    if (!ts) return '—';
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return String(ts);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${yyyy}/${mm}/${dd} ${hh}:${min}`;
+  };
+
+  const handleBookingAction = (bookingId, nextStatus, note = '') => {
     updateVenueBookingStatus(bookingId, nextStatus);
-    setBookings(getVenueBookings(venueId));
+    const nowIso = new Date().toISOString();
+    setBookings((prev) =>
+      prev.map((item) =>
+        item.bookingId === bookingId
+          ? {
+              ...item,
+              status: nextStatus,
+              reviewedAt: nowIso,
+              venueNote: note.trim(),
+              rejectReason: nextStatus === 'cancelled' ? note.trim() : item.rejectReason
+            }
+          : item
+      )
+    );
   };
 
   const persistOverride = (nextOv) => {
@@ -405,9 +455,52 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
         </div>
 
         {/* TAB 1: 預約收件匣 */}
-        {activeTab === 'bookings' && (
+        {activeTab === 'bookings' && (() => {
+          const pendingList = bookings.filter((b) => b.status === 'pending');
+          const approvedList = bookings.filter((b) => b.status === 'approved');
+          const rejectedList = bookings.filter((b) => b.status === 'cancelled' || b.status === 'rejected' || b.status === 'auto_rejected');
+          const filteredBookings =
+            inboxFilter === 'pending' ? pendingList :
+            inboxFilter === 'approved' ? approvedList :
+            inboxFilter === 'cancelled' ? rejectedList :
+            bookings;
+
+          const filterTabs = [
+            { key: 'pending', label: `待審核 (${pendingList.length})`, color: '#f59e0b' },
+            { key: 'approved', label: `已同意 (${approvedList.length})`, color: '#10b981' },
+            { key: 'cancelled', label: `已拒絕 (${rejectedList.length})`, color: '#ef4444' },
+            { key: 'all', label: `全部 (${bookings.length})`, color: '#cbd5e1' }
+          ];
+
+          return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {bookings.length === 0 ? (
+            {/* 分類標籤列 */}
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {filterTabs.map((t) => {
+                const isActive = inboxFilter === t.key;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => setInboxFilter(t.key)}
+                    style={{
+                      padding: '7px 14px',
+                      borderRadius: '8px',
+                      border: isActive ? `1px solid ${t.color}` : '1px solid #1f2937',
+                      background: isActive ? '#182030' : '#111622',
+                      color: isActive ? t.color : '#94a3b8',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {filteredBookings.length === 0 ? (
               <div style={{
                 background: '#111622',
                 border: '1px solid #1f2937',
@@ -417,10 +510,12 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 color: '#94a3b8',
                 fontSize: '14px'
               }}>
-                目前尚無教練發送預約申請。當教練於前台送出預約時，教練完整資料將會顯示於此處。
+                {bookings.length === 0
+                  ? '目前尚無教練發送預約申請。當教練於前台送出預約時，教練完整資料將會顯示於此處。'
+                  : '此分類目前沒有預約紀錄。'}
               </div>
             ) : (
-              bookings.map((b) => (
+              filteredBookings.map((b) => (
                 <div
                   key={b.bookingId}
                   style={{
@@ -496,12 +591,38 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       : '未填寫'}
                   </div>
 
+                  {/* 申請與審核時間軸（年/月/日 時:分） */}
+                  <div style={{
+                    background: '#090d16', border: '1px solid #1f2937', borderRadius: '8px',
+                    padding: '10px 12px', fontSize: '12px', color: '#94a3b8',
+                    display: 'flex', flexDirection: 'column', gap: '4px'
+                  }}>
+                    <div><strong style={{ color: '#cbd5e1' }}>申請預約時間：</strong>{formatDateTime(b.createdAt || b.submittedAt)}</div>
+                    {b.status === 'approved' && (
+                      <div><strong style={{ color: '#10b981' }}>場館同意時間：</strong>{formatDateTime(b.reviewedAt || b.respondedAt)}</div>
+                    )}
+                    {(b.status === 'cancelled' || b.status === 'rejected') && !(b.autoRejected || b.status === 'auto_rejected') && (
+                      <div><strong style={{ color: '#ef4444' }}>場館拒絕時間：</strong>{formatDateTime(b.reviewedAt || b.respondedAt)}</div>
+                    )}
+                    {(b.autoRejected || b.status === 'auto_rejected') && (
+                      <div><strong style={{ color: '#ef4444' }}>系統自動拒絕時間：</strong>{formatDateTime(b.autoRejectedAt || b.reviewedAt)}（紀錄：場館無回覆）</div>
+                    )}
+                    {(b.venueNote || b.rejectReason) && (
+                      <div style={{ marginTop: '4px', color: '#f8fafc' }}>
+                        <strong style={{ color: b.status === 'approved' ? '#b4ff04' : '#f87171' }}>
+                          {b.status === 'approved' ? '場館提醒事項：' : '拒絕理由：'}
+                        </strong>
+                        {b.venueNote || b.rejectReason}
+                      </div>
+                    )}
+                  </div>
+
                   {/* 操作按鈕 */}
                   {b.status === 'pending' && (
                     <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
                       <button
                         type="button"
-                        onClick={() => handleBookingAction(b.bookingId, 'cancelled')}
+                        onClick={() => setReviewModal({ booking: b, action: 'cancelled', note: '' })}
                         style={{
                           background: '#182030',
                           border: '1px solid #ef4444',
@@ -513,11 +634,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                           cursor: 'pointer'
                         }}
                       >
-                        取消／婉拒
+                        拒絕預約
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleBookingAction(b.bookingId, 'approved')}
+                        onClick={() => setReviewModal({ booking: b, action: 'approved', note: '' })}
                         style={{
                           background: '#b4ff04',
                           border: 'none',
@@ -536,8 +657,158 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 </div>
               ))
             )}
+
+            {/* 審核彈窗（同意提醒 / 拒絕必填理由 + 快速回覆範本最多 10 個） */}
+            {reviewModal && (
+              <div
+                onClick={() => setReviewModal(null)}
+                style={{
+                  position: 'fixed', inset: 0, zIndex: 9999,
+                  background: 'rgba(2, 6, 23, 0.85)', backdropFilter: 'blur(6px)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px'
+                }}
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    width: '100%', maxWidth: '540px', background: '#111622',
+                    border: `1px solid ${reviewModal.action === 'approved' ? '#b4ff04' : '#ef4444'}`,
+                    borderRadius: '12px', padding: '22px', display: 'flex', flexDirection: 'column', gap: '14px'
+                  }}
+                >
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#f8fafc' }}>
+                    {reviewModal.action === 'approved' ? '同意預約並傳送提醒' : '拒絕預約（請填寫理由）'}
+                  </h3>
+                  <div style={{ fontSize: '12.5px', color: '#94a3b8' }}>
+                    教練：<strong style={{ color: '#f8fafc' }}>{reviewModal.booking.coach?.name || reviewModal.booking.coachName || '自由教練'}</strong>・
+                    時段：{reviewModal.booking.date || reviewModal.booking.bookingDate} {String(reviewModal.booking.hour ?? reviewModal.booking.startHour ?? '').padStart(2, '0')}:00
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+                      {reviewModal.action === 'approved'
+                        ? '給教練的提醒（選填，例如提醒攜帶證照核對或其他注意事項）'
+                        : '拒絕理由（必填） *'}
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={reviewModal.note}
+                      onChange={(e) => setReviewModal({ ...reviewModal, note: e.target.value })}
+                      placeholder={reviewModal.action === 'approved' ? '例如：請記得攜帶身分證與專業證照正本供現場核對。' : '請輸入拒絕原因...'}
+                      style={{
+                        width: '100%', boxSizing: 'border-box', background: '#090d16',
+                        border: '1px solid #263042', borderRadius: '8px', padding: '10px',
+                        color: '#f8fafc', fontSize: '13px', resize: 'vertical'
+                      }}
+                    />
+                    {reviewModal.action === 'cancelled' && !reviewModal.note.trim() && (
+                      <div style={{ fontSize: '11.5px', color: '#f87171', marginTop: '4px' }}>
+                        拒絕預約必須填寫理由才能送出
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 快速回覆範本（最多 10 個） */}
+                  <div style={{ borderTop: '1px solid #1f2937', paddingTop: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#94a3b8' }}>
+                        快速回覆範本（點擊套用・{quickReplies.length}/10）
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
+                      {quickReplies.map((tpl, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            display: 'inline-flex', alignItems: 'center', gap: '6px',
+                            background: '#090d16', border: '1px solid #243248', borderRadius: '6px',
+                            padding: '4px 8px', fontSize: '11.5px', color: '#cbd5e1'
+                          }}
+                        >
+                          <span
+                            onClick={() => setReviewModal({ ...reviewModal, note: tpl })}
+                            style={{ cursor: 'pointer', maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                            title={tpl}
+                          >
+                            {tpl}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => saveQuickReplies(quickReplies.filter((_, i) => i !== idx))}
+                            style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 0, fontSize: '11px' }}
+                            title="刪除此範本"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    {quickReplies.length < 10 && (
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <input
+                          type="text"
+                          value={newQuickReply}
+                          onChange={(e) => setNewQuickReply(e.target.value)}
+                          placeholder="新增常用快速回覆（最多存 10 個）"
+                          style={{
+                            flex: 1, background: '#090d16', border: '1px solid #263042',
+                            borderRadius: '6px', padding: '6px 10px', color: '#f8fafc', fontSize: '12px'
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!newQuickReply.trim()) return;
+                            saveQuickReplies([...quickReplies, newQuickReply.trim()]);
+                            setNewQuickReply('');
+                          }}
+                          style={{
+                            background: '#182030', border: '1px solid #334155', color: '#f8fafc',
+                            borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 700, cursor: 'pointer'
+                          }}
+                        >
+                          儲存範本
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setReviewModal(null)}
+                      style={{
+                        padding: '8px 14px', borderRadius: '8px', border: '1px solid #334155',
+                        background: '#0f172a', color: '#94a3b8', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                      }}
+                    >
+                      取消
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reviewModal.action === 'cancelled' && !reviewModal.note.trim()}
+                      onClick={() => {
+                        if (reviewModal.action === 'cancelled' && !reviewModal.note.trim()) return;
+                        handleBookingAction(reviewModal.booking.bookingId, reviewModal.action, reviewModal.note);
+                        setReviewModal(null);
+                      }}
+                      style={{
+                        padding: '8px 16px', borderRadius: '8px', border: 'none',
+                        background: reviewModal.action === 'approved' ? '#b4ff04' : (reviewModal.note.trim() ? '#ef4444' : '#334155'),
+                        color: reviewModal.action === 'approved' ? '#0a1402' : '#ffffff',
+                        fontSize: '13px', fontWeight: 800,
+                        cursor: (reviewModal.action === 'cancelled' && !reviewModal.note.trim()) ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      {reviewModal.action === 'approved' ? '確認同意預約' : '確認拒絕預約'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
-        )}
+          );
+        })()}
 
         {/* TAB 2: 時段與休假管理 */}
         {activeTab === 'schedule' && (
