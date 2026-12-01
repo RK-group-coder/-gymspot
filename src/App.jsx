@@ -863,44 +863,6 @@ export default function App() {
               ))
             )}
 
-            {/* Bottom Recruiting Callout */}
-            <div style={{
-              background: 'linear-gradient(135deg, rgba(180, 255, 4, 0.12) 0%, rgba(6, 182, 212, 0.08) 100%)',
-              border: '1px solid rgba(180, 255, 4, 0.25)',
-              borderRadius: '16px',
-              padding: '18px',
-              marginTop: '10px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-              flexShrink: 0
-            }}>
-              <div>
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#b4ff04', marginBottom: '4px' }}>
-                  您是健身房 / 工作室經營者嗎？
-                </div>
-                <div style={{ fontSize: '12px', color: '#94a3b8', lineHeight: '1.5' }}>
-                  加入第一波名冊，讓想找場地的自由教練直接在地圖上看見您的報價表！
-                </div>
-              </div>
-              <button
-                onClick={() => navigateTo('/partner')}
-                style={{
-                  background: '#b4ff04',
-                  color: '#0a1402',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '9px 16px',
-                  fontSize: '13px',
-                  fontWeight: 900,
-                  cursor: 'pointer',
-                  width: '100%',
-                  textAlign: 'center'
-                }}
-              >
-                立即免費登記入駐
-              </button>
-            </div>
           </div>
         </aside>
 
