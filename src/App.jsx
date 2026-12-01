@@ -692,7 +692,7 @@ export default function App() {
               bottom: '24px',
               right: '24px',
               zIndex: 3000,
-              background: 'rgba(15, 23, 42, 0.96)',
+              background: 'rgba(0, 0, 0, 0.96)',
               border: '1px solid #b4ff04',
               color: '#f8fafc',
               padding: '12px 20px',
@@ -767,7 +767,7 @@ export default function App() {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          background: '#0c101a',
+          background: '#000000',
           borderRight: '1px solid #1f293d',
           zIndex: 10,
           position: 'relative',
@@ -815,7 +815,7 @@ export default function App() {
             {/* Cards List */}
             {processedGyms.length === 0 ? (
               <div style={{
-                background: '#111827',
+                background: '#0f0f0f',
                 border: '1px dashed #243248',
                 borderRadius: '16px',
                 padding: '40px 20px',
@@ -967,7 +967,7 @@ export default function App() {
             bottom: '24px',
             right: '24px',
             zIndex: 3000,
-            background: 'rgba(15, 23, 42, 0.96)',
+            background: 'rgba(0, 0, 0, 0.96)',
             border: '1px solid #b4ff04',
             color: '#f8fafc',
             padding: '12px 20px',

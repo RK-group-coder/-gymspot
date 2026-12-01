@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { Crosshair, ExternalLink, Navigation, Layers } from 'lucide-react';
 import { buildGoogleMapsRouteUrl, formatDistance } from '../utils/geo';
@@ -372,9 +372,9 @@ export default function LeafletMap({
         bottom: '20px',
         left: '20px',
         zIndex: 900,
-        background: 'rgba(10, 13, 20, 0.92)',
+        background: 'rgba(0, 0, 0, 0.92)',
         backdropFilter: 'blur(10px)',
-        border: '1px solid #1e293b',
+        border: '1px solid #0f0f0f',
         borderRadius: '10px',
         padding: '8px 14px',
         display: 'flex',

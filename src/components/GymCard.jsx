@@ -21,9 +21,9 @@ export default function GymCard({
     <div
       onClick={onSelect}
       style={{
-        background: isSelected ? 'linear-gradient(180deg, #1f2c42 0%, #172233 100%)' : '#141c2c',
+        background: isSelected ? 'linear-gradient(180deg, #171717 0%, #0f0f0f 100%)' : '#141c2c',
         borderRadius: '16px',
-        border: isSelected ? '2px solid #b4ff04' : '1px solid #1f2c42',
+        border: isSelected ? '2px solid #b4ff04' : '1px solid #171717',
         overflow: 'hidden',
         boxShadow: isSelected 
           ? '0 12px 28px rgba(0,0,0,0.6), 0 0 16px rgba(180, 255, 4, 0.35)' 
@@ -54,7 +54,7 @@ export default function GymCard({
         <div style={{
           position: 'absolute',
           inset: 0,
-          background: 'linear-gradient(180deg, rgba(0,0,0,0.1) 40%, rgba(10,13,20,0.95) 100%)'
+          background: 'linear-gradient(180deg, rgba(0,0,0,0.1) 40%, rgba(0, 0, 0,0.95) 100%)'
         }} />
 
         {/* Distance Badge */}
@@ -63,7 +63,7 @@ export default function GymCard({
             position: 'absolute',
             bottom: '10px',
             right: '12px',
-            background: 'rgba(15, 23, 42, 0.88)',
+            background: 'rgba(0, 0, 0, 0.88)',
             border: '1px solid #ffffff',
             backdropFilter: 'blur(8px)',
             color: '#ffffff',
@@ -147,7 +147,7 @@ export default function GymCard({
               alignItems: 'center',
               justifyContent: 'center',
               gap: '4px',
-              background: '#1e293b',
+              background: '#0f0f0f',
               color: '#f8fafc',
               border: '1px solid #334155',
               borderRadius: '10px',

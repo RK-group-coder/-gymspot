@@ -55,7 +55,7 @@ export default function CoachMapFilter({
                   padding: '5px 11px 5px 6px',
                   borderRadius: '9999px',
                   border: isActive ? '1px solid #b4ff04' : '1px solid #1f293d',
-                  background: isActive ? 'rgba(180, 255, 4, 0.16)' : '#111827',
+                  background: isActive ? 'rgba(180, 255, 4, 0.16)' : '#0f0f0f',
                   color: isActive ? '#b4ff04' : '#cbd5e1',
                   fontSize: '12px',
                   fontWeight: isActive ? 800 : 500,
@@ -68,7 +68,7 @@ export default function CoachMapFilter({
               >
                 {/* 縣市左側標示場館數量 */}
                 <span style={{
-                  background: isActive ? '#b4ff04' : '#1e293b',
+                  background: isActive ? '#b4ff04' : '#0f0f0f',
                   color: isActive ? '#0a1402' : '#94a3b8',
                   fontWeight: 900,
                   fontSize: '11px',
