@@ -365,34 +365,6 @@ export default function LeafletMap({
           <span>定位</span>
         </button>
       </div>
-
-      {/* Map Legend */}
-      <div style={{
-        position: 'absolute',
-        bottom: '20px',
-        left: '20px',
-        zIndex: 900,
-        background: 'rgba(0, 0, 0, 0.92)',
-        backdropFilter: 'blur(10px)',
-        border: '1px solid #0f0f0f',
-        borderRadius: '10px',
-        padding: '8px 14px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '14px',
-        fontSize: '11px',
-        color: '#94a3b8',
-        boxShadow: '0 4px 14px rgba(0,0,0,0.4)'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#b4ff04', boxShadow: '0 0 8px rgba(180, 255, 4, 0.8)', display: 'inline-block' }}></span>
-          <span>您目前位置</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <span style={{ width: '12px', height: '12px', borderRadius: '4px', background: '#b4ff04', display: 'inline-block', boxShadow: '0 0 6px rgba(180, 255, 4, 0.6)' }}></span>
-          <span>合作場租店家</span>
-        </div>
-      </div>
     </div>
   );
 }
