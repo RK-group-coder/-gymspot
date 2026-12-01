@@ -50,6 +50,7 @@ export default function AdminDashboard({ onNavigateHome }) {
 
   // 2. 審核列表與篩選狀態
   const [adminSection, setAdminSection] = useState('overview'); // 'overview' | 'venues' | 'members'
+  const [zoomedChart, setZoomedChart] = useState(null); // null | 'revenue' | 'bookings'
   const [overviewRange, setOverviewRange] = useState('total'); // 'day' | 'week' | 'month' | 'total'
   const [selectedMember, setSelectedMember] = useState(null);
   const [memberSearch, setMemberSearch] = useState('');
@@ -657,7 +658,11 @@ export default function AdminDashboard({ onNavigateHome }) {
               {/* 雙增幅圖表區（填滿剩餘螢幕高度，一頁完整呈現） */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', flex: 1, minHeight: 0 }}>
                 {/* 圖表 1：營收增幅趨勢圖 */}
-                <div style={{ background: '#111622', border: '1px solid #1f2937', borderRadius: '8px', padding: '18px 20px', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                <div
+                  onClick={() => setZoomedChart('revenue')}
+                  title="點擊放大檢視"
+                  style={{ background: '#111622', border: '1px solid #1f2937', borderRadius: '8px', padding: '18px 20px', display: 'flex', flexDirection: 'column', minHeight: 0, cursor: 'pointer' }}
+                >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                     <div>
                       <div style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc' }}>平台營收增幅趨勢 ({cfg.label})</div>
@@ -717,7 +722,11 @@ export default function AdminDashboard({ onNavigateHome }) {
                 </div>
 
                 {/* 圖表 2：預約次數增幅趨勢圖 */}
-                <div style={{ background: '#111622', border: '1px solid #1f2937', borderRadius: '8px', padding: '18px 20px', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+                <div
+                  onClick={() => setZoomedChart('bookings')}
+                  title="點擊放大檢視"
+                  style={{ background: '#111622', border: '1px solid #1f2937', borderRadius: '8px', padding: '18px 20px', display: 'flex', flexDirection: 'column', minHeight: 0, cursor: 'pointer' }}
+                >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                     <div>
                       <div style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc' }}>預約次數增幅趨勢 ({cfg.label})</div>
@@ -811,13 +820,13 @@ export default function AdminDashboard({ onNavigateHome }) {
                   memberByCity[city].districts[district] = (memberByCity[city].districts[district] || 0) + 1;
                 });
 
-                const renderDistCard = (title, accentColor, byCityMap, unit) => {
+                const renderDistCard = (title, accentColor, byCityMap, unit, totalCount) => {
                   const cities = Object.entries(byCityMap).sort((a, b) => b[1].total - a[1].total);
                   return (
                     <div style={{ background: '#111622', border: '1px solid #1f2937', borderRadius: '8px', padding: '16px 18px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                         <span style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc' }}>{title}</span>
-                        <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>依縣市／行政區統計</span>
+                        <span style={{ fontSize: '12px', fontWeight: 800, color: accentColor }}>總共 {totalCount} {unit}</span>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {cities.map(([city, info]) => {
@@ -845,8 +854,90 @@ export default function AdminDashboard({ onNavigateHome }) {
 
                 return (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '12px' }}>
-                    {renderDistCard('場館地區分布（市／區）', '#b4ff04', venueByCity, '間')}
-                    {renderDistCard('會員常駐區域分布（市／區）', '#38bdf8', memberByCity, '位')}
+                    {renderDistCard('場館地區分布（市／區）', '#b4ff04', venueByCity, '間', allVenues.length)}
+                    {renderDistCard('會員常駐區域分布（市／區）', '#38bdf8', memberByCity, '位', coachList.length)}
+                  </div>
+                );
+              })()}
+
+              {/* 圖表放大檢視 Modal */}
+              {zoomedChart && (() => {
+                const isRev = zoomedChart === 'revenue';
+                const series = isRev ? cfg.revSeries : cfg.bookSeries;
+                const coords = isRev ? revCoords : bookCoords;
+                const area = isRev ? revArea : bookArea;
+                const points = isRev ? revPoints : bookPoints;
+                const strokeColor = isRev ? '#10b981' : '#b4ff04';
+                const gradId = isRev ? 'revGradZoom' : 'bookGradZoom';
+                return (
+                  <div
+                    onClick={() => setZoomedChart(null)}
+                    style={{
+                      position: 'fixed', inset: 0, zIndex: 9999,
+                      background: 'rgba(2, 6, 23, 0.85)', backdropFilter: 'blur(6px)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px'
+                    }}
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      style={{
+                        width: '100%', maxWidth: '980px', background: '#111622',
+                        border: '1px solid #243248', borderRadius: '14px', padding: '24px 28px',
+                        boxShadow: '0 24px 64px rgba(0,0,0,0.6)'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                        <div>
+                          <div style={{ fontSize: '18px', fontWeight: 800, color: '#f8fafc' }}>
+                            {isRev ? `平台營收增幅趨勢 (${cfg.label})` : `預約次數增幅趨勢 (${cfg.label})`}
+                          </div>
+                          <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '3px' }}>
+                            {isRev ? '單位：新台幣 (NTD)' : '單位：預約次數 (次)'}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setZoomedChart(null)}
+                          style={{
+                            background: '#0b0f17', border: '1px solid #243248', color: '#cbd5e1',
+                            borderRadius: '8px', width: '34px', height: '34px',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
+                          }}
+                        >
+                          <X size={18} />
+                        </button>
+                      </div>
+                      <svg viewBox="0 0 500 175" style={{ width: '100%', height: '360px', overflow: 'visible' }}>
+                        <defs>
+                          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor={strokeColor} stopOpacity="0.28" />
+                            <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
+                        <polygon points={area} fill={`url(#${gradId})`} />
+                        <polyline fill="none" stroke={strokeColor} strokeWidth="2.8" strokeLinejoin="round" points={points} />
+                        {coords.map((pt, i) => (
+                          <g key={i}>
+                            <circle cx={pt.x} cy={pt.y} r="4" fill="#111622" stroke={strokeColor} strokeWidth="2" />
+                            {pt.v > 0 && (
+                              <text x={pt.x} y={pt.y - 9} fill="#e2e8f0" fontSize="10" textAnchor="middle" fontWeight="700">
+                                {pt.v.toLocaleString()}
+                              </text>
+                            )}
+                          </g>
+                        ))}
+                        {cfg.labels.map((lbl, i) => (
+                          <text key={i} x={coords[i].x} y="158" fill="#94a3b8" fontSize="10" textAnchor="middle">
+                            {lbl}
+                          </text>
+                        ))}
+                      </svg>
+                      <div style={{ borderTop: '1px solid #1f2937', paddingTop: '12px', marginTop: '10px', display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#94a3b8' }}>
+                        <span>峰值：<strong style={{ color: '#f8fafc' }}>{isRev ? `NT$ ${Math.max(...series).toLocaleString()}` : `${Math.max(...series)} 次`}</strong></span>
+                        <span>期均：<strong style={{ color: '#f8fafc' }}>{isRev ? `NT$ ${Math.round(series.reduce((a, b) => a + b, 0) / series.length).toLocaleString()}` : `${Math.round(series.reduce((a, b) => a + b, 0) / series.length)} 次`}</strong></span>
+                        <span>增幅：<strong style={{ color: strokeColor }}>{isRev ? cfg.revDelta : cfg.bookDelta}</strong></span>
+                      </div>
+                    </div>
                   </div>
                 );
               })()}
