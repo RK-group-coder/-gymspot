@@ -38,6 +38,7 @@ import {
   updateApplicationStatus, 
   saveApplication 
 } from '../utils/adminStorage';
+import { INITIAL_GYMS } from '../data/mockGyms';
 
 const DEFAULT_ADMIN_PASSCODE = 'gymspot-admin';
 
@@ -779,7 +780,7 @@ export default function AdminDashboard({ onNavigateHome }) {
               {/* 地區分布統計（市／區） */}
               {(() => {
                 const approvedApps = applications.filter(a => a.status === 'approved');
-                const allVenues = [...MOCK_GYMS, ...approvedApps];
+                const allVenues = [...INITIAL_GYMS, ...approvedApps];
                 const venueByCity = {};
                 allVenues.forEach((v) => {
                   const city = v.city || '未填寫縣市';
