@@ -287,7 +287,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     gymIntro: venue?.gymIntro || '',
     coachIntro: venue?.coachIntro || '',
     coverImage: venue?.coverImage || '',
-    photos: Array.isArray(venue?.photos) ? venue.photos : []
+    photos: Array.isArray(venue?.photos) ? venue.photos : [],
+    popupBorderStyle: venue?.popupBorderStyle || 'white'
   }));
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -332,6 +333,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 coachIntro: venueProfile.coachIntro.trim() || '無特殊介紹',
                 coverImage: venueProfile.coverImage,
                 photos: venueProfile.photos,
+                popupBorderStyle: venueProfile.popupBorderStyle,
                 pricing: {
                   ...(g.pricing || {}),
                   hourlyRate: Number(venueProfile.hourlyRate) || 200,
@@ -1798,6 +1800,79 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                         )}
                       </div>
                     </div>
+                  </div>
+
+                  {/* 預覽 3：地圖標記彈窗預覽 + 三種邊框選擇 */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {(() => {
+                      const borderMap = {
+                        white: { border: '1.5px solid rgba(255, 255, 255, 0.85)', boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55)' },
+                        neon: { border: '1.5px solid #b4ff04', boxShadow: '0 0 18px rgba(180, 255, 4, 0.28)' },
+                        gold: { border: '1.5px solid #f59e0b', boxShadow: '0 0 18px rgba(245, 158, 11, 0.28)' }
+                      };
+                      const activeBorder = borderMap[venueProfile.popupBorderStyle] || borderMap.white;
+                      return (
+                        <div style={{
+                          background: '#0a0a0a',
+                          borderRadius: '14px',
+                          padding: '14px 16px',
+                          maxWidth: '280px',
+                          ...activeBorder
+                        }}>
+                          <div style={{ fontSize: '11px', color: '#94a3b8' }}>{venue?.city || '台北市'} · {venue?.district || '大安區'}</div>
+                          <div style={{ fontSize: '15px', fontWeight: 800, color: '#f8fafc', marginTop: '2px', marginBottom: '10px' }}>
+                            {venueProfile.name || '場館名稱'}
+                          </div>
+                          <div style={{
+                            display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+                            background: '#000000', padding: '9px 12px', borderRadius: '8px',
+                            marginBottom: '12px', border: '1px solid rgba(255, 255, 255, 0.75)'
+                          }}>
+                            <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 600 }}>小時制場租</span>
+                            <span style={{ fontSize: '18px', fontWeight: 900, color: '#b4ff04' }}>
+                              ${venueProfile.hourlyRate || 200}<span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 500 }}>/小時</span>
+                            </span>
+                          </div>
+                          <div style={{
+                            background: '#b4ff04', color: '#0a1402', borderRadius: '8px',
+                            padding: '8px 12px', textAlign: 'center', fontSize: '13px', fontWeight: 800
+                          }}>
+                            查看場館
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {isEditingProfile && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                        {[
+                          { key: 'white', label: '極簡純白框', color: '#ffffff' },
+                          { key: 'neon', label: '品牌螢光綠', color: '#b4ff04' },
+                          { key: 'gold', label: '尊榮琥珀金', color: '#f59e0b' }
+                        ].map((opt) => {
+                          const isSel = venueProfile.popupBorderStyle === opt.key;
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={() => setVenueProfile((p) => ({ ...p, popupBorderStyle: opt.key }))}
+                              style={{
+                                padding: '5px 10px',
+                                borderRadius: '6px',
+                                border: isSel ? `1.5px solid ${opt.color}` : '1px solid #263042',
+                                background: isSel ? '#182030' : '#090d16',
+                                color: isSel ? opt.color : '#94a3b8',
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                                cursor: 'pointer'
+                              }}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
