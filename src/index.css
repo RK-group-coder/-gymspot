@@ -495,6 +495,6 @@ body {
 }
 
 .leaflet-container .leaflet-popup-content-wrapper {
-  border: 1.5px solid #b4ff04 !important;
-  box-shadow: 0 0 20px rgba(180, 255, 4, 0.25), 0 10px 28px rgba(0, 0, 0, 0.75) !important;
+  border: 1.5px solid #ffffff !important;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.55), 0 10px 28px rgba(0, 0, 0, 0.75) !important;
 }
