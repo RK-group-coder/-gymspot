@@ -854,56 +854,6 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                         </div>
                       </div>
 
-                      {activeSlotAction && (
-                        <div style={{
-                          background: '#0b0f17', border: '1px solid #b4ff04', borderRadius: '10px',
-                          padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                          flexWrap: 'wrap', gap: '10px'
-                        }}>
-                          <div style={{ fontSize: '13px', color: '#f8fafc', fontWeight: 700 }}>
-                            選擇「{activeSlotAction.dayLabel} ({activeSlotAction.shortDate}) {String(activeSlotAction.hr).padStart(2, '0')}:00」的調整方式：
-                          </div>
-                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                toggleWeeklySlot(activeSlotAction.dayKey, activeSlotAction.hr);
-                                setActiveSlotAction(null);
-                              }}
-                              style={{
-                                padding: '6px 12px', borderRadius: '6px', border: '1px solid #475569',
-                                background: '#1e293b', color: '#f8fafc', fontSize: '12px', fontWeight: 700, cursor: 'pointer'
-                              }}
-                            >
-                              關閉這個預設時段
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                toggleWeekClosedSlot(activeSlotAction.dateStr, activeSlotAction.hr);
-                                setActiveSlotAction(null);
-                              }}
-                              style={{
-                                padding: '6px 12px', borderRadius: '6px', border: '1px solid rgba(168, 85, 247, 0.6)',
-                                background: 'rgba(168, 85, 247, 0.2)', color: '#c084fc', fontSize: '12px', fontWeight: 700, cursor: 'pointer'
-                              }}
-                            >
-                              關閉本週這個時段
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setActiveSlotAction(null)}
-                              style={{
-                                padding: '6px 10px', borderRadius: '6px', border: 'none',
-                                background: 'transparent', color: '#64748b', fontSize: '12px', cursor: 'pointer'
-                              }}
-                            >
-                              取消
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
                       <div style={{ overflow: 'auto', flex: 1 }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'center', minWidth: '560px' }}>
                           <thead>
@@ -945,29 +895,103 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                     label = '本週關閉'; bg = 'rgba(168, 85, 247, 0.18)'; border = '1px solid rgba(168, 85, 247, 0.55)'; color = '#c084fc';
                                   }
 
+                                  const isSelected = activeSlotAction?.dateStr === d.dateStr && activeSlotAction?.hr === hr;
+                                  const showBelow = hr <= 10;
+
                                   return (
-                                    <td key={d.key} style={{ padding: '3px', borderBottom: '1px solid #151c28' }}>
+                                    <td key={d.key} style={{ padding: '3px', borderBottom: '1px solid #151c28', position: 'relative' }}>
                                       <button
                                         type="button"
                                         disabled={!canClick}
                                         onClick={() => {
                                           if (!canClick) return;
                                           if (!isDefaultOpen) {
+                                            setActiveSlotAction(null);
                                             toggleWeeklySlot(d.key, hr);
                                           } else if (isTempClosed) {
+                                            setActiveSlotAction(null);
                                             toggleWeekClosedSlot(d.dateStr, hr);
                                           } else {
-                                            setActiveSlotAction({ dayKey: d.key, dayLabel: d.label, dateStr: d.dateStr, shortDate: d.shortDate, hr });
+                                            setActiveSlotAction(isSelected ? null : { dayKey: d.key, dayLabel: d.label, dateStr: d.dateStr, shortDate: d.shortDate, hr });
                                           }
                                         }}
                                         style={{
                                           width: '100%', padding: '5px 0', borderRadius: '4px',
-                                          border, background: bg, color, fontSize: '11.5px', fontWeight: 700,
-                                          cursor: canClick ? 'pointer' : 'default'
+                                          border: isSelected ? '2px solid #b4ff04' : border,
+                                          background: bg, color, fontSize: '11.5px', fontWeight: 700,
+                                          cursor: canClick ? 'pointer' : 'default',
+                                          boxShadow: isSelected ? '0 0 0 2px #b4ff04, 0 0 14px rgba(180, 255, 4, 0.55)' : 'none',
+                                          position: 'relative',
+                                          zIndex: isSelected ? 20 : 1
                                         }}
                                       >
                                         {label}
                                       </button>
+                                      {isSelected && (
+                                        <div
+                                          onClick={(e) => e.stopPropagation()}
+                                          style={{
+                                            position: 'absolute',
+                                            left: '50%',
+                                            transform: 'translateX(-50%)',
+                                            ...(showBelow ? { top: 'calc(100% + 8px)' } : { bottom: 'calc(100% + 8px)' }),
+                                            zIndex: 50,
+                                            width: '170px',
+                                            background: '#0b0f17',
+                                            border: '1.5px solid #b4ff04',
+                                            borderRadius: '10px',
+                                            padding: '10px',
+                                            boxShadow: '0 12px 32px rgba(0,0,0,0.75)',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: '6px'
+                                          }}
+                                        >
+                                          <div
+                                            style={{
+                                              position: 'absolute',
+                                              left: '50%',
+                                              transform: 'translateX(-50%)',
+                                              width: 0,
+                                              height: 0,
+                                              borderLeft: '7px solid transparent',
+                                              borderRight: '7px solid transparent',
+                                              ...(showBelow
+                                                ? { top: '-8px', borderBottom: '8px solid #b4ff04' }
+                                                : { bottom: '-8px', borderTop: '8px solid #b4ff04' })
+                                            }}
+                                          />
+                                          <div style={{ fontSize: '11px', color: '#e2e8f0', fontWeight: 700, textAlign: 'center' }}>
+                                            {d.label} ({d.shortDate}) {String(hr).padStart(2, '0')}:00
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              toggleWeeklySlot(d.key, hr);
+                                              setActiveSlotAction(null);
+                                            }}
+                                            style={{
+                                              padding: '6px 8px', borderRadius: '6px', border: '1px solid #475569',
+                                              background: '#1e293b', color: '#f8fafc', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer'
+                                            }}
+                                          >
+                                            關閉這個預設時段
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              toggleWeekClosedSlot(d.dateStr, hr);
+                                              setActiveSlotAction(null);
+                                            }}
+                                            style={{
+                                              padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(168, 85, 247, 0.6)',
+                                              background: 'rgba(168, 85, 247, 0.2)', color: '#c084fc', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer'
+                                            }}
+                                          >
+                                            關閉本週這個時段
+                                          </button>
+                                        </div>
+                                      )}
                                     </td>
                                   );
                                 })}
