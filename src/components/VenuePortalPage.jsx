@@ -290,6 +290,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     photos: Array.isArray(venue?.photos) ? venue.photos : []
   }));
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
 
   useEffect(() => {
     if (!venue) return;
@@ -371,6 +372,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
       } catch {}
     }
 
+    setIsEditingProfile(false);
     setProfileSavedMsg('場館資料與照片已儲存並同步至前台！');
     setTimeout(() => setProfileSavedMsg(''), 3000);
   };
@@ -1582,10 +1584,31 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             padding: '20px',
             marginTop: '18px'
           }}>
-            <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>場館資料與照片管理</h2>
-            <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 16px', lineHeight: 1.6 }}>
-              場館地址（{venue?.city || ''}{venue?.district || ''}{venue?.address || ''}）與電子信箱已鎖定無法更改。如需更改這兩項，請申請刪除帳號並重新開立新場館帳號。其餘資料與照片皆可於此修改並即時同步至前台。
-            </p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+              <div>
+                <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>場館資料與照片管理</h2>
+                <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: 0, lineHeight: 1.6 }}>
+                  場館地址與電子信箱已鎖定無法更改。如需更改這兩項，請申請刪除帳號並重新開立新場館帳號。其餘資料與照片皆可點擊右側「編輯資料」修改。
+                </p>
+              </div>
+              {!isEditingProfile ? (
+                <button
+                  type="button"
+                  onClick={() => setIsEditingProfile(true)}
+                  style={{ background: '#b4ff04', color: '#0a1402', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: 800, cursor: 'pointer' }}
+                >
+                  編輯資料
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsEditingProfile(false)}
+                  style={{ background: '#0f172a', color: '#94a3b8', border: '1px solid #334155', borderRadius: '8px', padding: '8px 14px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  取消編輯
+                </button>
+              )}
+            </div>
 
             <form onSubmit={handleSaveVenueProfile} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
@@ -1593,27 +1616,50 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>場館名稱</label>
                   <input
                     type="text"
+                    disabled={!isEditingProfile}
                     value={venueProfile.name}
                     onChange={(e) => setVenueProfile({ ...venueProfile, name: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
                   />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>地圖簡稱</label>
                   <input
                     type="text"
+                    disabled={!isEditingProfile}
                     value={venueProfile.brand}
                     onChange={(e) => setVenueProfile({ ...venueProfile, brand: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
                   />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>聯絡電話</label>
                   <input
                     type="text"
+                    disabled={!isEditingProfile}
                     value={venueProfile.phone}
                     onChange={(e) => setVenueProfile({ ...venueProfile, phone: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>小時制場租（NT$/小時）</label>
+                  <input
+                    type="number"
+                    min="50"
+                    disabled={!isEditingProfile}
+                    value={venueProfile.hourlyRate}
+                    onChange={(e) => setVenueProfile({ ...venueProfile, hourlyRate: e.target.value })}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>場館地址（已鎖定）</label>
+                  <input
+                    type="text"
+                    value={`${venue?.city || ''}${venue?.district || ''}${venue?.address || ''}`}
+                    disabled
+                    style={{ width: '100%', boxSizing: 'border-box', background: '#0f172a', border: '1px solid #1e293b', borderRadius: '6px', padding: '8px 10px', color: '#64748b', fontSize: '13px', cursor: 'not-allowed' }}
                   />
                 </div>
                 <div>
@@ -1625,16 +1671,6 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     style={{ width: '100%', boxSizing: 'border-box', background: '#0f172a', border: '1px solid #1e293b', borderRadius: '6px', padding: '8px 10px', color: '#64748b', fontSize: '13px', cursor: 'not-allowed' }}
                   />
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>小時制場租（NT$/小時）</label>
-                  <input
-                    type="number"
-                    min="50"
-                    value={venueProfile.hourlyRate}
-                    onChange={(e) => setVenueProfile({ ...venueProfile, hourlyRate: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px' }}
-                  />
-                </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
@@ -1642,23 +1678,26 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>場館介紹</label>
                   <textarea
                     rows={3}
+                    disabled={!isEditingProfile}
                     value={venueProfile.gymIntro}
                     onChange={(e) => setVenueProfile({ ...venueProfile, gymIntro: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px', resize: 'vertical' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px', resize: 'vertical' }}
                   />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>給教練的話或規則</label>
                   <textarea
                     rows={3}
+                    disabled={!isEditingProfile}
                     value={venueProfile.coachIntro}
                     onChange={(e) => setVenueProfile({ ...venueProfile, coachIntro: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px', resize: 'vertical' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px', resize: 'vertical' }}
                   />
                 </div>
               </div>
 
               {/* 照片管理 */}
+              {isEditingProfile && (
               <div style={{ borderTop: '1px solid #1f2937', paddingTop: '14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
                 <div>
                   <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0', marginBottom: '6px' }}>首頁圖（1 張）</div>
@@ -1708,6 +1747,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   )}
                 </div>
               </div>
+              )}
 
               {/* 即時上架畫面預覽（2.47:1 卡片 & 3.7:1 詳情封面） */}
               <div style={{ borderTop: '1px solid #1f2937', paddingTop: '14px' }}>
@@ -1765,12 +1805,14 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               {profileSavedMsg && (
                 <div style={{ fontSize: '12.5px', color: '#10b981', fontWeight: 700 }}>{profileSavedMsg}</div>
               )}
+              {isEditingProfile && (
               <button
                 type="submit"
                 style={{ background: '#b4ff04', color: '#0a1402', border: 'none', borderRadius: '6px', padding: '10px 18px', fontSize: '13px', fontWeight: 800, cursor: 'pointer', alignSelf: 'flex-start' }}
               >
                 儲存場館資料與照片
               </button>
+              )}
             </form>
           </div>
           </>
