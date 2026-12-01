@@ -11,12 +11,12 @@ export default function CoachMapFilter({
 
   return (
     <div style={{
-      background: '#0d121e',
+      background: '#0a0a0a',
       padding: '14px 20px',
       display: 'flex',
       flexDirection: 'column',
       gap: '12px',
-      borderBottom: '1px solid #1f293d'
+      borderBottom: '1px solid #141414'
     }}>
       {/* 縣市篩選 (各縣市左側皆標示場館數量) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -54,7 +54,7 @@ export default function CoachMapFilter({
                   gap: '6px',
                   padding: '5px 11px 5px 6px',
                   borderRadius: '9999px',
-                  border: isActive ? '1px solid #b4ff04' : '1px solid #1f293d',
+                  border: isActive ? '1px solid #b4ff04' : '1px solid #141414',
                   background: isActive ? 'rgba(180, 255, 4, 0.16)' : '#0f0f0f',
                   color: isActive ? '#b4ff04' : '#cbd5e1',
                   fontSize: '12px',

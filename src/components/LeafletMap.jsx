@@ -209,7 +209,7 @@ export default function LeafletMap({
           <div style="font-size: 15px; font-weight: 800; color: #f8fafc; margin-bottom: 10px; line-height: 1.3;">
             ${gym.name}
           </div>
-          <div style="display: flex; justify-content: space-between; align-items: baseline; background: #0c121e; padding: 9px 12px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #1a2436;">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; background: #0a0a0a; padding: 9px 12px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #141414;">
             <span style="font-size: 12px; color: #94a3b8; font-weight: 600;">小時制場租</span>
             <div style="display: flex; align-items: baseline; gap: 2px;">
               <span style="font-size: 18px; font-weight: 900; color: #b4ff04;">$${hourlyRate}</span>
@@ -308,7 +308,7 @@ export default function LeafletMap({
         <div style={{
           background: 'rgba(17, 24, 39, 0.94)',
           backdropFilter: 'blur(10px)',
-          border: '1px solid #1f293d',
+          border: '1px solid #141414',
           borderRadius: '10px',
           padding: '3px',
           display: 'flex',

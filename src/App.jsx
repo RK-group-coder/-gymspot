@@ -768,7 +768,7 @@ export default function App() {
           display: 'flex',
           flexDirection: 'column',
           background: '#000000',
-          borderRight: '1px solid #1f293d',
+          borderRight: '1px solid #141414',
           zIndex: 10,
           position: 'relative',
           overflow: 'hidden'
@@ -816,7 +816,7 @@ export default function App() {
             {processedGyms.length === 0 ? (
               <div style={{
                 background: '#0f0f0f',
-                border: '1px dashed #243248',
+                border: '1px dashed #141414',
                 borderRadius: '16px',
                 padding: '40px 20px',
                 textAlign: 'center',

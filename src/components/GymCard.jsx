@@ -21,7 +21,7 @@ export default function GymCard({
     <div
       onClick={onSelect}
       style={{
-        background: isSelected ? 'linear-gradient(180deg, #171717 0%, #0f0f0f 100%)' : '#141c2c',
+        background: isSelected ? 'linear-gradient(180deg, #171717 0%, #0f0f0f 100%)' : '#141414',
         borderRadius: '16px',
         border: isSelected ? '2px solid #b4ff04' : '1px solid #171717',
         overflow: 'hidden',
@@ -112,10 +112,10 @@ export default function GymCard({
 
         {/* Pricing Dashboard */}
         <div style={{
-          background: '#0c121e',
+          background: '#0a0a0a',
           borderRadius: '12px',
           padding: '12px 14px',
-          border: '1px solid #1a2436',
+          border: '1px solid #141414',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between'
@@ -176,7 +176,7 @@ export default function GymCard({
               alignItems: 'center',
               justifyContent: 'center',
               gap: '4px',
-              background: '#162235',
+              background: '#141414',
               color: '#f8fafc',
               border: '1px solid #2a3b53',
               borderRadius: '10px',
