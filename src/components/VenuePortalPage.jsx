@@ -625,9 +625,9 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
                 <div>
-                  <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>每週常態開放時段表（點擊切換關閉或開啟）</h2>
-                  <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: 0 }}>
-                    調整完畢後，請點擊右側「確認送出修改」才會同步至前台預約時段表。
+                  <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>每週開放時段與預約總覽</h2>
+                  <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: 0, lineHeight: 1.6, maxWidth: '760px' }}>
+                    若需調整固定營業時間或常態場租時段，請點擊右側「編輯排表」修改固定排表；若當週臨時有事，或已有教練透過實體／線下方式預約該時段，亦可於編輯模式中選擇「關閉本週這個時段」暫停開放。請注意：若該時段於當週已有教練預約且場館已批准，則無法進行調整。
                   </p>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -667,7 +667,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                   <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'rgba(168, 85, 247, 0.3)', border: '1px solid #a855f7' }} />
-                  本週暫時關閉（點擊可切換）
+                  本週暫時關閉
                 </span>
               </div>
               {(() => {
