@@ -278,6 +278,103 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     setTimeout(() => setPassSavedMsg(''), 3000);
   };
 
+  const [venueProfile, setVenueProfile] = useState(() => ({
+    name: venue?.name || '',
+    brand: venue?.brand || venue?.shortName || '',
+    phone: venue?.phone || '',
+    email: venue?.email || '',
+    hourlyRate: venue?.pricing?.hourlyRate || venue?.hourlyRate || 200,
+    gymIntro: venue?.gymIntro || '',
+    coachIntro: venue?.coachIntro || '',
+    coverImage: venue?.coverImage || '',
+    photos: Array.isArray(venue?.photos) ? venue.photos : []
+  }));
+  const [profileSavedMsg, setProfileSavedMsg] = useState('');
+
+  useEffect(() => {
+    if (!venue) return;
+    setVenueProfile({
+      name: venue.name || '',
+      brand: venue.brand || venue.shortName || '',
+      phone: venue.phone || '',
+      email: venue.email || '',
+      hourlyRate: venue.pricing?.hourlyRate || venue.hourlyRate || 200,
+      gymIntro: venue.gymIntro || '',
+      coachIntro: venue.coachIntro || '',
+      coverImage: venue.coverImage || '',
+      photos: Array.isArray(venue.photos) ? venue.photos : []
+    });
+  }, [venue?.id]);
+
+  const readFileAsDataUrl = (file) =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(file);
+    });
+
+  const handleSaveVenueProfile = async (e) => {
+    e.preventDefault();
+    try {
+      const raw = localStorage.getItem('gymspot_approved_gyms');
+      if (raw) {
+        const list = JSON.parse(raw);
+        const nextList = list.map((g) =>
+          g.id === venueId
+            ? {
+                ...g,
+                name: venueProfile.name.trim() || g.name,
+                brand: venueProfile.brand.trim() || g.brand,
+                phone: venueProfile.phone.trim(),
+                email: venueProfile.email.trim(),
+                gymIntro: venueProfile.gymIntro.trim() || '無場館介紹',
+                coachIntro: venueProfile.coachIntro.trim() || '無特殊介紹',
+                coverImage: venueProfile.coverImage,
+                photos: venueProfile.photos,
+                pricing: {
+                  ...(g.pricing || {}),
+                  hourlyRate: Number(venueProfile.hourlyRate) || 200,
+                  offPeakPerHour: Number(venueProfile.hourlyRate) || 200,
+                  peakPerHour: Number(venueProfile.hourlyRate) || 200
+                }
+              }
+            : g
+        );
+        localStorage.setItem('gymspot_approved_gyms', JSON.stringify(nextList));
+      }
+    } catch {}
+
+    const supaUrl = import.meta.env.VITE_SUPABASE_URL;
+    const supaKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    if (supaUrl && supaKey) {
+      try {
+        await fetch(`${supaUrl}/rest/v1/gym_applications?id=eq.${encodeURIComponent(venueId)}`, {
+          method: 'PATCH',
+          headers: {
+            apikey: supaKey,
+            Authorization: `Bearer ${supaKey}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal'
+          },
+          body: JSON.stringify({
+            name: venueProfile.name.trim(),
+            short_name: venueProfile.brand.trim(),
+            phone: venueProfile.phone.trim(),
+            email: venueProfile.email.trim(),
+            hourly_rate: Number(venueProfile.hourlyRate) || 200,
+            gym_intro: venueProfile.gymIntro.trim(),
+            coach_intro: venueProfile.coachIntro.trim(),
+            cover_image: venueProfile.coverImage,
+            photos: venueProfile.photos
+          })
+        });
+      } catch {}
+    }
+
+    setProfileSavedMsg('場館資料與照片已儲存並同步至前台！');
+    setTimeout(() => setProfileSavedMsg(''), 3000);
+  };
+
   const portalFullUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://www.gymspot.space'}/venue/${venueId}`;
 
   if (!isAuthed) {
@@ -1298,6 +1395,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
         {/* TAB 3: 帳號與密碼設定 */}
         {activeTab === 'settings' && (
+          <>
           <div style={{
             background: '#111622',
             border: '1px solid #1f2937',
@@ -1475,6 +1573,207 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               </button>
             </form>
           </div>
+
+          {/* 場館資料與照片修改（地址不可變更） + 即時預覽 */}
+          <div style={{
+            background: '#111622',
+            border: '1px solid #1f2937',
+            borderRadius: '10px',
+            padding: '20px',
+            marginTop: '18px'
+          }}>
+            <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>場館資料與照片管理</h2>
+            <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 16px' }}>
+              除場館地址（{venue?.city || ''}{venue?.district || ''}{venue?.address || ''}）不可變更外，其餘資料與照片皆可於此修改並即時同步至前台。
+            </p>
+
+            <form onSubmit={handleSaveVenueProfile} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>場館名稱</label>
+                  <input
+                    type="text"
+                    value={venueProfile.name}
+                    onChange={(e) => setVenueProfile({ ...venueProfile, name: e.target.value })}
+                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>地圖簡稱</label>
+                  <input
+                    type="text"
+                    value={venueProfile.brand}
+                    onChange={(e) => setVenueProfile({ ...venueProfile, brand: e.target.value })}
+                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>聯絡電話</label>
+                  <input
+                    type="text"
+                    value={venueProfile.phone}
+                    onChange={(e) => setVenueProfile({ ...venueProfile, phone: e.target.value })}
+                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>電子信箱</label>
+                  <input
+                    type="email"
+                    value={venueProfile.email}
+                    onChange={(e) => setVenueProfile({ ...venueProfile, email: e.target.value })}
+                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>小時制場租（NT$/小時）</label>
+                  <input
+                    type="number"
+                    min="50"
+                    value={venueProfile.hourlyRate}
+                    onChange={(e) => setVenueProfile({ ...venueProfile, hourlyRate: e.target.value })}
+                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>場館介紹</label>
+                  <textarea
+                    rows={3}
+                    value={venueProfile.gymIntro}
+                    onChange={(e) => setVenueProfile({ ...venueProfile, gymIntro: e.target.value })}
+                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px', resize: 'vertical' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>給教練的話或規則</label>
+                  <textarea
+                    rows={3}
+                    value={venueProfile.coachIntro}
+                    onChange={(e) => setVenueProfile({ ...venueProfile, coachIntro: e.target.value })}
+                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px', resize: 'vertical' }}
+                  />
+                </div>
+              </div>
+
+              {/* 照片管理 */}
+              <div style={{ borderTop: '1px solid #1f2937', paddingTop: '14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+                <div>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0', marginBottom: '6px' }}>首頁圖（1 張）</div>
+                  <input
+                    type="file"
+                    accept="image/png, image/jpeg, image/webp"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const url = await readFileAsDataUrl(file);
+                      setVenueProfile((p) => ({ ...p, coverImage: url }));
+                    }}
+                    style={{ fontSize: '12px', color: '#94a3b8' }}
+                  />
+                </div>
+                <div>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0', marginBottom: '6px' }}>
+                    場館／器材照片（目前 {venueProfile.photos.length} / 10 張）
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/png, image/jpeg, image/webp"
+                    multiple
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []);
+                      if (files.length === 0) return;
+                      const urls = await Promise.all(files.map(readFileAsDataUrl));
+                      setVenueProfile((p) => ({ ...p, photos: [...p.photos, ...urls].slice(0, 10) }));
+                    }}
+                    style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '8px' }}
+                  />
+                  {venueProfile.photos.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {venueProfile.photos.map((src, idx) => (
+                        <div key={idx} style={{ position: 'relative', width: '64px', height: '48px', borderRadius: '6px', overflow: 'hidden', border: '1px solid #243248' }}>
+                          <img src={src} alt={`場館照 ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <button
+                            type="button"
+                            onClick={() => setVenueProfile((p) => ({ ...p, photos: p.photos.filter((_, i) => i !== idx) }))}
+                            style={{ position: 'absolute', top: '2px', right: '2px', background: 'rgba(0,0,0,0.75)', border: 'none', color: '#ef4444', fontSize: '10px', borderRadius: '4px', cursor: 'pointer', padding: '1px 4px' }}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* 即時上架畫面預覽（2.47:1 卡片 & 3.7:1 詳情封面） */}
+              <div style={{ borderTop: '1px solid #1f2937', paddingTop: '14px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: '#e2e8f0', marginBottom: '10px' }}>
+                  即時上架畫面預覽
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', alignItems: 'start' }}>
+                  <div style={{ background: '#0d131f', border: '1.5px solid #b4ff04', borderRadius: '14px', overflow: 'hidden', maxWidth: '420px' }}>
+                    <div style={{ position: 'relative', aspectRatio: '2.47 / 1', background: '#121927' }}>
+                      {venueProfile.coverImage ? (
+                        <img src={venueProfile.coverImage} alt="首頁卡片預覽" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                      ) : (
+                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '12px' }}>尚未設定首頁圖</div>
+                      )}
+                    </div>
+                    <div style={{ padding: '12px 14px' }}>
+                      <div style={{ fontSize: '11px', color: '#94a3b8' }}>{venue?.city || '台北市'} · {venue?.district || '大安區'}</div>
+                      <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#f8fafc', marginTop: '2px' }}>{venueProfile.name || '場館名稱'}</div>
+                      <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#121927', padding: '7px 10px', borderRadius: '8px' }}>
+                        <span style={{ fontSize: '11px', color: '#94a3b8' }}>小時制場租</span>
+                        <span style={{ fontSize: '15px', fontWeight: 900, color: '#b4ff04' }}>${venueProfile.hourlyRate || 200}<span style={{ fontSize: '11px', color: '#94a3b8' }}>/小時</span></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ background: '#0d131f', border: '1px solid #243248', borderRadius: '14px', overflow: 'hidden' }}>
+                    <div style={{ position: 'relative', aspectRatio: '3.7 / 1', background: '#121927' }}>
+                      {venueProfile.coverImage && (
+                        <img src={venueProfile.coverImage} alt="詳情封面預覽" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.65 }} />
+                      )}
+                      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(13,19,31,0.98) 10%, rgba(13,19,31,0.35) 100%)', padding: '10px 12px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+                        <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>{venueProfile.name || '場館名稱'}</div>
+                        <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>{venue?.city || ''}{venue?.district || ''}{venue?.address || ''}</div>
+                      </div>
+                    </div>
+                    <div style={{ padding: '12px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '12px' }}>
+                        <span style={{ fontWeight: 800, color: '#f8fafc' }}>場館／器材照片牆</span>
+                        <span style={{ fontWeight: 700, color: '#b4ff04' }}>共 {venueProfile.photos.length} 張</span>
+                      </div>
+                      <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '4px' }}>
+                        {venueProfile.photos.length > 0 ? venueProfile.photos.map((src, idx) => (
+                          <div key={idx} style={{ flex: '0 0 190px', height: '134px', borderRadius: '12px', overflow: 'hidden', border: '1px solid #222222' }}>
+                            <img src={src} alt={`照片牆 ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                          </div>
+                        )) : (
+                          <div style={{ flex: '0 0 190px', height: '134px', borderRadius: '12px', border: '1px dashed #243248', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '11px' }}>尚未上傳</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {profileSavedMsg && (
+                <div style={{ fontSize: '12.5px', color: '#10b981', fontWeight: 700 }}>{profileSavedMsg}</div>
+              )}
+              <button
+                type="submit"
+                style={{ background: '#b4ff04', color: '#0a1402', border: 'none', borderRadius: '6px', padding: '10px 18px', fontSize: '13px', fontWeight: 800, cursor: 'pointer', alignSelf: 'flex-start' }}
+              >
+                儲存場館資料與照片
+              </button>
+            </form>
+          </div>
+          </>
         )}
       </main>
     </div>
