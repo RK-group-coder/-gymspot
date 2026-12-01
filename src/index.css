@@ -68,13 +68,13 @@ body {
 /* Horizontal chip rows: always-visible draggable scrollbar (desktop) */
 .chip-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #b4ff04 #1a2234;
+  scrollbar-color: #b4ff04 #141414;
 }
 .chip-scroll::-webkit-scrollbar {
   height: 8px;
 }
 .chip-scroll::-webkit-scrollbar-track {
-  background: #1a2234;
+  background: #141414;
   border-radius: 9999px;
 }
 .chip-scroll::-webkit-scrollbar-thumb {
