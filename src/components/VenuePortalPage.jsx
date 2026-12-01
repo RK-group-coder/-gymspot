@@ -248,15 +248,30 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     });
   };
 
+  const [confirmPasscode, setConfirmPasscode] = useState('');
+  const [passErrorMsg, setPassErrorMsg] = useState('');
+
   const handleSavePasscode = (e) => {
     e.preventDefault();
-    if (!newPasscode.trim() || newPasscode.trim().length < 4) {
-      alert('新密碼請至少輸入 4 個字元');
+    const pwd = newPasscode.trim();
+    const pwd2 = confirmPasscode.trim();
+    if (pwd.length < 8) {
+      setPassErrorMsg('新密碼長度需至少 8 碼');
       return;
     }
-    const updated = updateVenuePortalPasscode(venueId, newPasscode.trim());
+    if (!/[A-Za-z]/.test(pwd) || !/\d/.test(pwd)) {
+      setPassErrorMsg('新密碼需同時包含英文字母與數字');
+      return;
+    }
+    if (pwd !== pwd2) {
+      setPassErrorMsg('兩次輸入的新密碼不一致，請重新確認');
+      return;
+    }
+    setPassErrorMsg('');
+    const updated = updateVenuePortalPasscode(venueId, pwd);
     setCreds(updated);
     setNewPasscode('');
+    setConfirmPasscode('');
     setPassSavedMsg('密碼已更新並同步至平台後台');
     setTimeout(() => setPassSavedMsg(''), 3000);
   };
@@ -1332,10 +1347,27 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   目前密碼：<strong style={{ color: '#f8fafc' }}>{creds.passcode}</strong>
                 </label>
                 <input
-                  type="text"
+                  type="password"
                   value={newPasscode}
-                  onChange={(e) => setNewPasscode(e.target.value)}
-                  placeholder="輸入新密碼（至少 4 碼）"
+                  onChange={(e) => { setNewPasscode(e.target.value); setPassErrorMsg(''); }}
+                  placeholder="輸入新密碼（至少 8 碼，需包含英文與數字）"
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    background: '#090d16',
+                    border: '1px solid #263042',
+                    borderRadius: '6px',
+                    padding: '9px 12px',
+                    color: '#fff',
+                    fontSize: '13.5px',
+                    marginBottom: '10px'
+                  }}
+                />
+                <input
+                  type="password"
+                  value={confirmPasscode}
+                  onChange={(e) => { setConfirmPasscode(e.target.value); setPassErrorMsg(''); }}
+                  placeholder="再次輸入新密碼以確認"
                   style={{
                     width: '100%',
                     boxSizing: 'border-box',
@@ -1348,6 +1380,9 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   }}
                 />
               </div>
+              {passErrorMsg && (
+                <div style={{ fontSize: '12.5px', color: '#f87171', fontWeight: 600 }}>{passErrorMsg}</div>
+              )}
               {passSavedMsg && (
                 <div style={{ fontSize: '12.5px', color: '#10b981', fontWeight: 600 }}>{passSavedMsg}</div>
               )}
