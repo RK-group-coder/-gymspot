@@ -221,14 +221,11 @@ export default function GymDetailModal({
             />
           )}
 
-          {/* 特色多層光影漸層遮罩 */}
+          {/* 漸層遮罩 */}
           <div style={{
             position: 'absolute',
             inset: 0,
-            background: [
-              'radial-gradient(circle at 85% 20%, rgba(180, 255, 4, 0.18) 0%, transparent 45%)',
-              'linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.72) 58%, #000000 100%)'
-            ].join(', ')
+            background: 'linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.72) 58%, #000000 100%)'
           }} />
 
           {/* 前景文字與地址資訊 */}
