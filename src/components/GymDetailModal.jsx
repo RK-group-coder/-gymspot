@@ -239,24 +239,6 @@ export default function GymDetailModal({
             gap: '12px'
           }}>
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-              {gym.distanceKm !== undefined && (
-                <div style={{ marginBottom: '8px' }}>
-                  <span style={{
-                    display: 'inline-block',
-                    background: 'rgba(0, 0, 0, 0.78)',
-                    backdropFilter: 'blur(8px)',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                    color: '#ffffff',
-                    fontSize: '12px',
-                    fontWeight: 800,
-                    padding: '4px 10px',
-                    borderRadius: '9999px'
-                  }}>
-                    距您約 {formatDistance(gym.distanceKm)}
-                  </span>
-                </div>
-              )}
-
               <h2 style={{
                 fontSize: isMobile ? '20px' : 'clamp(22px, 3.5vw, 28px)',
                 fontWeight: 900,

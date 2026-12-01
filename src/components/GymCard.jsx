@@ -56,31 +56,6 @@ export default function GymCard({
           inset: 0,
           background: 'linear-gradient(180deg, rgba(0,0,0,0.1) 40%, rgba(0, 0, 0,0.95) 100%)'
         }} />
-
-        {/* Distance Badge */}
-        {gym.distanceKm !== undefined && (
-          <div style={{
-            position: 'absolute',
-            bottom: '10px',
-            right: '12px',
-            background: 'rgba(0, 0, 0, 0.88)',
-            border: '1px solid #ffffff',
-            backdropFilter: 'blur(8px)',
-            color: '#ffffff',
-            fontSize: '12px',
-            fontWeight: 800,
-            padding: '3px 10px',
-            borderRadius: '9999px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            boxShadow: '0 0 10px rgba(255, 255, 255, 0.35), 0 2px 8px rgba(0,0,0,0.5)',
-            textShadow: '0 0 6px rgba(255, 255, 255, 0.6)'
-          }}>
-            <Navigation size={12} color="#ffffff" style={{ filter: 'drop-shadow(0 0 4px rgba(255, 255, 255, 0.8))' }} />
-            <span>距您 {formatDistance(gym.distanceKm)}</span>
-          </div>
-        )}
       </div>
 
       {/* Card Body */}
