@@ -203,7 +203,7 @@ export default function LeafletMap({
         const container = document.createElement('div');
         container.style.cssText = 'width: 245px; padding: 14px; font-family: system-ui, sans-serif;';
         container.innerHTML = `
-          <div style="font-size: 11px; color: #b4ff04; font-weight: 800; margin-bottom: 3px;">
+          <div style="font-size: 12px; color: #b4ff04; font-weight: 900; margin-bottom: 3px;">
             ${gym.city} · ${gym.district}
           </div>
           <div style="font-size: 15px; font-weight: 800; color: #f8fafc; margin-bottom: 10px; line-height: 1.3;">
