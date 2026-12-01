@@ -157,6 +157,14 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
   const handleAddClosedDate = () => {
     if (!holidayDateInput) return;
+    const hasConfirmedBooking = (bookings || []).some((b) => {
+      const bDate = b.date || b.bookingDate;
+      return bDate === holidayDateInput && (b.status === 'confirmed' || b.status === 'approved');
+    });
+    if (hasConfirmedBooking) {
+      alert('該日期已有教練預約且場館已同意，無法啟用整天公休功能！');
+      return;
+    }
     const list = scheduleOverride.closedDates || [];
     if (list.includes(holidayDateInput)) return;
     persistOverride({
@@ -542,8 +550,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               padding: '18px 20px'
             }}>
               <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>特定日期公休（整天不開放預約）</h2>
-              <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 14px' }}>
-                設定特定假日或公休日後，前台該日期所有時段將自動顯示為不開放。
+              <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 14px', lineHeight: 1.6 }}>
+                設定特定假日或公休日後，前台該日期所有時段將自動顯示為不開放。請盡量提前一週設置（因教練最早可提前一週預約；若該日已有教練預約且場館已同意，則無法啟用該日整天公休）。
               </p>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '12px' }}>
                 <input
