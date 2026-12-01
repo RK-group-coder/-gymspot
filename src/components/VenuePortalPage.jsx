@@ -121,6 +121,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   };
 
   const [isEditingDefaultSchedule, setIsEditingDefaultSchedule] = useState(false);
+  const [activeSlotAction, setActiveSlotAction] = useState(null);
   const [hasUnsavedSchedule, setHasUnsavedSchedule] = useState(false);
   const [scheduleSavedMsg, setScheduleSavedMsg] = useState(false);
 
@@ -625,79 +626,22 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   {scheduleSavedMsg && (
                     <span style={{ fontSize: '12px', fontWeight: 700, color: '#b4ff04' }}>已儲存並同步至前台</span>
                   )}
-                  {!isEditingDefaultSchedule ? (
-                    <>
-                      {hasUnsavedSchedule && (
-                        <button
-                          type="button"
-                          onClick={handleConfirmWeeklySchedule}
-                          style={{
-                            padding: '8px 14px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            background: '#b4ff04',
-                            color: '#0a1402',
-                            fontSize: '13px',
-                            fontWeight: 800,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          確認送出修改
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setIsEditingDefaultSchedule(true)}
-                        style={{
-                          padding: '8px 16px',
-                          borderRadius: '8px',
-                          border: '1px solid #334155',
-                          background: '#182030',
-                          color: '#f8fafc',
-                          fontSize: '13px',
-                          fontWeight: 800,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        編輯預設排表
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setIsEditingDefaultSchedule(false)}
-                        style={{
-                          padding: '8px 14px',
-                          borderRadius: '8px',
-                          border: '1px solid #334155',
-                          background: '#0f172a',
-                          color: '#94a3b8',
-                          fontSize: '13px',
-                          fontWeight: 700,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        取消
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleConfirmWeeklySchedule}
-                        style={{
-                          padding: '8px 16px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          background: '#b4ff04',
-                          color: '#0a1402',
-                          fontSize: '13px',
-                          fontWeight: 800,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        確認送出修改
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingDefaultSchedule(true)}
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#b4ff04',
+                      color: '#0a1402',
+                      fontSize: '13px',
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    編輯排表
+                  </button>
                 </div>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '12px', fontSize: '12px', color: '#cbd5e1' }}>
@@ -725,7 +669,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   const yyyy = dt.getFullYear();
                   const mm = String(dt.getMonth() + 1).padStart(2, '0');
                   const dd = String(dt.getDate()).padStart(2, '0');
-                  const dayKey = dt.getDay();
+                  const dayKey = dt.getDay() === 0 ? 7 : dt.getDay();
                   const weekdayObj = WEEKDAYS.find((w) => w.key === dayKey) || { key: dayKey, label: '' };
                   return {
                     ...weekdayObj,
@@ -801,20 +745,9 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                 color = '#c084fc';
                               }
 
-                              const cellCanClick = isEditingDefaultSchedule ? (!isDayClosed && !isBooked) : canClick;
                               return (
                                 <td key={d.key} style={{ padding: '3px', borderBottom: '1px solid #151c28' }}>
-                                  <button
-                                    type="button"
-                                    disabled={!cellCanClick}
-                                    onClick={() => {
-                                      if (!cellCanClick) return;
-                                      if (isEditingDefaultSchedule) {
-                                        toggleWeeklySlot(d.key, hr);
-                                      } else {
-                                        toggleWeekClosedSlot(d.dateStr, hr);
-                                      }
-                                    }}
+                                  <div
                                     style={{
                                       width: '100%',
                                       padding: '5px 0',
@@ -824,12 +757,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                       color,
                                       fontSize: '11.5px',
                                       fontWeight: 700,
-                                      cursor: cellCanClick ? 'pointer' : 'default',
                                       opacity: isPast ? 0.45 : 1
                                     }}
                                   >
                                     {label}
-                                  </button>
+                                  </div>
                                 </td>
                               );
                             })}
@@ -837,6 +769,206 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                );
+              })()}
+
+              {/* 大彈窗：編輯排表 */}
+              {isEditingDefaultSchedule && (() => {
+                const now = new Date();
+                const weekDates = Array.from({ length: 7 }, (_, i) => {
+                  const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+                  const yyyy = dt.getFullYear();
+                  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+                  const dd = String(dt.getDate()).padStart(2, '0');
+                  const dayKey = dt.getDay() === 0 ? 7 : dt.getDay();
+                  const weekdayObj = WEEKDAYS.find((w) => w.key === dayKey) || { key: dayKey, label: '' };
+                  return {
+                    ...weekdayObj,
+                    dateStr: `${yyyy}-${mm}-${dd}`,
+                    shortDate: `${mm}/${dd}`
+                  };
+                });
+
+                const bookedSet = new Set();
+                (bookings || []).forEach((b) => {
+                  if (b.status === 'cancelled') return;
+                  if (b.date && b.hour !== undefined) bookedSet.add(`${b.date}-${Number(b.hour)}`);
+                  if (b.bookingDate && b.startHour !== undefined) bookedSet.add(`${b.bookingDate}-${Number(b.startHour)}`);
+                });
+
+                return (
+                  <div
+                    onClick={() => { setActiveSlotAction(null); setIsEditingDefaultSchedule(false); }}
+                    style={{
+                      position: 'fixed', inset: 0, zIndex: 9999,
+                      background: 'rgba(2, 6, 23, 0.85)', backdropFilter: 'blur(6px)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px'
+                    }}
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      style={{
+                        width: '100%', maxWidth: '960px', maxHeight: '90vh',
+                        background: '#111622', border: '1px solid #243248', borderRadius: '14px',
+                        padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '14px',
+                        boxShadow: '0 24px 64px rgba(0,0,0,0.65)'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                        <div>
+                          <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>編輯開放時段排表</h3>
+                          <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '4px 0 0' }}>
+                            點擊「開放」時段可選擇關閉預設或僅關閉本週；點擊「未開放」時段將直接設為開放。完成後請按「確認送出修改」。
+                          </p>
+                        </div>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <button
+                            type="button"
+                            onClick={() => { setActiveSlotAction(null); setIsEditingDefaultSchedule(false); }}
+                            style={{
+                              padding: '8px 14px', borderRadius: '8px', border: '1px solid #334155',
+                              background: '#0f172a', color: '#94a3b8', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                            }}
+                          >
+                            取消
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setActiveSlotAction(null); handleConfirmWeeklySchedule(); }}
+                            style={{
+                              padding: '8px 16px', borderRadius: '8px', border: 'none',
+                              background: '#b4ff04', color: '#0a1402', fontSize: '13px', fontWeight: 800, cursor: 'pointer'
+                            }}
+                          >
+                            確認送出修改
+                          </button>
+                        </div>
+                      </div>
+
+                      {activeSlotAction && (
+                        <div style={{
+                          background: '#0b0f17', border: '1px solid #b4ff04', borderRadius: '10px',
+                          padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                          flexWrap: 'wrap', gap: '10px'
+                        }}>
+                          <div style={{ fontSize: '13px', color: '#f8fafc', fontWeight: 700 }}>
+                            選擇「{activeSlotAction.dayLabel} ({activeSlotAction.shortDate}) {String(activeSlotAction.hr).padStart(2, '0')}:00」的調整方式：
+                          </div>
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggleWeeklySlot(activeSlotAction.dayKey, activeSlotAction.hr);
+                                setActiveSlotAction(null);
+                              }}
+                              style={{
+                                padding: '6px 12px', borderRadius: '6px', border: '1px solid #475569',
+                                background: '#1e293b', color: '#f8fafc', fontSize: '12px', fontWeight: 700, cursor: 'pointer'
+                              }}
+                            >
+                              關閉這個預設時段
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggleWeekClosedSlot(activeSlotAction.dateStr, activeSlotAction.hr);
+                                setActiveSlotAction(null);
+                              }}
+                              style={{
+                                padding: '6px 12px', borderRadius: '6px', border: '1px solid rgba(168, 85, 247, 0.6)',
+                                background: 'rgba(168, 85, 247, 0.2)', color: '#c084fc', fontSize: '12px', fontWeight: 700, cursor: 'pointer'
+                              }}
+                            >
+                              關閉本週這個時段
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setActiveSlotAction(null)}
+                              style={{
+                                padding: '6px 10px', borderRadius: '6px', border: 'none',
+                                background: 'transparent', color: '#64748b', fontSize: '12px', cursor: 'pointer'
+                              }}
+                            >
+                              取消
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      <div style={{ overflow: 'auto', flex: 1 }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'center', minWidth: '560px' }}>
+                          <thead>
+                            <tr>
+                              <th style={{ padding: '8px', color: '#94a3b8', borderBottom: '1px solid #1f2937' }}>時段</th>
+                              {weekDates.map((d) => (
+                                <th key={d.key} style={{ padding: '8px', color: '#f8fafc', borderBottom: '1px solid #1f2937' }}>
+                                  <div>{d.label}</div>
+                                  <div style={{ fontSize: '10.5px', color: '#94a3b8', fontWeight: 500 }}>{d.shortDate}</div>
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {HOURS.map((hr) => (
+                              <tr key={hr}>
+                                <td style={{ padding: '6px', color: '#94a3b8', borderBottom: '1px solid #151c28', fontWeight: 600 }}>
+                                  {String(hr).padStart(2, '0')}:00
+                                </td>
+                                {weekDates.map((d) => {
+                                  const isDayClosed = (scheduleOverride.closedDates || []).includes(d.dateStr);
+                                  const isBooked = bookedSet.has(`${d.dateStr}-${hr}`);
+                                  const isDefaultOpen = !!scheduleOverride.weeklySchedule?.[`${d.key}-${hr}`];
+                                  const isTempClosed = (scheduleOverride.closedSlots || []).includes(`${d.dateStr}-${hr}`);
+
+                                  let label = '開放';
+                                  let bg = 'rgba(180, 255, 4, 0.12)';
+                                  let border = '1px solid rgba(180, 255, 4, 0.45)';
+                                  let color = '#b4ff04';
+                                  let canClick = true;
+
+                                  if (isDayClosed) {
+                                    label = '公休'; bg = '#1e293b'; border = '1px solid #334155'; color = '#64748b'; canClick = false;
+                                  } else if (isBooked) {
+                                    label = '已預約'; bg = 'rgba(239, 68, 68, 0.16)'; border = '1px solid rgba(239, 68, 68, 0.5)'; color = '#f87171'; canClick = false;
+                                  } else if (!isDefaultOpen) {
+                                    label = '未開放'; bg = '#0f172a'; border = '1px solid #1f2937'; color = '#64748b';
+                                  } else if (isTempClosed) {
+                                    label = '本週關閉'; bg = 'rgba(168, 85, 247, 0.18)'; border = '1px solid rgba(168, 85, 247, 0.55)'; color = '#c084fc';
+                                  }
+
+                                  return (
+                                    <td key={d.key} style={{ padding: '3px', borderBottom: '1px solid #151c28' }}>
+                                      <button
+                                        type="button"
+                                        disabled={!canClick}
+                                        onClick={() => {
+                                          if (!canClick) return;
+                                          if (!isDefaultOpen) {
+                                            toggleWeeklySlot(d.key, hr);
+                                          } else if (isTempClosed) {
+                                            toggleWeekClosedSlot(d.dateStr, hr);
+                                          } else {
+                                            setActiveSlotAction({ dayKey: d.key, dayLabel: d.label, dateStr: d.dateStr, shortDate: d.shortDate, hr });
+                                          }
+                                        }}
+                                        style={{
+                                          width: '100%', padding: '5px 0', borderRadius: '4px',
+                                          border, background: bg, color, fontSize: '11.5px', fontWeight: 700,
+                                          cursor: canClick ? 'pointer' : 'default'
+                                        }}
+                                      >
+                                        {label}
+                                      </button>
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   </div>
                 );
               })()}
