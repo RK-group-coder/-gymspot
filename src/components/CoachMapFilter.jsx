@@ -33,28 +33,6 @@ export default function CoachMapFilter({
             <MapPin size={12} color="#b4ff04" />
             縣市探索
           </span>
-          {isFiltered && onResetFilters && (
-            <button
-              onClick={onResetFilters}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#e2e8f0',
-                fontSize: '11px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '3px',
-                padding: '2px 4px',
-                transition: 'color 0.15s ease'
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.color = '#ffffff'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.color = '#e2e8f0'; }}
-            >
-              <RotateCcw size={11} />
-              重設所有條件
-            </button>
-          )}
         </div>
 
         {/* 縣市標籤列 (左側標示登記場館數量) */}
