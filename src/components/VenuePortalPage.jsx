@@ -1802,23 +1802,57 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     </div>
                   </div>
 
-                  {/* 預覽 3：地圖標記彈窗預覽 + 三種邊框選擇 */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {/* 預覽 3：地圖標記彈窗預覽 + 三種設計感邊框選擇 */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     {(() => {
+                      const styleKey = ['gym_line', 'dumbbell', 'gold_crest'].includes(venueProfile.popupBorderStyle)
+                        ? venueProfile.popupBorderStyle
+                        : 'gym_line';
                       const borderMap = {
-                        white: { border: '1.5px solid rgba(255, 255, 255, 0.85)', boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55)' },
-                        neon: { border: '1.5px solid #b4ff04', boxShadow: '0 0 18px rgba(180, 255, 4, 0.28)' },
-                        gold: { border: '1.5px solid #f59e0b', boxShadow: '0 0 18px rgba(245, 158, 11, 0.28)' }
+                        gym_line: { border: '1.5px solid #b4ff04', boxShadow: '0 0 18px rgba(180, 255, 4, 0.22)', accent: '#b4ff04' },
+                        dumbbell: { border: '1.5px solid rgba(255, 255, 255, 0.85)', boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55)', accent: '#ffffff' },
+                        gold_crest: { border: '1.5px solid #f59e0b', boxShadow: '0 0 18px rgba(245, 158, 11, 0.25)', accent: '#f59e0b' }
                       };
-                      const activeBorder = borderMap[venueProfile.popupBorderStyle] || borderMap.white;
+                      const activeBorder = borderMap[styleKey];
                       return (
                         <div style={{
+                          position: 'relative',
                           background: '#0a0a0a',
                           borderRadius: '14px',
-                          padding: '14px 16px',
+                          padding: '18px 16px 14px',
                           maxWidth: '280px',
-                          ...activeBorder
+                          marginTop: '10px',
+                          border: activeBorder.border,
+                          boxShadow: activeBorder.boxShadow
                         }}>
+                          {/* 上方邊框設計感徽章（連成 GYM / 啞鈴 / 金盾） */}
+                          <div style={{
+                            position: 'absolute',
+                            top: '-11px',
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            background: '#0a0a0a',
+                            padding: '0 10px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            color: activeBorder.accent,
+                            fontSize: '11px',
+                            fontWeight: 900,
+                            letterSpacing: '0.16em'
+                          }}>
+                            {styleKey === 'gym_line' && <span>— GYM —</span>}
+                            {styleKey === 'dumbbell' && (
+                              <svg width="26" height="16" viewBox="0 0 28 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                <line x1="6" y1="8" x2="22" y2="8" />
+                                <rect x="3" y="3" width="3" height="10" rx="1" fill="currentColor" />
+                                <rect x="22" y="3" width="3" height="10" rx="1" fill="currentColor" />
+                                <line x1="1" y1="5" x2="1" y2="11" />
+                                <line x1="27" y1="5" x2="27" y2="11" />
+                              </svg>
+                            )}
+                            {styleKey === 'gold_crest' && <span>◆ GYMspot ◆</span>}
+                          </div>
                           <div style={{ fontSize: '11px', color: '#94a3b8' }}>{venue?.city || '台北市'} · {venue?.district || '大安區'}</div>
                           <div style={{ fontSize: '15px', fontWeight: 800, color: '#f8fafc', marginTop: '2px', marginBottom: '10px' }}>
                             {venueProfile.name || '場館名稱'}
@@ -1846,11 +1880,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     {isEditingProfile && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                         {[
-                          { key: 'white', label: '極簡純白框', color: '#ffffff' },
-                          { key: 'neon', label: '品牌螢光綠', color: '#b4ff04' },
-                          { key: 'gold', label: '尊榮琥珀金', color: '#f59e0b' }
+                          { key: 'gym_line', label: 'GYM 潮流線框', color: '#b4ff04' },
+                          { key: 'dumbbell', label: '啞鈴重訓框', color: '#ffffff' },
+                          { key: 'gold_crest', label: '尊榮金盾框', color: '#f59e0b' }
                         ].map((opt) => {
-                          const isSel = venueProfile.popupBorderStyle === opt.key;
+                          const isSel = (['gym_line', 'dumbbell', 'gold_crest'].includes(venueProfile.popupBorderStyle) ? venueProfile.popupBorderStyle : 'gym_line') === opt.key;
                           return (
                             <button
                               key={opt.key}
