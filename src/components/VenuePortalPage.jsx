@@ -655,7 +655,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '12px', fontSize: '12px', color: '#cbd5e1' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                   <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'rgba(180, 255, 4, 0.35)', border: '1px solid #b4ff04' }} />
-                  開放（空閒）
+                  預設開放（空閒）
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                   <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: '#1e293b', border: '1px solid #475569' }} />
@@ -663,7 +663,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                   <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'rgba(239, 68, 68, 0.3)', border: '1px solid #ef4444' }} />
-                  已被預約
+                  預設開放（已被預約）
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                   <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'rgba(168, 85, 247, 0.3)', border: '1px solid #a855f7' }} />
