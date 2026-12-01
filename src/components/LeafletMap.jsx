@@ -137,6 +137,13 @@ export default function LeafletMap({
   useEffect(() => {
     if (!map || !userLat || !userLng) return;
 
+    if (userLat == null || userLng == null) {
+      if (userMarkerRef.current) {
+        userMarkerRef.current.remove();
+        userMarkerRef.current = null;
+      }
+      return;
+    }
     if (userMarkerRef.current) {
       userMarkerRef.current.setLatLng([userLat, userLng]);
     } else {

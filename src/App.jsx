@@ -98,12 +98,13 @@ export default function App() {
       .catch(() => {});
   }, []);
 
-  // User Location State (Default: 台北大安商圈)
+  // User Location State (Default center: 台北大安商圈, only shown as real location when granted)
   const [userLocation, setUserLocation] = useState({
     lat: 25.0416,
     lng: 121.5438,
     name: '台北大安 (忠孝復興商圈)'
   });
+  const [hasRealLocation, setHasRealLocation] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [selectedPresetLocId, setSelectedPresetLocId] = useState('loc-tp-daan');
 
@@ -361,6 +362,7 @@ export default function App() {
         lng: pos.lng,
         name: `我的即時 GPS 座標 (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`
       });
+      setHasRealLocation(true);
       setSelectedPresetLocId(null);
       setSelectedGym(null);
       setActiveCity('全部縣市');
@@ -381,6 +383,7 @@ export default function App() {
           lng: pos.lng,
           name: `我的即時 GPS 座標 (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`
         });
+        setHasRealLocation(true);
         setSelectedPresetLocId(null);
       })
       .catch(() => {});
@@ -404,7 +407,7 @@ export default function App() {
       );
       return {
         ...gym,
-        distanceKm: distance
+        distanceKm: hasRealLocation ? distance : undefined
       };
     });
 
@@ -464,7 +467,7 @@ export default function App() {
     }
 
     return list;
-  }, [gyms, userLocation, activeCity, activeDistrict, searchQuery, sortBy, selectedGym]);
+  }, [gyms, userLocation, hasRealLocation, activeCity, activeDistrict, searchQuery, sortBy, selectedGym]);
 
   const verifiedCount = useMemo(() => gyms.filter(g => g.isVerified).length, [gyms]);
 
@@ -876,8 +879,8 @@ export default function App() {
         }}>
           <LeafletMap
             gyms={processedGyms}
-            userLat={userLocation.lat}
-            userLng={userLocation.lng}
+            userLat={hasRealLocation ? userLocation.lat : null}
+            userLng={hasRealLocation ? userLocation.lng : null}
             selectedGym={selectedGym}
             onSelectGym={(gym) => setSelectedGym(gym)}
             onOpenDetail={(gym) => setDetailModalGym(gym)}
