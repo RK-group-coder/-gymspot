@@ -1583,8 +1583,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             marginTop: '18px'
           }}>
             <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>場館資料與照片管理</h2>
-            <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 16px' }}>
-              除場館地址（{venue?.city || ''}{venue?.district || ''}{venue?.address || ''}）不可變更外，其餘資料與照片皆可於此修改並即時同步至前台。
+            <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 16px', lineHeight: 1.6 }}>
+              場館地址（{venue?.city || ''}{venue?.district || ''}{venue?.address || ''}）與電子信箱已鎖定無法更改。如需更改這兩項，請申請刪除帳號並重新開立新場館帳號。其餘資料與照片皆可於此修改並即時同步至前台。
             </p>
 
             <form onSubmit={handleSaveVenueProfile} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -1617,12 +1617,12 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>電子信箱</label>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>電子信箱（已鎖定）</label>
                   <input
                     type="email"
                     value={venueProfile.email}
-                    onChange={(e) => setVenueProfile({ ...venueProfile, email: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: '#090d16', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: '#fff', fontSize: '13px' }}
+                    disabled
+                    style={{ width: '100%', boxSizing: 'border-box', background: '#0f172a', border: '1px solid #1e293b', borderRadius: '6px', padding: '8px 10px', color: '#64748b', fontSize: '13px', cursor: 'not-allowed' }}
                   />
                 </div>
                 <div>
