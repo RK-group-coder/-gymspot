@@ -775,6 +775,80 @@ export default function AdminDashboard({ onNavigateHome }) {
                   </div>
                 </div>
               </div>
+
+              {/* 地區分布統計（市／區） */}
+              {(() => {
+                const approvedApps = applications.filter(a => a.status === 'approved');
+                const allVenues = [...MOCK_GYMS, ...approvedApps];
+                const venueByCity = {};
+                allVenues.forEach((v) => {
+                  const city = v.city || '未填寫縣市';
+                  const district = v.district || '未填寫區域';
+                  if (!venueByCity[city]) venueByCity[city] = { total: 0, districts: {} };
+                  venueByCity[city].total += 1;
+                  venueByCity[city].districts[district] = (venueByCity[city].districts[district] || 0) + 1;
+                });
+
+                let coachList = [];
+                try {
+                  const savedProfile = JSON.parse(localStorage.getItem('gymspot_coach_profile') || 'null');
+                  if (savedProfile && savedProfile.name) {
+                    coachList = [savedProfile];
+                  }
+                } catch {}
+                if (coachList.length === 0) {
+                  coachList = [{ name: '林峻 (Alex Lin)', baseArea: '台北市 大安區' }];
+                }
+                const memberByCity = {};
+                coachList.forEach((m) => {
+                  const raw = (m.baseArea || '').trim();
+                  const parts = raw.split(/\s+/);
+                  const city = parts[0] || '未填寫縣市';
+                  const district = parts[1] || '未填寫區域';
+                  if (!memberByCity[city]) memberByCity[city] = { total: 0, districts: {} };
+                  memberByCity[city].total += 1;
+                  memberByCity[city].districts[district] = (memberByCity[city].districts[district] || 0) + 1;
+                });
+
+                const renderDistCard = (title, accentColor, byCityMap, unit) => {
+                  const cities = Object.entries(byCityMap).sort((a, b) => b[1].total - a[1].total);
+                  return (
+                    <div style={{ background: '#111622', border: '1px solid #1f2937', borderRadius: '8px', padding: '16px 18px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc' }}>{title}</span>
+                        <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>依縣市／行政區統計</span>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {cities.map(([city, info]) => {
+                          const distEntries = Object.entries(info.districts).sort((a, b) => b[1] - a[1]);
+                          return (
+                            <div key={city} style={{ background: '#0b0f17', border: '1px solid #1e293b', borderRadius: '6px', padding: '8px 12px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                                <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0' }}>{city}</span>
+                                <span style={{ fontSize: '12px', fontWeight: 800, color: accentColor }}>{info.total} {unit}</span>
+                              </div>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                                {distEntries.map(([dist, cnt]) => (
+                                  <span key={dist} style={{ fontSize: '11px', color: '#94a3b8', background: '#111622', border: '1px solid #243248', borderRadius: '4px', padding: '2px 7px' }}>
+                                    {dist} <strong style={{ color: '#f8fafc' }}>{cnt}</strong>
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                };
+
+                return (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '12px' }}>
+                    {renderDistCard('場館地區分布（市／區）', '#b4ff04', venueByCity, '間')}
+                    {renderDistCard('會員常駐區域分布（市／區）', '#38bdf8', memberByCity, '位')}
+                  </div>
+                );
+              })()}
             </div>
           );
         })() : adminSection === 'members' ? (() => {
