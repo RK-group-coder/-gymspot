@@ -13,7 +13,8 @@ import {
   Wallet,
   Coins,
   Info,
-  MapPin
+  MapPin,
+  CalendarCheck
 } from 'lucide-react';
 import AntiFraudModal from './AntiFraudModal';
 
@@ -24,6 +25,7 @@ export default function Navbar({
   onOpenAbout,
   onOpenRegister, 
   onOpenTopUp,
+  onOpenMyBookings,
   onNavigateHome,
   onOpenAdmin,
   currentPath = '/',
@@ -453,6 +455,38 @@ export default function Navbar({
                 <span style={{ flex: 1 }}>預約媒合方案</span>
                 <span style={{ fontSize: '12px', color: '#ffffff', fontWeight: 700 }}>可預約 {Math.floor(points / 30)} 次</span>
               </button>
+
+              {/* Menu Item 7: 我的預約 */}
+              {onOpenMyBookings && (
+                <button
+                  id="menu-btn-my-bookings"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onOpenMyBookings();
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    width: '100%',
+                    padding: '12px 14px',
+                    background: 'transparent',
+                    border: '1px solid transparent',
+                    borderRadius: '12px',
+                    color: '#ffffff',
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    transition: 'all 0.15s ease'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#1a2436'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                >
+                  <CalendarCheck size={18} color="#b4ff04" />
+                  <span style={{ flex: 1 }}>我的預約</span>
+                </button>
+              )}
             </div>
 
             {/* Drawer Bottom Footer */}

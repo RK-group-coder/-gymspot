@@ -11,6 +11,7 @@ import CoachProModal from './components/CoachProModal';
 import ProfileModal from './components/ProfileModal';
 import TermsModal from './components/TermsModal';
 import TopUpModal from './components/TopUpModal';
+import MyBookingsModal from './components/MyBookingsModal';
 import AboutPage from './components/AboutPage';
 import GymRegisterPage from './components/GymRegisterPage';
 import AdminDashboard from './components/AdminDashboard';
@@ -125,6 +126,7 @@ export default function App() {
   const [isProModalOpen, setIsProModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
+  const [isMyBookingsOpen, setIsMyBookingsOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [userRole, setUserRole] = useState('coach'); // 'coach' | 'venue'
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -495,6 +497,7 @@ export default function App() {
           onOpenRegister={() => navigateTo('/partner')}
           onOpenAdmin={() => navigateTo('/admin')}
           onOpenTopUp={() => setIsTopUpOpen(true)}
+        onOpenMyBookings={() => setIsMyBookingsOpen(true)}
           currentPath={currentPath}
           points={points}
           isLoggedIn={isLoggedIn}
@@ -571,6 +574,7 @@ export default function App() {
           onOpenRegister={() => navigateTo('/partner')}
           onOpenAdmin={() => navigateTo('/admin')}
           onOpenTopUp={() => setIsTopUpOpen(true)}
+        onOpenMyBookings={() => setIsMyBookingsOpen(true)}
           currentPath="/about"
           points={points}
           isLoggedIn={isLoggedIn}
@@ -644,6 +648,7 @@ export default function App() {
           onOpenRegister={() => navigateTo('/partner')}
           onOpenAdmin={() => navigateTo('/admin')}
           onOpenTopUp={() => setIsTopUpOpen(true)}
+        onOpenMyBookings={() => setIsMyBookingsOpen(true)}
           currentPath="/partner"
           points={points}
           isLoggedIn={isLoggedIn}
@@ -731,6 +736,7 @@ export default function App() {
         onOpenRegister={() => navigateTo('/partner')}
         onOpenAdmin={() => navigateTo('/admin')}
         onOpenTopUp={() => setIsTopUpOpen(true)}
+        onOpenMyBookings={() => setIsMyBookingsOpen(true)}
         points={points}
         isLoggedIn={isLoggedIn}
         userRole={userRole}
@@ -905,6 +911,7 @@ export default function App() {
           userPoints={points}
           onDeductPoints={(pts) => setPoints(p => Math.max(0, p - pts))}
           onOpenTopUp={() => setIsTopUpOpen(true)}
+        onOpenMyBookings={() => setIsMyBookingsOpen(true)}
           onBookingSuccess={(receipt) => {
             setToastMessage(`預約成功！已扣抵 ${receipt.totalPoints} 點，單號 #${receipt.bookingId} (${receipt.dateStr})`);
             setTimeout(() => setToastMessage(null), 4500);
@@ -921,6 +928,7 @@ export default function App() {
           userPoints={points}
           onDeductPoints={(pts) => setPoints(p => Math.max(0, p - pts))}
           onOpenTopUp={() => setIsTopUpOpen(true)}
+        onOpenMyBookings={() => setIsMyBookingsOpen(true)}
           onBookingSuccess={(receipt) => {
             setToastMessage(`預約成功！已扣抵 ${receipt.totalPoints} 點，單號 #${receipt.bookingId} (${receipt.dateStr})`);
             setTimeout(() => setToastMessage(null), 4500);
@@ -941,6 +949,11 @@ export default function App() {
           onClose={() => setIsProModalOpen(false)}
         />
       )}
+
+      <MyBookingsModal
+        isOpen={isMyBookingsOpen}
+        onClose={() => setIsMyBookingsOpen(false)}
+      />
 
       {/* Coach Profile Modal (個人頁面) */}
       <ProfileModal

@@ -363,7 +363,8 @@ export default function GymBookingModal({
         totalPrice,
         courseType: '1 對 1 私人指導課',
         bookingNote: bookingNote.trim() || '無特殊需求',
-        createdAt: new Date().toLocaleString('zh-TW')
+        createdAt: new Date().toLocaleString('zh-TW'),
+        createdTimestamp: Date.now()
       };
 
       // 同步將教練完整資料傳送至該場館專屬後台 (/venue/:id)
