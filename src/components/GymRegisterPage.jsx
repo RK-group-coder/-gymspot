@@ -1875,15 +1875,15 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                     <div
                       onClick={() => setShowSitePreviewModal(false)}
                       style={{
-                        position: 'fixed', inset: 0, zIndex: 9999,
+                        position: 'fixed', inset: 0, zIndex: 99999,
                         background: 'rgba(0, 0, 0, 0.88)', backdropFilter: 'blur(6px)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px'
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '84px 20px 20px'
                       }}
                     >
                       <div
                         onClick={(e) => e.stopPropagation()}
                         style={{
-                          width: '100%', maxWidth: '960px', maxHeight: '90vh', overflowY: 'auto',
+                          width: '100%', maxWidth: '960px', maxHeight: 'calc(100vh - 104px)', overflowY: 'auto',
                           background: '#0a0a0a', border: '1.5px solid #b4ff04', borderRadius: '14px',
                           padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '16px'
                         }}
@@ -1904,26 +1904,6 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                           <div>
                             <div style={{ fontSize: '14px', fontWeight: 800, color: '#b4ff04', marginBottom: '10px', borderBottom: '1px solid #1e293b', paddingBottom: '6px' }}>
-                              電腦版介面
-                            </div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                              <div>
-                                <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>1. 主網站地圖與場館清單</div>
-                                <img src="/preview-map.jpg" alt="電腦版地圖與場館清單" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
-                              </div>
-                              <div>
-                                <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>2. 場館詳情與照片牆</div>
-                                <img src="/preview-detail.jpg" alt="電腦版場館詳情與照片牆" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
-                              </div>
-                              <div>
-                                <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>3. 預約課表時段介面</div>
-                                <img src="/preview-booking.jpg" alt="電腦版預約課表時段介面" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
-                              </div>
-                            </div>
-                          </div>
-
-                          <div>
-                            <div style={{ fontSize: '14px', fontWeight: 800, color: '#b4ff04', marginBottom: '10px', borderBottom: '1px solid #1e293b', paddingBottom: '6px' }}>
                               手機版介面
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
@@ -1942,6 +1922,26 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                               <div>
                                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>4. 手機版預約課表</div>
                                 <img src="/preview-mobile-4.jpg" alt="手機版預約課表" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                              </div>
+                            </div>
+                          </div>
+
+                          <div>
+                            <div style={{ fontSize: '14px', fontWeight: 800, color: '#b4ff04', marginBottom: '10px', borderBottom: '1px solid #1e293b', paddingBottom: '6px' }}>
+                              電腦版介面
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                              <div>
+                                <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>1. 主網站地圖與場館清單</div>
+                                <img src="/preview-map.jpg" alt="電腦版地圖與場館清單" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                              </div>
+                              <div>
+                                <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>2. 場館詳情與照片牆</div>
+                                <img src="/preview-detail.jpg" alt="電腦版場館詳情與照片牆" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                              </div>
+                              <div>
+                                <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>3. 預約課表時段介面</div>
+                                <img src="/preview-booking.jpg" alt="電腦版預約課表時段介面" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
                               </div>
                             </div>
                           </div>
