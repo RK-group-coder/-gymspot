@@ -467,6 +467,11 @@ body {
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55) !important;
     transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     z-index: 500 !important;
+    background: #000000 !important;
+    transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    isolation: isolate;
   }
   .app-aside.dragging { transition: none !important; }
   .sheet-handle-zone {
