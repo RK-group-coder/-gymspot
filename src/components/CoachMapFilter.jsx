@@ -1,13 +1,89 @@
-import React from 'react';
-import { MapPin, RotateCcw } from 'lucide-react';
+import React, { useRef, useEffect, useCallback } from 'react';
+import { MapPin } from 'lucide-react';
+
+function buildWatermarkGradients(leftPct, rightPct) {
+  const feather = 6;
+  const gStart = Math.max(0, Math.min(100, leftPct));
+  const gEnd = Math.max(gStart, Math.min(100, rightPct));
+  const fadeInStart = Math.max(0, gStart - feather);
+  const fadeOutEnd = Math.min(100, gEnd + feather);
+
+  const textStops = [];
+  if (fadeInStart > 0) textStops.push('rgba(255, 255, 255, 0.14) 0%');
+  if (gStart > 0) textStops.push(`rgba(255, 255, 255, 0.14) ${fadeInStart.toFixed(2)}%`);
+  textStops.push(`rgba(180, 255, 4, 0.72) ${gStart.toFixed(2)}%`);
+  textStops.push(`rgba(180, 255, 4, 0.72) ${gEnd.toFixed(2)}%`);
+  if (gEnd < 100) textStops.push(`rgba(255, 255, 255, 0.14) ${fadeOutEnd.toFixed(2)}%`);
+  if (fadeOutEnd < 100) textStops.push('rgba(255, 255, 255, 0.14) 100%');
+
+  const glowStops = [];
+  if (fadeInStart > 0) glowStops.push('rgba(180, 255, 4, 0) 0%');
+  if (gStart > 0) glowStops.push(`rgba(180, 255, 4, 0) ${fadeInStart.toFixed(2)}%`);
+  glowStops.push(`rgba(180, 255, 4, 0.42) ${gStart.toFixed(2)}%`);
+  glowStops.push(`rgba(180, 255, 4, 0.42) ${gEnd.toFixed(2)}%`);
+  if (gEnd < 100) glowStops.push(`rgba(180, 255, 4, 0) ${fadeOutEnd.toFixed(2)}%`);
+  if (fadeOutEnd < 100) glowStops.push('rgba(180, 255, 4, 0) 100%');
+
+  return {
+    textGradient: `linear-gradient(90deg, ${textStops.join(', ')})`,
+    glowGradient: `linear-gradient(90deg, ${glowStops.join(', ')})`
+  };
+}
 
 export default function CoachMapFilter({
   activeCity,
   onCityChange,
-  cityList = [],
-  onResetFilters
+  cityList = []
 }) {
-  const isFiltered = activeCity !== '全部縣市';
+  const scrollRef = useRef(null);
+  const textLayerRef = useRef(null);
+  const glowLayerRef = useRef(null);
+
+  const syncWatermarkHighlight = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const sw = el.scrollWidth || 1;
+    const cw = el.clientWidth || sw;
+    const leftPct = (el.scrollLeft / sw) * 100;
+    const rightPct = ((el.scrollLeft + cw) / sw) * 100;
+    const { textGradient, glowGradient } = buildWatermarkGradients(leftPct, rightPct);
+    if (textLayerRef.current) {
+      textLayerRef.current.style.backgroundImage = textGradient;
+    }
+    if (glowLayerRef.current) {
+      glowLayerRef.current.style.backgroundImage = glowGradient;
+    }
+  }, []);
+
+  useEffect(() => {
+    syncWatermarkHighlight();
+    window.addEventListener('resize', syncWatermarkHighlight);
+    return () => window.removeEventListener('resize', syncWatermarkHighlight);
+  }, [syncWatermarkHighlight, cityList.length]);
+
+  const initialGradients = buildWatermarkGradients(0, 24);
+  const watermarkBaseStyle = {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: '20px',
+    right: '20px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
+    userSelect: 'none',
+    fontSize: '58px',
+    fontWeight: 900,
+    fontStyle: 'italic',
+    letterSpacing: '0.22em',
+    whiteSpace: 'nowrap',
+    WebkitBackgroundClip: 'text',
+    backgroundClip: 'text',
+    color: 'transparent',
+    WebkitTextFillColor: 'transparent',
+    zIndex: 0
+  };
 
   return (
     <div style={{
@@ -22,26 +98,31 @@ export default function CoachMapFilter({
       borderBottom: '2px solid rgba(180, 255, 4, 0.75)',
       boxShadow: '0 -4px 18px rgba(180, 255, 4, 0.22), 0 4px 18px rgba(180, 255, 4, 0.22)'
     }}>
-      {/* 背景置中半透明白色 GYMspot 浮水印 */}
-      <div style={{
-        position: 'absolute',
-        inset: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        pointerEvents: 'none',
-        userSelect: 'none',
-        color: 'rgba(255, 255, 255, 0.13)',
-        fontSize: '72px',
-        fontWeight: 900,
-        fontStyle: 'italic',
-        letterSpacing: '0.28em',
-        zIndex: 0
-      }}>
+      {/* 柔和螢光暈層（隨滑動條即時滑動發亮） */}
+      <div
+        ref={glowLayerRef}
+        aria-hidden="true"
+        style={{
+          ...watermarkBaseStyle,
+          backgroundImage: initialGradients.glowGradient,
+          filter: 'blur(7px)'
+        }}
+      >
+        GYMspot
+      </div>
+      {/* 主浮水印層（隨下方滑動條位置絲滑掃過亮起螢光綠） */}
+      <div
+        ref={textLayerRef}
+        aria-hidden="true"
+        style={{
+          ...watermarkBaseStyle,
+          backgroundImage: initialGradients.textGradient
+        }}
+      >
         GYMspot
       </div>
       {/* 縣市篩選 (各縣市左側皆標示場館數量) */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', position: 'relative', zIndex: 1 }}>
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -58,12 +139,17 @@ export default function CoachMapFilter({
         </div>
 
         {/* 縣市標籤列 (左側標示登記場館數量) */}
-        <div className="chip-scroll" style={{
-          display: 'flex',
-          gap: '6px',
-          overflowX: 'auto',
-          paddingBottom: '8px'
-        }}>
+        <div
+          ref={scrollRef}
+          onScroll={syncWatermarkHighlight}
+          className="chip-scroll"
+          style={{
+            display: 'flex',
+            gap: '6px',
+            overflowX: 'auto',
+            paddingBottom: '8px'
+          }}
+        >
           {cityList.map((c) => {
             const isActive = activeCity === c.name;
             return (
