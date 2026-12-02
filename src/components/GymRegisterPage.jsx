@@ -466,8 +466,12 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
       const hourlyPrice = Number(formData.hourlyRate) || 200;
       const coachIntroText = formData.coachIntro?.trim() || '無特殊介紹';
       const gymIntroText = formData.gymIntro?.trim() || '無場館介紹';
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+      const arr = new Uint8Array(12);
+      crypto.getRandomValues(arr);
+      const rand12 = Array.from(arr, (b) => chars[b % chars.length]).join('');
       const newGym = {
-        id: `gym-reg-${Date.now()}`,
+        id: `gym-${rand12}`,
         name: formData.name || '新進駐場租健身房',
         shortName: (formData.shortName || formData.name || '新進駐場館').trim(),
         brand: formData.name,

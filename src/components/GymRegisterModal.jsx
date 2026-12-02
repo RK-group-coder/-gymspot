@@ -76,7 +76,7 @@ export default function GymRegisterModal({ isOpen, onClose, onRegisterSuccess })
     setTimeout(() => {
       // Create new gym record
       const newGym = {
-        id: `gym-reg-${Date.now()}`,
+        id: `gym-${Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'[b % 57]).join('')}`,
         name: formData.name || '新進駐場租健身房',
         brand: formData.brand || formData.name,
         city: formData.city,
