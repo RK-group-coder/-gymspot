@@ -612,7 +612,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 預約收件匣使用說明與審核時限
               </div>
               <div>
-                當自由教練於前台送出預約申請時，此處將完整顯示教練之<strong style={{ color: '#cbd5e1' }}>姓名、性別、會員編號、聯絡電話、電子信箱、IG／社群帳號、專業證照</strong>，以及預約日期與時段。
+                當自由教練於前台送出預約申請時，此處將完整顯示教練之<strong style={{ color: '#cbd5e1' }}>姓名、性別、會員編號、聯絡電話、電子信箱、IG／社群帳號、專業證照</strong>，以及預約日期與時段。除了本網站後台外，系統亦會同步以 <strong style={{ color: '#f8fafc' }}>Gmail</strong> 發送預約通知至貴場館信箱。
               </div>
               <div style={{ marginTop: '4px' }}>
                 <strong style={{ color: '#b4ff04' }}>審核回覆時限：</strong>
