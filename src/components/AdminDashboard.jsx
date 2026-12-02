@@ -231,106 +231,20 @@ export default function AdminDashboard({ onNavigateHome }) {
         color: '#f8fafc',
         fontFamily: 'system-ui, -apple-system, sans-serif'
       }}>
-        <div style={{
-          width: '100%',
-          maxWidth: '440px',
-          background: '#0f172a',
-          border: '1px solid #1e293b',
-          borderRadius: '20px',
-          padding: '36px 32px',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
-          textAlign: 'center'
-        }}>
-          <div style={{
-            width: '60px',
-            height: '60px',
-            borderRadius: '50%',
-            background: 'rgba(180, 255, 4, 0.1)',
-            border: '2px solid rgba(180, 255, 4, 0.4)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 18px',
-            boxShadow: '0 0 20px rgba(180, 255, 4, 0.2)'
-          }}>
-            <Lock size={28} color="#b4ff04" />
-          </div>
-
-          <h2 style={{ fontSize: '22px', fontWeight: 900, color: '#f8fafc', margin: '0 0 8px' }}>
-            肌動組 GYMspot · 審核後台
-          </h2>
-          <p style={{ fontSize: '13px', color: '#94a3b8', lineHeight: 1.6, margin: '0 0 24px' }}>
-            本後台涉及店家「公司設立登記表、營登機密與負責人個資」，受嚴格存取限制。請輸入管理員安全金鑰解鎖。
-          </p>
-
-          <form onSubmit={handleVerifyPasscode}>
-            <div style={{ textAlign: 'left', marginBottom: '16px' }}>
-              <label style={{ display: 'block', fontSize: '12px', color: '#cbd5e1', fontWeight: 600, marginBottom: '6px' }}>
-                管理員金鑰 (Master Key)
-              </label>
-              <input
-                type="password"
-                required
-                autoFocus
-                placeholder="請輸入管理密鑰 (預設: gymspot-admin)"
-                value={passcodeInput}
-                onChange={(e) => {
-                  setPasscodeInput(e.target.value);
-                  setPasscodeError('');
-                }}
-                style={{
-                  width: '100%',
-                  background: '#090e17',
-                  border: passcodeError ? '1px solid #ef4444' : '1px solid #243248',
-                  borderRadius: '10px',
-                  padding: '12px 14px',
-                  color: '#fff',
-                  fontSize: '14px',
-                  outline: 'none'
-                }}
-              />
-              {passcodeError && (
-                <div style={{ fontSize: '12px', color: '#ef4444', marginTop: '6px' }}>
-                  {passcodeError}
-                </div>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              style={{
-                width: '100%',
-                background: 'linear-gradient(135deg, #b4ff04 0%, #8ce000 100%)',
-                color: '#0a1402',
-                border: 'none',
-                borderRadius: '10px',
-                padding: '12px',
-                fontSize: '14px',
-                fontWeight: 900,
-                cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(180, 255, 4, 0.4)',
-                marginBottom: '14px'
-              }}
-            >
-              進入審核控制台
-            </button>
+        <div style={{ width: '100%', maxWidth: '360px', background: '#0a0a0a', border: '1px solid #1f2937', borderRadius: '14px', padding: '24px' }}>
+          <form onSubmit={handleVerifyPasscode} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <input
+              type="password"
+              required
+              autoFocus
+              value={passcodeInput}
+              onChange={(e) => { setPasscodeInput(e.target.value); setPasscodeError(''); }}
+              placeholder="請輸入密碼"
+              style={{ width: '100%', boxSizing: 'border-box', background: '#000000', border: passcodeError ? '1px solid #ef4444' : '1px solid #263042', borderRadius: '8px', padding: '11px 14px', color: '#ffffff', fontSize: '14px', outline: 'none' }}
+            />
+            {passcodeError && <div style={{ fontSize: '12px', color: '#f87171', fontWeight: 600 }}>{passcodeError}</div>}
+            <button type="submit" style={{ width: '100%', background: '#b4ff04', color: '#0a1402', border: 'none', borderRadius: '8px', padding: '11px', fontSize: '14px', fontWeight: 900, cursor: 'pointer' }}>進入</button>
           </form>
-
-          <button
-            onClick={onNavigateHome}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#64748b',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
-          >
-            <ArrowLeft size={14} /> 返回首頁
-          </button>
         </div>
       </div>
     );
