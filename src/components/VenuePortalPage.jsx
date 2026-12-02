@@ -288,10 +288,22 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   const [showConfirmPasscode, setShowConfirmPasscode] = useState(false);
   const [passErrorMsg, setPassErrorMsg] = useState('');
 
+  const mustChangePasscode = creds?.passcode === 'gymspot12345';
+
+  useEffect(() => {
+    if (mustChangePasscode && activeTab !== 'settings') {
+      setActiveTab('settings');
+    }
+  }, [mustChangePasscode, activeTab]);
+
   const handleSavePasscode = (e) => {
     e.preventDefault();
     const pwd = newPasscode.trim();
     const pwd2 = confirmPasscode.trim();
+    if (pwd === 'gymspot12345') {
+      setPassErrorMsg('新密碼不可與預設密碼 gymspot12345 相同');
+      return;
+    }
     if (pwd.length < 8) {
       setPassErrorMsg('新密碼長度需至少 8 碼');
       return;
@@ -1400,6 +1412,21 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
         {/* TAB 3: 帳號與密碼設定 */}
         {activeTab === 'settings' && (
           <>
+          {mustChangePasscode && (
+            <div style={{
+              background: 'rgba(245, 158, 11, 0.12)',
+              border: '1px solid #f59e0b',
+              borderRadius: '10px',
+              padding: '12px 16px',
+              marginBottom: '16px',
+              color: '#fbbf24',
+              fontSize: '13px',
+              fontWeight: 700,
+              lineHeight: 1.6
+            }}>
+              為保障場館帳號安全，首次登入請先將預設密碼（gymspot12345）更改為自訂新密碼（至少 8 碼英數混合），完成後即可解鎖「預約收件匣」與「時段與休假管理」。
+            </div>
+          )}
           <div style={{
             background: '#111622',
             border: '1px solid #1f2937',
