@@ -290,12 +290,6 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
   const mustChangePasscode = creds?.passcode === 'gymspot12345';
 
-  useEffect(() => {
-    if (mustChangePasscode && activeTab !== 'settings') {
-      setActiveTab('settings');
-    }
-  }, [mustChangePasscode, activeTab]);
-
   const handleSavePasscode = (e) => {
     e.preventDefault();
     const pwd = newPasscode.trim();
@@ -1412,21 +1406,6 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
         {/* TAB 3: 帳號與密碼設定 */}
         {activeTab === 'settings' && (
           <>
-          {mustChangePasscode && (
-            <div style={{
-              background: 'rgba(245, 158, 11, 0.12)',
-              border: '1px solid #f59e0b',
-              borderRadius: '10px',
-              padding: '12px 16px',
-              marginBottom: '16px',
-              color: '#fbbf24',
-              fontSize: '13px',
-              fontWeight: 700,
-              lineHeight: 1.6
-            }}>
-              為保障場館帳號安全，首次登入請先將預設密碼（gymspot12345）更改為自訂新密碼（至少 8 碼英數混合），完成後即可解鎖「預約收件匣」與「時段與休假管理」。
-            </div>
-          )}
           <div style={{
             background: '#111622',
             border: '1px solid #1f2937',
@@ -1847,6 +1826,115 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
           </>
         )}
       </main>
+
+      {/* 首次登入預設密碼強制修改彈窗 */}
+      {mustChangePasscode && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 99999,
+          background: 'rgba(0, 0, 0, 0.88)', backdropFilter: 'blur(6px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px'
+        }}>
+          <div style={{
+            width: '100%', maxWidth: '420px', background: '#0a0a0a',
+            border: '1.5px solid #ef4444', borderRadius: '14px', padding: '24px',
+            boxShadow: '0 24px 64px rgba(0,0,0,0.75)'
+          }}>
+            <h3 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 800, color: '#f8fafc' }}>
+              請先修改預設密碼
+            </h3>
+            <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#f87171', fontWeight: 700, lineHeight: 1.6 }}>
+              偵測到您仍在使用系統預設密碼（gymspot12345）。為保障場館帳號安全，請先設定至少 8 碼英數混合的新密碼後再繼續使用後台。
+            </p>
+            <form onSubmit={handleSavePasscode} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showNewPasscode ? 'text' : 'password'}
+                  value={newPasscode}
+                  onChange={(e) => { setNewPasscode(e.target.value); setPassErrorMsg(''); }}
+                  placeholder="輸入新密碼（至少 8 碼，需包含英文與數字）"
+                  autoFocus
+                  style={{
+                    width: '100%', boxSizing: 'border-box', background: '#000000',
+                    border: '1px solid #263042', borderRadius: '8px',
+                    padding: '10px 38px 10px 12px', color: '#fff', fontSize: '13.5px'
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPasscode((v) => !v)}
+                  style={{
+                    position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)',
+                    background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '2px', display: 'flex'
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    {showNewPasscode ? (
+                      <>
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                      </>
+                    ) : (
+                      <>
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </>
+                    )}
+                  </svg>
+                </button>
+              </div>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showConfirmPasscode ? 'text' : 'password'}
+                  value={confirmPasscode}
+                  onChange={(e) => { setConfirmPasscode(e.target.value); setPassErrorMsg(''); }}
+                  placeholder="再次輸入新密碼以確認"
+                  style={{
+                    width: '100%', boxSizing: 'border-box', background: '#000000',
+                    border: '1px solid #263042', borderRadius: '8px',
+                    padding: '10px 38px 10px 12px', color: '#fff', fontSize: '13.5px'
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPasscode((v) => !v)}
+                  style={{
+                    position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)',
+                    background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '2px', display: 'flex'
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    {showConfirmPasscode ? (
+                      <>
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                      </>
+                    ) : (
+                      <>
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </>
+                    )}
+                  </svg>
+                </button>
+              </div>
+              {passErrorMsg && (
+                <div style={{ fontSize: '12.5px', color: '#f87171', fontWeight: 700 }}>{passErrorMsg}</div>
+              )}
+              <button
+                type="submit"
+                style={{
+                  background: '#b4ff04', color: '#0a1402', border: 'none', borderRadius: '8px',
+                  padding: '10px 16px', fontSize: '13.5px', fontWeight: 900, cursor: 'pointer'
+                }}
+              >
+                確認修改密碼並進入後台
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
