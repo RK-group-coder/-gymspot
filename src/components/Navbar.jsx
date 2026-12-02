@@ -483,7 +483,7 @@ export default function Navbar({
                   onMouseEnter={(e) => e.currentTarget.style.background = '#1a2436'}
                   onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                 >
-                  <CalendarCheck size={18} color="#b4ff04" />
+                  <CalendarCheck size={18} color="#ffffff" />
                   <span style={{ flex: 1 }}>我的預約</span>
                 </button>
               )}

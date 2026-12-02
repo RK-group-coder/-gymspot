@@ -183,7 +183,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   };
 
   const handleBookingAction = (bookingId, nextStatus, note = '') => {
-    updateVenueBookingStatus(bookingId, nextStatus);
+    updateVenueBookingStatus(bookingId, nextStatus, note);
     const nowIso = new Date().toISOString();
     setBookings((prev) =>
       prev.map((item) =>

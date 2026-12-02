@@ -86,15 +86,40 @@ export function addVenueBooking(bookingRecord) {
   }
 }
 
-export function updateVenueBookingStatus(bookingId, status) {
+export function updateVenueBookingStatus(bookingId, status, note = '') {
   try {
     const raw = localStorage.getItem(VENUE_BOOKINGS_KEY);
     const all = raw ? JSON.parse(raw) : [];
-    const next = all.map((b) =>
-      b.bookingId === bookingId
-        ? { ...b, status, reviewedAt: new Date().toLocaleString('zh-TW') }
-        : b
-    );
+    const isRefundStatus = status === 'cancelled' || status === 'rejected' || status === 'expired';
+    let refundedAmount = 0;
+
+    const next = all.map((b) => {
+      if (b.bookingId !== bookingId) return b;
+      const trimmedNote = typeof note === 'string' ? note.trim() : '';
+      let pointsRefunded = b.pointsRefunded;
+      if (isRefundStatus && !b.pointsRefunded) {
+        const pts = Number(b.totalPoints || (b.totalHours || 1) * 30);
+        if (pts > 0) {
+          refundedAmount += pts;
+          pointsRefunded = true;
+        }
+      }
+      return {
+        ...b,
+        status,
+        reviewedAt: b.reviewedAt || new Date().toLocaleString('zh-TW'),
+        venueNote: trimmedNote || b.venueNote || '',
+        rejectReason: isRefundStatus && trimmedNote ? trimmedNote : (b.rejectReason || ''),
+        pointsRefunded
+      };
+    });
+
+    if (refundedAmount > 0) {
+      const currentPts = Number(localStorage.getItem('gymspot_points') || 0);
+      localStorage.setItem('gymspot_points', String(currentPts + refundedAmount));
+      window.dispatchEvent(new Event('gymspot_points_updated'));
+    }
+
     localStorage.setItem(VENUE_BOOKINGS_KEY, JSON.stringify(next));
     window.dispatchEvent(new Event('gymspot_venue_bookings_updated'));
     return next;
