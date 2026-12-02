@@ -16,7 +16,9 @@ export default function CoachMapFilter({
       display: 'flex',
       flexDirection: 'column',
       gap: '12px',
-      borderBottom: '1px solid #141414'
+      borderTop: '1px solid rgba(180, 255, 4, 0.45)',
+      borderBottom: '1px solid rgba(180, 255, 4, 0.45)',
+      boxShadow: '0 -4px 16px rgba(180, 255, 4, 0.14), 0 4px 16px rgba(180, 255, 4, 0.14)'
     }}>
       {/* 縣市篩選 (各縣市左側皆標示場館數量) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
