@@ -598,6 +598,37 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
           return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {/* 預約收件匣說明與審核規則 */}
+            <div style={{
+              background: '#111622',
+              border: '1px solid #1f2937',
+              borderRadius: '10px',
+              padding: '14px 18px',
+              fontSize: '12.5px',
+              color: '#94a3b8',
+              lineHeight: 1.7
+            }}>
+              <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#f8fafc', marginBottom: '4px' }}>
+                預約收件匣使用說明與審核時限
+              </div>
+              <div>
+                當自由教練於前台送出預約申請時，此處將完整顯示教練之<strong style={{ color: '#cbd5e1' }}>姓名、性別、會員編號、聯絡電話、電子信箱、IG／社群帳號、專業證照</strong>，以及預約日期與時段。
+              </div>
+              <div style={{ marginTop: '4px' }}>
+                <strong style={{ color: '#b4ff04' }}>審核回覆時限：</strong>
+                日間時段（08:00–22:00）送出之預約最遲須於 <strong style={{ color: '#f8fafc' }}>1.5 小時（90 分鐘）內</strong>完成審核回覆；夜間時段（22:00–次日 08:00）送出之預約，夜間暫停倒數，統一自<strong style={{ color: '#f8fafc' }}>次日 08:00 起算 1.5 小時（最晚 09:30 前）</strong>完成回覆；逾時未回覆系統將自動判定逾時失效並取消。相關規範請參閱{' '}
+                <a
+                  href="/partner-terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: '#b4ff04', fontWeight: 700, textDecoration: 'underline' }}
+                >
+                  GYMspot 特約場館入駐合作規範
+                </a>
+                。
+              </div>
+            </div>
+
             {/* 分類標籤列 */}
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {filterTabs.map((t) => {
