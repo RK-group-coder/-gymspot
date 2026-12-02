@@ -716,73 +716,18 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
               <CheckCircle2 size={36} color="#10b981" />
             </div>
 
-            <h2 style={{ fontSize: '24px', fontWeight: 900, color: '#f8fafc', marginBottom: '10px' }}>
-              場租上架申請已成功提交！
+            <h2 style={{ fontSize: '22px', fontWeight: 900, color: '#f8fafc', marginBottom: '12px', lineHeight: 1.5 }}>
+              感謝 {submittedGymData.shortName || submittedGymData.name} 申請加入肌動組 GYMspot 場租地圖！
             </h2>
-            <p style={{ fontSize: '14px', color: '#94a3b8', maxWidth: '580px', margin: '0 auto 24px', lineHeight: 1.6 }}>
-              感謝您申請加入肌動組 GYMspot！我們的人工審核團隊已收到您的資料，並已即時將您的場館加入預覽清單中。
+            <p style={{ fontSize: '15px', color: '#cbd5e1', maxWidth: '540px', margin: '0 auto 28px', lineHeight: 1.8 }}>
+              我們已收到您的資料，並且將在 <strong style={{ color: '#b4ff04' }}>5 個工作天內</strong> 回覆，<br />
+              GYMspot 全體團隊 感謝您！
             </p>
 
-            {/* Registered Gym Preview Card */}
-            <div style={{
-              background: '#090e18',
-              border: '1px solid #1e293b',
-              borderRadius: '16px',
-              padding: '20px',
-              maxWidth: '540px',
-              margin: '0 auto 28px',
-              textAlign: 'left'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                <span style={{ fontSize: '17px', fontWeight: 900, color: '#ffffff' }}>
-                  {submittedGymData.name}
-                </span>
-                <span style={{
-                  background: 'rgba(180, 255, 4, 0.12)',
-                  color: '#b4ff04',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  padding: '3px 8px',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(180, 255, 4, 0.3)'
-                }}>
-                  審核中 (第一波免費特約)
-                </span>
-              </div>
-              <div style={{ fontSize: '13px', color: '#cbd5e1', marginBottom: '8px' }}>
-                📍 {submittedGymData.city} {submittedGymData.district} · {submittedGymData.address}
-              </div>
-              <div style={{ display: 'flex', gap: '20px', fontSize: '13px', paddingTop: '10px', borderTop: '1px solid #192335', flexWrap: 'wrap' }}>
-                <div>小時制場租：<strong style={{ color: '#b4ff04' }}>NT$ {submittedGymData.pricing.hourlyRate || submittedGymData.pricing.offPeakPerHour}</strong> / hr</div>
-                <div>每週開放時段：<strong style={{ color: '#ffffff' }}>{submittedGymData.openSlotsCount || 112} / 112 個小時格</strong></div>
-              </div>
-              <div style={{ fontSize: '12.5px', color: '#94a3b8', paddingTop: '10px', marginTop: '10px', borderTop: '1px solid #192335', lineHeight: 1.5 }}>
-                <strong style={{ color: '#cbd5e1' }}>給教練的介紹：</strong>
-                <span style={{ color: submittedGymData.coachIntro && submittedGymData.coachIntro !== '無特殊介紹' ? '#e2e8f0' : '#64748b', marginLeft: '4px' }}>
-                  {submittedGymData.coachIntro || '無特殊介紹'}
-                </span>
-              </div>
-              {submittedGymData.verifyAccount && (
-                <div style={{
-                  marginTop: '12px',
-                  padding: '10px 14px',
-                  borderRadius: '10px',
-                  background: 'rgba(180, 255, 4, 0.08)',
-                  border: '1px solid rgba(180, 255, 4, 0.28)',
-                  fontSize: '12.5px',
-                  color: '#b4ff04',
-                  fontWeight: 700,
-                  lineHeight: 1.5
-                }}>
-                  💬 我們將會傳訊息至您的「{submittedGymData.verifyChannelLabel}：{submittedGymData.verifyAccount}」做確認，請留意訊息！
-                </div>
-              )}
-            </div>
-
             {/* Action Buttons */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
               <button
-                onClick={onNavigateHome}
+                onClick={handleResetForm}
                 style={{
                   background: 'linear-gradient(135deg, #b4ff04 0%, #8ce000 100%)',
                   color: '#0a1402',
@@ -792,40 +737,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                   fontSize: '14px',
                   fontWeight: 900,
                   cursor: 'pointer',
-                  boxShadow: '0 4px 16px rgba(180, 255, 4, 0.4)'
-                }}
-              >
-                前往地圖查看
-              </button>
-              <button
-                onClick={() => {
-                  window.history.pushState({}, '', '/admin');
-                  window.dispatchEvent(new PopStateEvent('popstate'));
-                }}
-                style={{
-                  background: 'rgba(180, 255, 4, 0.12)',
-                  color: '#b4ff04',
-                  border: '1px solid rgba(180, 255, 4, 0.3)',
-                  borderRadius: '12px',
-                  padding: '12px 22px',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-              >
-                前往管理後台審核 (/admin)
-              </button>
-              <button
-                onClick={handleResetForm}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  color: '#cbd5e1',
-                  border: '1px solid #334155',
-                  borderRadius: '12px',
-                  padding: '12px 20px',
-                  fontSize: '14px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
+                  boxShadow: '0 4px 16px rgba(180, 255, 4, 0.35)'
                 }}
               >
                 登記另一間分店
