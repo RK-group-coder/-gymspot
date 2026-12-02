@@ -442,7 +442,7 @@ body {
 /* ===== Mobile only (<=768px): map + bottom sheet. Desktop untouched ===== */
 .sheet-handle-zone { display: none; }
 @media (max-width: 768px) {
-  .app-header { padding: 6px 12px !important; min-height: 50px !important; }
+  .app-header { padding: 6px 12px !important; min-height: 50px !important; background: #000000 !important; }
   .app-header .brand-icon-img { height: 34px !important; }
   .app-header .brand-text-img { height: 23px !important; transform: translateY(2px) !important; }
   .app-header #navbar-brand { height: 38px !important; }
