@@ -135,6 +135,41 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     } catch {}
   };
 
+  const computeReplyDeadline = (ts) => {
+    const d = ts ? new Date(ts) : new Date();
+    if (Number.isNaN(d.getTime())) return new Date(Date.now() + 90 * 60 * 1000);
+    const h = d.getHours();
+    if (h >= 8 && h < 22) {
+      return new Date(d.getTime() + 90 * 60 * 1000);
+    }
+    const base = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 8, 0, 0, 0);
+    if (h >= 22) base.setDate(base.getDate() + 1);
+    return new Date(base.getTime() + 90 * 60 * 1000); // 09:30
+  };
+
+  useEffect(() => {
+    const now = new Date();
+    setBookings((prev) => {
+      let changed = false;
+      const next = prev.map((b) => {
+        if (b.status !== 'pending') return b;
+        const deadline = computeReplyDeadline(b.createdAt || b.submittedAt);
+        if (now > deadline) {
+          changed = true;
+          return {
+            ...b,
+            status: 'auto_rejected',
+            autoRejected: true,
+            autoRejectedAt: deadline.toISOString(),
+            reviewedAt: deadline.toISOString()
+          };
+        }
+        return b;
+      });
+      return changed ? next : prev;
+    });
+  }, []);
+
   const formatDateTime = (ts) => {
     if (!ts) return '—';
     const d = new Date(ts);
