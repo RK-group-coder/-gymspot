@@ -374,8 +374,9 @@ export default function App() {
     }
   };
 
-  // Auto-locate on initial load (silent fallback if denied)
+  // Auto-locate on initial load (only on main map page, silent fallback if denied)
   useEffect(() => {
+    if (currentPath !== '/' && currentPath !== '') return;
     getCurrentPositionAsync()
       .then((pos) => {
         setUserLocation({
