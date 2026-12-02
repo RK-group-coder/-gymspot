@@ -835,8 +835,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     {reviewModal.action === 'approved' ? '同意預約並傳送提醒' : '拒絕預約（請填寫理由）'}
                   </h3>
                   <div style={{ fontSize: '12.5px', color: '#94a3b8' }}>
-                    教練：<strong style={{ color: '#f8fafc' }}>{reviewModal.booking.coach?.name || reviewModal.booking.coachName || '自由教練'}</strong>・
-                    時段：{reviewModal.booking.date || reviewModal.booking.bookingDate} {String(reviewModal.booking.hour ?? reviewModal.booking.startHour ?? '').padStart(2, '0')}:00
+                    教練：<strong style={{ color: '#f8fafc' }}>{reviewModal.booking.coach?.name || reviewModal.booking.coachName || '自由教練'}</strong>
                   </div>
 
                   <div>
