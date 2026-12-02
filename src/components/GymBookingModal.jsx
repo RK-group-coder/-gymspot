@@ -436,20 +436,17 @@ export default function GymBookingModal({
         }}>
           {/* Header */}
           <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-            <div style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: '50%',
-              background: 'rgba(180, 255, 4, 0.12)',
-              border: '2px solid #b4ff04',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 12px',
-              color: '#b4ff04'
-            }}>
-              <CheckCircle2 size={32} />
-            </div>
+            <img
+              src="/brand-icon.png"
+              alt="GYMspot"
+              style={{
+                width: '56px',
+                height: '56px',
+                objectFit: 'contain',
+                margin: '0 auto 12px',
+                display: 'block'
+              }}
+            />
             <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
               預約申請已成功送出！
             </h3>
@@ -544,28 +541,18 @@ export default function GymBookingModal({
               </a>
             )}
 
-            {bookingReceipt.gymEmail && (
-              <a
-                href={`mailto:${bookingReceipt.gymEmail}?subject=${encodeURIComponent(`【GYMspot預約】${bookingReceipt.dateStr} 教練${bookingReceipt.coachName}場租預約`)}&body=${lineShareText}`}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  background: '#1e293b',
-                  color: '#f8fafc',
-                  border: '1px solid #334155',
-                  textDecoration: 'none',
-                  borderRadius: '12px',
-                  padding: '11px 16px',
-                  fontWeight: 700,
-                  fontSize: '13.5px'
-                }}
-              >
-                <MessageCircle size={17} color="#ea4335" />
-                <span>以 Gmail 發送確認信給場館</span>
-              </a>
-            )}
+            <div style={{
+              background: 'rgba(180, 255, 4, 0.08)',
+              border: '1px solid rgba(180, 255, 4, 0.25)',
+              borderRadius: '10px',
+              padding: '10px 12px',
+              fontSize: '12px',
+              color: '#cbd5e1',
+              lineHeight: 1.5,
+              textAlign: 'center'
+            }}>
+              系統已自動發送 Gmail 通知給場館審核；後續無論預約成功或失敗，皆會發送 Gmail 通知至您的信箱。
+            </div>
 
             <button
               onClick={() => {
