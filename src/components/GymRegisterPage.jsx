@@ -1104,7 +1104,10 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                         每週開放時段勾選 (1 到 7，每天 08:00 到 24:00)
                       </h4>
                       <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '3px' }}>
-                        可以的時段請勾選起來（預設全時段開放，可直接點擊格子或利用快速按鈕）
+                        可以的時段請勾選起來（預設全時段開放，可直接點擊格子或利用快速按鈕）。<br />
+                        <span style={{ color: '#cbd5e1' }}>
+                          請注意：日間時段（08:00–22:00）送出之預約，場館須於 1.5 小時內審核回覆；夜間時段（22:00–次日 08:00）送出之預約則自次日 08:00 起算 1.5 小時（09:30 前回覆）。
+                        </span>
                       </div>
                     </div>
 
