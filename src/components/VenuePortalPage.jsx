@@ -532,46 +532,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
           gap: '12px'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button
-              onClick={onNavigateHome}
-              style={{
-                background: '#182030',
-                border: '1px solid #263042',
-                borderRadius: '6px',
-                padding: '7px 12px',
-                color: '#cbd5e1',
-                fontSize: '12.5px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
-            >
-              <ArrowLeft size={14} /> 前台首頁
-            </button>
             <div>
               <h1 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>{venue.name}</h1>
               <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>合作場館專屬管理後台</div>
             </div>
           </div>
-
-          <button
-            onClick={() => {
-              sessionStorage.removeItem(`gymspot_venue_authed_${venueId}`);
-              setIsAuthed(false);
-            }}
-            style={{
-              background: '#182030',
-              border: '1px solid #263042',
-              borderRadius: '6px',
-              padding: '7px 12px',
-              color: '#cbd5e1',
-              fontSize: '12.5px',
-              cursor: 'pointer'
-            }}
-          >
-            登出
-          </button>
         </div>
       </header>
 
