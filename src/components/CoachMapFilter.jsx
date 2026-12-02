@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { MapPin, RotateCcw } from 'lucide-react';
 
 export default function CoachMapFilter({
@@ -16,10 +16,30 @@ export default function CoachMapFilter({
       display: 'flex',
       flexDirection: 'column',
       gap: '12px',
-      borderTop: '1px solid rgba(180, 255, 4, 0.45)',
-      borderBottom: '1px solid rgba(180, 255, 4, 0.45)',
-      boxShadow: '0 -4px 16px rgba(180, 255, 4, 0.14), 0 4px 16px rgba(180, 255, 4, 0.14)'
+      position: 'relative',
+      overflow: 'hidden',
+      borderTop: '2px solid rgba(180, 255, 4, 0.75)',
+      borderBottom: '2px solid rgba(180, 255, 4, 0.75)',
+      boxShadow: '0 -4px 18px rgba(180, 255, 4, 0.22), 0 4px 18px rgba(180, 255, 4, 0.22)'
     }}>
+      {/* 背景置中半透明白色 GYMspot 浮水印 */}
+      <div style={{
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        pointerEvents: 'none',
+        userSelect: 'none',
+        color: 'rgba(255, 255, 255, 0.06)',
+        fontSize: '36px',
+        fontWeight: 900,
+        fontStyle: 'italic',
+        letterSpacing: '0.28em',
+        zIndex: 0
+      }}>
+        GYMspot
+      </div>
       {/* 縣市篩選 (各縣市左側皆標示場館數量) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
         <div style={{
