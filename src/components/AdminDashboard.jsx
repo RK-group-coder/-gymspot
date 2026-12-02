@@ -389,7 +389,7 @@ export default function AdminDashboard({ onNavigateHome }) {
           let topupTx = [];
           try { topupTx = JSON.parse(localStorage.getItem('gymspot_topup_history_v1') || '[]'); } catch {}
 
-          const totalVenues = 13 + applications.filter(a => a.status === 'approved').length;
+          const totalVenues = applications.filter(a => a.status === 'approved').length;
           const totalMembers = 1; // 目前註冊帳號數（A1001 起）
           const totalRevenue = topupTx.reduce((s, t) => s + (Number(t.price) || 0), 0);
           const totalBookings = bookingTx.length;
@@ -682,7 +682,7 @@ export default function AdminDashboard({ onNavigateHome }) {
               {/* 地區分布統計（市／區） */}
               {(() => {
                 const approvedApps = applications.filter(a => a.status === 'approved');
-                const allVenues = [...INITIAL_GYMS, ...approvedApps];
+                const allVenues = [...approvedApps];
                 const venueByCity = {};
                 allVenues.forEach((v) => {
                   const city = v.city || '未填寫縣市';

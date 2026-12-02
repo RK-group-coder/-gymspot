@@ -38,10 +38,10 @@ export default function App() {
     try {
       const approved = getApprovedGyms();
       if (Array.isArray(approved) && approved.length > 0) {
-        return [...approved, ...INITIAL_GYMS];
+        return approved;
       }
     } catch (e) {}
-    return INITIAL_GYMS;
+    return [];
   });
 
   useEffect(() => {
