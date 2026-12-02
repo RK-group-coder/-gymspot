@@ -387,6 +387,8 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
     '連江縣': { lat: 26.1505, lng: 119.9499 }
   };
 
+  const [showSitePreviewModal, setShowSitePreviewModal] = useState(false);
+
   const geocodeAddress = async (address, city, district) => {
     const base = CITY_FALLBACK_COORDS[city] || { lat: 25.0428, lng: 121.5450 };
     const googleKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -1851,7 +1853,71 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                         上傳照片後可即時查看實際呈現效果
                       </span>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowSitePreviewModal(true)}
+                      style={{
+                        background: '#182030',
+                        border: '1px solid #b4ff04',
+                        color: '#b4ff04',
+                        borderRadius: '8px',
+                        padding: '6px 14px',
+                        fontSize: '12.5px',
+                        fontWeight: 800,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      查看網站模擬介面
+                    </button>
                   </div>
+
+                  {showSitePreviewModal && (
+                    <div
+                      onClick={() => setShowSitePreviewModal(false)}
+                      style={{
+                        position: 'fixed', inset: 0, zIndex: 9999,
+                        background: 'rgba(0, 0, 0, 0.88)', backdropFilter: 'blur(6px)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px'
+                      }}
+                    >
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                          width: '100%', maxWidth: '960px', maxHeight: '90vh', overflowY: 'auto',
+                          background: '#0a0a0a', border: '1.5px solid #b4ff04', borderRadius: '14px',
+                          padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '16px'
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#f8fafc' }}>主網站實際呈現介面參考</h3>
+                            <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#94a3b8' }}>以下為場館上架後於前台地圖、詳情頁與預約時段表的實際畫面</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowSitePreviewModal(false)}
+                            style={{ background: '#141414', border: '1px solid #334155', color: '#f8fafc', borderRadius: '8px', padding: '6px 12px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            關閉 ✕
+                          </button>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                          <div>
+                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#b4ff04', marginBottom: '6px' }}>1. 主網站地圖與場館清單</div>
+                            <img src="/preview-map.jpg" alt="主網站地圖與場館清單" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                          </div>
+                          <div>
+                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#b4ff04', marginBottom: '6px' }}>2. 場館詳情與照片牆</div>
+                            <img src="/preview-detail.jpg" alt="場館詳情與照片牆" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                          </div>
+                          <div>
+                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#b4ff04', marginBottom: '6px' }}>3. 預約課表時段介面</div>
+                            <img src="/preview-booking.jpg" alt="預約課表時段介面" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <div style={{
                     display: 'grid',
