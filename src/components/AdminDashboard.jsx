@@ -40,11 +40,15 @@ import {
 } from '../utils/adminStorage';
 import { INITIAL_GYMS } from '../data/mockGyms';
 
-const DEFAULT_ADMIN_PASSCODE = 'gymspot-admin';
-
 export default function AdminDashboard({ onNavigateHome }) {
-  // 1. 管理員授權（暫時開放直接進入）
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
+  // 1. 管理員授權（透過後端 API 驗證，前端不儲存明文密碼）
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    try {
+      return sessionStorage.getItem('gymspot_admin_authed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [passcodeInput, setPasscodeInput] = useState('');
   const [passcodeError, setPasscodeError] = useState('');
 
@@ -84,16 +88,25 @@ export default function AdminDashboard({ onNavigateHome }) {
     setTimeout(() => setToastMessage(''), 3000);
   };
 
-  // 登入驗證
-  const handleVerifyPasscode = (e) => {
+  // 登入驗證（透過 /api/admin-auth 伺服器端驗證）
+  const handleVerifyPasscode = async (e) => {
     e.preventDefault();
-    if (passcodeInput.trim() === DEFAULT_ADMIN_PASSCODE) {
-      sessionStorage.setItem('gymspot_admin_authed', 'true');
-      setIsAuthenticated(true);
-      setPasscodeError('');
-      loadData();
-    } else {
-      setPasscodeError('管理員安全金鑰不正確，請重新輸入');
+    try {
+      const res = await fetch('/api/admin-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode: passcodeInput.trim() })
+      });
+      if (res.ok) {
+        sessionStorage.setItem('gymspot_admin_authed', 'true');
+        setIsAuthenticated(true);
+        setPasscodeError('');
+        loadData();
+      } else {
+        setPasscodeError('管理員安全金鑰不正確，請重新輸入');
+      }
+    } catch {
+      setPasscodeError('驗證連線失敗，請稍後再試');
     }
   };
 
@@ -373,24 +386,6 @@ export default function AdminDashboard({ onNavigateHome }) {
           gap: '12px'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <button
-              onClick={onNavigateHome}
-              style={{
-                background: '#192336',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '8px 12px',
-                color: '#cbd5e1',
-                fontSize: '13px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
-            >
-              <ArrowLeft size={14} /> 前台首頁
-            </button>
-
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <h1 style={{ fontSize: '17px', fontWeight: 700, color: '#f8fafc', margin: 0, letterSpacing: '0.01em' }}>
                 GYMspot 管理後台
@@ -467,22 +462,6 @@ export default function AdminDashboard({ onNavigateHome }) {
             >
               <Database size={14} color="#94a3b8" />
               <span>資料庫權限設定</span>
-            </button>
-
-            <button
-              onClick={handleLogout}
-              style={{
-                background: '#182030',
-                border: '1px solid #263042',
-                borderRadius: '6px',
-                padding: '7px 14px',
-                color: '#cbd5e1',
-                fontSize: '12.5px',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
-            >
-              登出
             </button>
           </div>
         </div>

@@ -471,8 +471,8 @@ export default function App() {
 
   const verifiedCount = useMemo(() => gyms.filter(g => g.isVerified).length, [gyms]);
 
-  // Full-page /admin route (場館入駐審核管理後台)
-  if (currentPath === '/admin' || currentPath === '/admin/') {
+  // Full-page /abcdggghi route (隱藏版場館入駐審核管理後台)
+  if (currentPath === '/abcdggghi' || currentPath === '/abcdggghi/') {
     return (
       <AdminDashboard
         onNavigateHome={() => navigateTo('/')}

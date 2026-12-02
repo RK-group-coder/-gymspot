@@ -452,36 +452,6 @@ export default function Navbar({
                 <span style={{ flex: 1 }}>場館免費入駐申請</span>
               </button>
 
-              {/* Menu Item 5.5: 審核管理後台 (Admin Panel) */}
-              <button
-                id="menu-btn-admin"
-                onClick={() => {
-                  setIsMenuOpen(false);
-                  if (onOpenAdmin) onOpenAdmin();
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  width: '100%',
-                  padding: '12px 14px',
-                  background: 'transparent',
-                  border: '1px solid transparent',
-                  borderRadius: '12px',
-                  color: '#ffffff',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = '#1a2436'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-              >
-                <ShieldCheck size={18} color="#ffffff" />
-                <span style={{ flex: 1 }}>場館入駐審核後台</span>
-              </button>
-
               {/* Menu Item 6: 預約媒合方案 */}
               <button
                 id="menu-btn-topup"
