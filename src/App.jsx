@@ -485,6 +485,7 @@ export default function App() {
     return (
       <div style={{ minHeight: '100vh', background: '#ffffff', display: 'flex', flexDirection: 'column' }}>
         <Navbar
+          hideRightControls={true}
           onNavigateHome={() => navigateTo('/')}
           onOpenProfile={() => setIsProfileModalOpen(true)}
           onOpenTerms={() => navigateTo('/terms')}
@@ -560,6 +561,7 @@ export default function App() {
     return (
       <div style={{ minHeight: '100vh', background: '#000000', display: 'flex', flexDirection: 'column' }}>
         <Navbar
+          hideRightControls={true}
           onNavigateHome={() => navigateTo('/')}
           onOpenProfile={() => setIsProfileModalOpen(true)}
           onOpenTerms={() => navigateTo('/terms')}
@@ -632,6 +634,7 @@ export default function App() {
     return (
       <div style={{ minHeight: '100vh', background: '#000000', display: 'flex', flexDirection: 'column' }}>
         <Navbar
+          hideRightControls={true}
           onNavigateHome={() => navigateTo('/')}
           onOpenProfile={() => setIsProfileModalOpen(true)}
           onOpenTerms={() => navigateTo('/terms')}

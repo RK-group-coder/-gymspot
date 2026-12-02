@@ -30,6 +30,7 @@ export default function Navbar({
   points = 0,
   isLoggedIn = true, 
   userRole = 'coach',
+  hideRightControls = false,
   onToggleLogin,
   onOpenAuth
 }) {
@@ -116,7 +117,7 @@ export default function Navbar({
       </div>
 
       {/* 2. Right: Points + Hamburger Button (三條線) & Dropdown Menu */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div style={{ display: hideRightControls ? 'none' : 'flex', alignItems: 'center', gap: '12px' }}>
       <div
         id="navbar-points-badge"
         className="nav-points"
