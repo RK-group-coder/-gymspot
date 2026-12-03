@@ -21,6 +21,7 @@ import {
   saveVenueScheduleOverride,
   DEFAULT_VENUE_PASSCODE
 } from '../utils/venuePortalStore';
+import { updateGymProfileInSupabase, updateGymScheduleInSupabase } from '../lib/supabaseService';
 
 const WEEKDAYS = [
   { key: 1, label: '週一' },
@@ -262,6 +263,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   const persistOverride = (nextOv) => {
     setScheduleOverride(nextOv);
     saveVenueScheduleOverride(venueId, nextOv);
+    updateGymScheduleInSupabase(venueId, nextOv);
   };
 
   const [isEditingDefaultSchedule, setIsEditingDefaultSchedule] = useState(false);
@@ -452,32 +454,16 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
       }
     } catch {}
 
-    const supaUrl = import.meta.env.VITE_SUPABASE_URL;
-    const supaKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-    if (supaUrl && supaKey) {
-      try {
-        await fetch(`${supaUrl}/rest/v1/gym_applications?id=eq.${encodeURIComponent(venueId)}`, {
-          method: 'PATCH',
-          headers: {
-            apikey: supaKey,
-            Authorization: `Bearer ${supaKey}`,
-            'Content-Type': 'application/json',
-            Prefer: 'return=minimal'
-          },
-          body: JSON.stringify({
-            name: venueProfile.name.trim(),
-            short_name: venueProfile.brand.trim(),
-            phone: venueProfile.phone.trim(),
-            email: venueProfile.email.trim(),
-            hourly_rate: Number(venueProfile.hourlyRate) || 200,
-            gym_intro: venueProfile.gymIntro.trim(),
-            coach_intro: venueProfile.coachIntro.trim(),
-            cover_image: venueProfile.coverImage,
-            photos: venueProfile.photos
-          })
-        });
-      } catch {}
-    }
+    await updateGymProfileInSupabase(venueId, {
+      name: venueProfile.name.trim(),
+      brand: venueProfile.brand.trim(),
+      phone: venueProfile.phone.trim(),
+      hourlyRate: Number(venueProfile.hourlyRate) || 200,
+      gymIntro: venueProfile.gymIntro.trim() || '無場館介紹',
+      coachIntro: venueProfile.coachIntro.trim() || '無特殊介紹',
+      coverImage: venueProfile.coverImage,
+      photos: venueProfile.photos
+    });
 
     setIsEditingProfile(false);
     setProfileSavedMsg('場館資料與照片已儲存並同步至前台！');

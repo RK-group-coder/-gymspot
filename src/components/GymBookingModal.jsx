@@ -113,7 +113,18 @@ export default function GymBookingModal({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const venueOverride = useMemo(() => (gym?.id ? getVenueScheduleOverride(gym.id) : { weeklySchedule: null, closedDates: [], closedSlots: [] }), [gym?.id, isOpen]);
+  const venueOverride = useMemo(() => {
+    const localOv = gym?.id ? getVenueScheduleOverride(gym.id) : { weeklySchedule: null, closedDates: [], closedSlots: [] };
+    const remoteOv = gym?.availableSchedule?.__override;
+    if (remoteOv) {
+      return {
+        weeklySchedule: remoteOv.weeklySchedule || localOv.weeklySchedule || null,
+        closedDates: Array.isArray(remoteOv.closedDates) ? remoteOv.closedDates : (localOv.closedDates || []),
+        closedSlots: remoteOv.closedSlots || localOv.closedSlots || []
+      };
+    }
+    return localOv;
+  }, [gym?.id, gym?.availableSchedule, isOpen]);
 
   if (!isOpen || !gym) return null;
 

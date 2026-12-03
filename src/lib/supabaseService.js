@@ -96,6 +96,49 @@ export async function updateGymCoordsInSupabase(id, lat, lng) {
   } catch {}
 }
 
+export async function updateGymProfileInSupabase(id, profile) {
+  if (!id || !profile) return;
+  try {
+    const payload = {
+      name: profile.name,
+      short_name: profile.brand || profile.shortName || profile.name,
+      phone: profile.phone,
+      hourly_rate: Number(profile.hourlyRate) || 200,
+      gym_intro: profile.gymIntro,
+      coach_intro: profile.coachIntro,
+      cover_image: profile.coverImage,
+      photos: Array.isArray(profile.photos) ? profile.photos : [],
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await supabase
+      .from('gym_applications')
+      .update(payload)
+      .eq('id', id);
+    if (error) console.warn('[Supabase] updateGymProfile error:', error.message);
+  } catch {}
+}
+
+export async function updateGymScheduleInSupabase(id, scheduleOverride) {
+  if (!id || !scheduleOverride) return;
+  try {
+    const weekly = scheduleOverride.weeklySchedule || {};
+    const combined = {
+      ...weekly,
+      __override: {
+        closedDates: scheduleOverride.closedDates || [],
+        closedSlots: scheduleOverride.closedSlots || {},
+        weeklySchedule: weekly,
+        updatedAt: new Date().toISOString()
+      }
+    };
+    const { error } = await supabase
+      .from('gym_applications')
+      .update({ available_schedule: combined, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) console.warn('[Supabase] updateGymSchedule error:', error.message);
+  } catch {}
+}
+
 // =====================================================================
 // 2. 教練會員資料 (coach_members)
 // =====================================================================
