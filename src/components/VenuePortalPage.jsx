@@ -184,6 +184,40 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
   const handleBookingAction = (bookingId, nextStatus, note = '') => {
     updateVenueBookingStatus(bookingId, nextStatus, note);
+    const targetBooking = bookings.find((item) => item.bookingId === bookingId);
+    const coachEmail = targetBooking?.coach?.email || targetBooking?.coachEmail;
+    if (coachEmail && (nextStatus === 'approved' || nextStatus === 'cancelled' || nextStatus === 'rejected')) {
+      const isApproved = nextStatus === 'approved';
+      const venueName = targetBooking?.gymName || currentGym?.name || '合作場館';
+      const slotsText = Array.isArray(targetBooking?.slots) ? targetBooking.slots.join('、') : (targetBooking?.slots || '');
+      const trimmedNote = note.trim();
+      fetch('/api/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: coachEmail,
+          subject: isApproved
+            ? `【GYMspot 預約成功】${venueName} 已同意您的預約 (#${bookingId})`
+            : `【GYMspot 預約未成立】${venueName} 已婉拒您的預約 (#${bookingId})`,
+          html: `
+            <div style="font-family: sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px;">
+              <h2 style="color: ${isApproved ? '#15803d' : '#b91c1c'};">
+                ${isApproved ? '恭喜！您的場租預約已成功成立' : '通知：您的場租預約未成立（已自動退還額度）'}
+              </h2>
+              <p><strong>預約單號：</strong>#${bookingId}</p>
+              <p><strong>預約場館：</strong>${venueName}</p>
+              <p><strong>預約日期：</strong>${targetBooking?.dateStr || ''} ${targetBooking?.dayName ? `(${targetBooking.dayName})` : ''}</p>
+              <p><strong>預約時段：</strong>${slotsText}</p>
+              ${trimmedNote ? `<p><strong>場館回覆訊息：</strong>${trimmedNote}</p>` : ''}
+              <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
+              <p style="font-size: 13px; color: #64748b;">
+                ${isApproved ? '請準時前往場館報到，並記得攜帶相關專業證照正本備查。' : '本次預約額度已全額退還至您的 GYMspot 帳戶，您可前往「我的預約」查看紀錄或重新預約其他時段。'}
+              </p>
+            </div>
+          `
+        })
+      }).catch(() => {});
+    }
     const nowIso = new Date().toISOString();
     setBookings((prev) =>
       prev.map((item) =>

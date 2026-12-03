@@ -391,6 +391,40 @@ export default function GymBookingModal({
       addVenueBooking(bookingPayload);
       addVenueBookingToSupabase(bookingPayload);
 
+      // 透過 Resend 後端 API 自動發送預約通知信給場館
+      if (gym.email) {
+        const venuePortalUrl = `${window.location.origin}/venue/${gym.id}`;
+        fetch('/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: gym.email,
+            replyTo: coachInfo.email || undefined,
+            subject: `【GYMspot 新預約通知】${coachInfo.name} 預約 ${receipt.dateStr} ${receipt.slots.join('、')} (#${receipt.bookingId})`,
+            html: `
+              <div style="font-family: sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px;">
+                <h2 style="color: #0f172a;">您好，${gym.name}！您有一筆新的自由教練場租預約申請</h2>
+                <p><strong>預約單號：</strong>#${receipt.bookingId}</p>
+                <p><strong>預約教練：</strong>${coachInfo.name}（會員編號：${coachInfo.coachId}）</p>
+                <p><strong>聯絡電話：</strong>${coachInfo.phone} ｜ <strong>信箱：</strong>${coachInfo.email}</p>
+                <p><strong>預約日期：</strong>${receipt.dateStr} (${receipt.dayName})</p>
+                <p><strong>預約時段：</strong>${receipt.slots.join('、')}</p>
+                <p><strong>教練備註：</strong>${receipt.bookingNote}</p>
+                <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
+                <p style="color: #b45309; font-weight: bold;">
+                  ⏰ 審核時限提醒：日間時段（08:00–22:00）請於 1.5 小時內完成審核；夜間時段（22:00–次日 08:00）統一自次日 08:00 起算 1.5 小時（最晚 09:30 前）回覆，逾時系統將自動取消。
+                </p>
+                <p>
+                  <a href="${venuePortalUrl}" style="display: inline-block; padding: 10px 18px; background: #b4ff04; color: #0f172a; font-weight: bold; text-decoration: none; border-radius: 8px;">
+                    前往場館管理後台審核
+                  </a>
+                </p>
+              </div>
+            `
+          })
+        }).catch(() => {});
+      }
+
       setBookingReceipt(receipt);
       setIsSubmitting(false);
       if (onBookingSuccess) {
