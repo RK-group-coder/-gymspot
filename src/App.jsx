@@ -957,10 +957,7 @@ export default function App() {
           onDeductPoints={(pts) => setPoints(p => Math.max(0, p - pts))}
           onOpenTopUp={() => setIsTopUpOpen(true)}
         onOpenMyBookings={() => navigateTo('/my-bookings')}
-          onBookingSuccess={(receipt) => {
-            setToastMessage(`預約成功！已扣抵 ${receipt.totalPoints} 點，單號 #${receipt.bookingId} (${receipt.dateStr})`);
-            setTimeout(() => setToastMessage(null), 4500);
-          }}
+          onBookingSuccess={() => {}}
         />
       )}
 
@@ -974,10 +971,7 @@ export default function App() {
           onDeductPoints={(pts) => setPoints(p => Math.max(0, p - pts))}
           onOpenTopUp={() => setIsTopUpOpen(true)}
         onOpenMyBookings={() => navigateTo('/my-bookings')}
-          onBookingSuccess={(receipt) => {
-            setToastMessage(`預約成功！已扣抵 ${receipt.totalPoints} 點，單號 #${receipt.bookingId} (${receipt.dateStr})`);
-            setTimeout(() => setToastMessage(null), 4500);
-          }}
+          onBookingSuccess={() => {}}
         />
       )}
 
