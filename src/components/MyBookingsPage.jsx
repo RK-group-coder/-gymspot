@@ -173,9 +173,6 @@ export default function MyBookingsPage({ onBack }) {
             <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 900, color: '#ffffff' }}>
               我的預約紀錄
             </h1>
-            <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#94a3b8' }}>
-              查看申請中與歷史預約狀態。若場館婉拒或逾時未回覆，系統將自動取消並退還預約額度；僅於場館同意預約成功後正式扣除額度。
-            </p>
           </div>
         </div>
 
@@ -310,12 +307,8 @@ export default function MyBookingsPage({ onBack }) {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '6px',
-                        padding: '6px 12px',
-                        borderRadius: '999px',
-                        background: statusBadge.bg,
-                        border: `1px solid ${statusBadge.border}`,
                         color: statusBadge.color,
-                        fontSize: '12.5px',
+                        fontSize: '13px',
                         fontWeight: 800,
                       }}
                     >
@@ -347,27 +340,6 @@ export default function MyBookingsPage({ onBack }) {
                     </div>
                   )}
 
-                  {/* Refund Notice for Rejected / Expired */}
-                  {(eff === 'rejected' || eff === 'expired') && (
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        padding: '9px 14px',
-                        borderRadius: '10px',
-                        background: 'rgba(56, 189, 248, 0.08)',
-                        border: '1px solid rgba(56, 189, 248, 0.25)',
-                        color: '#7dd3fc',
-                        fontSize: '12.5px',
-                        fontWeight: 700,
-                      }}
-                    >
-                      <RotateCcw size={14} style={{ flexShrink: 0 }} />
-                      <span>已自動退還本次預約額度（{b.totalHours || 1} 次），僅於預約成功時正式扣除額度。</span>
-                    </div>
-                  )}
-
                   {/* Details Grid (NO phone number) */}
                   <div
                     style={{
@@ -383,8 +355,8 @@ export default function MyBookingsPage({ onBack }) {
                       <span>日期：{b.dateStr} {b.dayName ? `(${b.dayName})` : ''}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Clock size={14} color="#b4ff04" />
-                      <span style={{ color: '#b4ff04', fontWeight: 700 }}>
+                      <Clock size={14} color="#94a3b8" />
+                      <span>
                         時段：{Array.isArray(b.slots) ? b.slots.join('、') : b.slots}
                       </span>
                     </div>
