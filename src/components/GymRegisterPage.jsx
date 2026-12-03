@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { 
   Building2, 
   FileSpreadsheet, 
@@ -660,7 +660,8 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
             maxWidth: '400px',
             border: '1px solid #262626',
             background: '#0a0a0a',
-            padding: '32px 24px'
+            padding: '32px 24px',
+            textAlign: 'center'
           }}
         >
           <div style={{ fontSize: '12px', letterSpacing: '0.12em', color: '#a3a3a3', fontWeight: 600, marginBottom: '16px' }}>
