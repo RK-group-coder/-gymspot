@@ -199,13 +199,25 @@ export async function fetchCoachMembersFromSupabase() {
 // =====================================================================
 export async function addVenueBookingToSupabase(b) {
   try {
+    const coachPayload = {
+      ...(b.coach || {}),
+      __meta: {
+        gymAddress: b.gymAddress || '',
+        gymEmail: b.gymEmail || '',
+        totalPrice: b.totalPrice ?? null,
+        createdTimestamp: b.createdTimestamp || Date.now(),
+        venueNote: b.venueNote || '',
+        rejectReason: b.rejectReason || '',
+        reviewedAt: b.reviewedAt || ''
+      }
+    };
     const row = {
       booking_id: b.bookingId,
       gym_id: b.gymId,
       gym_name: b.gymName,
       coach_id: b.coach?.coachId || 'A1001',
       coach_name: b.coach?.name || b.coachName || '自由教練',
-      coach_info: b.coach || {},
+      coach_info: coachPayload,
       date_str: b.dateStr,
       day_name: b.dayName,
       slots: b.slots || [],
@@ -215,8 +227,83 @@ export async function addVenueBookingToSupabase(b) {
       status: b.status || 'pending',
       created_at_str: b.createdAt || new Date().toLocaleString('zh-TW')
     };
-    const { error } = await supabase.from('venue_bookings').upsert(row);
+    const { error } = await supabase.from('venue_bookings').upsert(row, { onConflict: 'booking_id' });
     if (error) console.warn('[Supabase] addVenueBooking error:', error.message);
+  } catch {}
+}
+
+export async function fetchVenueBookingsFromSupabase(venueId = null) {
+  try {
+    let query = supabase
+      .from('venue_bookings')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (venueId) {
+      query = query.eq('gym_id', venueId);
+    }
+    const { data, error } = await query;
+    if (error || !data) return null;
+    return data.map((r) => {
+      const info = r.coach_info && typeof r.coach_info === 'object' ? r.coach_info : {};
+      const meta = info.__meta && typeof info.__meta === 'object' ? info.__meta : {};
+      const { __meta, ...coachClean } = info;
+      return {
+        bookingId: r.booking_id,
+        gymId: r.gym_id,
+        gymName: r.gym_name,
+        gymAddress: meta.gymAddress || '',
+        gymEmail: meta.gymEmail || '',
+        dateStr: r.date_str,
+        dayName: r.day_name,
+        slots: Array.isArray(r.slots) ? r.slots : [],
+        totalHours: r.total_hours || 1,
+        totalPoints: r.total_points || 30,
+        totalPrice: meta.totalPrice ?? null,
+        bookingNote: r.booking_note || '',
+        status: r.status || 'pending',
+        createdAt: r.created_at_str || (r.created_at ? new Date(r.created_at).toLocaleString('zh-TW') : ''),
+        createdTimestamp: meta.createdTimestamp || (r.created_at ? Date.parse(r.created_at) : undefined),
+        reviewedAt: meta.reviewedAt || '',
+        venueNote: meta.venueNote || '',
+        rejectReason: meta.rejectReason || '',
+        coach: {
+          coachId: r.coach_id || coachClean.coachId || 'A1001',
+          name: r.coach_name || coachClean.name || '自由教練',
+          ...coachClean
+        }
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function updateVenueBookingStatusInSupabase(bookingId, status, note = '') {
+  if (!bookingId || !status) return;
+  try {
+    const { data } = await supabase
+      .from('venue_bookings')
+      .select('coach_info')
+      .eq('booking_id', bookingId)
+      .maybeSingle();
+    const existingInfo = data?.coach_info && typeof data.coach_info === 'object' ? data.coach_info : {};
+    const existingMeta = existingInfo.__meta && typeof existingInfo.__meta === 'object' ? existingInfo.__meta : {};
+    const trimmedNote = typeof note === 'string' ? note.trim() : '';
+    const isReject = status === 'cancelled' || status === 'rejected' || status === 'expired';
+    const nextInfo = {
+      ...existingInfo,
+      __meta: {
+        ...existingMeta,
+        venueNote: trimmedNote || existingMeta.venueNote || '',
+        rejectReason: isReject && trimmedNote ? trimmedNote : (existingMeta.rejectReason || ''),
+        reviewedAt: existingMeta.reviewedAt || new Date().toLocaleString('zh-TW')
+      }
+    };
+    const { error } = await supabase
+      .from('venue_bookings')
+      .update({ status, coach_info: nextInfo })
+      .eq('booking_id', bookingId);
+    if (error) console.warn('[Supabase] updateVenueBookingStatus error:', error.message);
   } catch {}
 }
 

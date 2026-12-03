@@ -21,7 +21,12 @@ import {
   saveVenueScheduleOverride,
   DEFAULT_VENUE_PASSCODE
 } from '../utils/venuePortalStore';
-import { updateGymProfileInSupabase, updateGymScheduleInSupabase } from '../lib/supabaseService';
+import {
+  updateGymProfileInSupabase,
+  updateGymScheduleInSupabase,
+  fetchVenueBookingsFromSupabase,
+  updateVenueBookingStatusInSupabase
+} from '../lib/supabaseService';
 
 const WEEKDAYS = [
   { key: 1, label: '週一' },
@@ -96,9 +101,34 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   const [copiedUrl, setCopiedUrl] = useState(false);
 
   useEffect(() => {
-    const refreshBookings = () => setBookings(getVenueBookings(venueId));
+    const mergeBookings = (remoteList) => {
+      const localList = getVenueBookings(venueId);
+      const map = new Map();
+      (Array.isArray(localList) ? localList : []).forEach((b) => map.set(b.bookingId, b));
+      (Array.isArray(remoteList) ? remoteList : []).forEach((b) => {
+        const existing = map.get(b.bookingId);
+        map.set(b.bookingId, existing ? { ...existing, ...b } : b);
+      });
+      return Array.from(map.values()).sort((a, b) => (b.createdTimestamp || 0) - (a.createdTimestamp || 0));
+    };
+
+    const syncFromSupabase = async () => {
+      const remote = await fetchVenueBookingsFromSupabase(venueId);
+      if (Array.isArray(remote)) {
+        setBookings(mergeBookings(remote));
+      } else {
+        setBookings(getVenueBookings(venueId));
+      }
+    };
+
+    syncFromSupabase();
+    const poll = setInterval(syncFromSupabase, 20000);
+    const refreshBookings = () => setBookings((prev) => mergeBookings(prev));
     window.addEventListener('gymspot_venue_bookings_updated', refreshBookings);
-    return () => window.removeEventListener('gymspot_venue_bookings_updated', refreshBookings);
+    return () => {
+      clearInterval(poll);
+      window.removeEventListener('gymspot_venue_bookings_updated', refreshBookings);
+    };
   }, [venueId]);
 
   const handleLogin = async (e) => {
@@ -210,6 +240,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
   const handleBookingAction = (bookingId, nextStatus, note = '') => {
     updateVenueBookingStatus(bookingId, nextStatus, note);
+    updateVenueBookingStatusInSupabase(bookingId, nextStatus, note);
     const targetBooking = bookings.find((item) => item.bookingId === bookingId);
     const coachEmail = targetBooking?.coach?.email || targetBooking?.coachEmail;
     if (coachEmail && (nextStatus === 'approved' || nextStatus === 'cancelled' || nextStatus === 'rejected')) {

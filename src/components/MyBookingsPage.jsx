@@ -13,6 +13,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 import { getVenueBookings, updateVenueBookingStatus } from '../utils/venuePortalStore';
+import { fetchVenueBookingsFromSupabase, updateVenueBookingStatusInSupabase } from '../lib/supabaseService';
 
 /**
  * 計算預約審核剩餘時間（符合 GYMspot 1.5 小時審核規則）：
@@ -63,9 +64,27 @@ export default function MyBookingsPage({ onBack }) {
   const [nowMs, setNowMs] = useState(Date.now());
 
   useEffect(() => {
-    const loadAndCheckExpiry = () => {
-      const all = getVenueBookings();
-      const list = Array.isArray(all) ? all : [];
+    const mergeAndCheckExpiry = async () => {
+      const localList = getVenueBookings();
+      const remoteList = await fetchVenueBookingsFromSupabase();
+      const map = new Map();
+      (Array.isArray(localList) ? localList : []).forEach((b) => map.set(b.bookingId, b));
+      (Array.isArray(remoteList) ? remoteList : []).forEach((b) => {
+        const existing = map.get(b.bookingId);
+        // 若遠端狀態已更新為拒絕/取消/逾時，同步觸發本地退點機制
+        if (
+          existing &&
+          existing.status === 'pending' &&
+          (b.status === 'rejected' || b.status === 'cancelled' || b.status === 'expired')
+        ) {
+          updateVenueBookingStatus(b.bookingId, b.status, b.venueNote || b.rejectReason || '');
+        }
+        map.set(b.bookingId, existing ? { ...existing, ...b } : b);
+      });
+
+      const list = Array.from(map.values()).sort(
+        (a, b) => (b.createdTimestamp || 0) - (a.createdTimestamp || 0)
+      );
       const currentNow = Date.now();
       let changed = false;
 
@@ -73,28 +92,28 @@ export default function MyBookingsPage({ onBack }) {
         if (b.status === 'pending') {
           const remaining = computeRemainingReviewMs(b, currentNow);
           if (remaining <= 0) {
-            updateVenueBookingStatus(
-              b.bookingId,
-              'expired',
-              '場館超過 1.5 小時未回覆，系統自動取消並退還額度'
-            );
+            const msg = '場館超過 1.5 小時未回覆，系統自動取消並退還額度';
+            updateVenueBookingStatus(b.bookingId, 'expired', msg);
+            updateVenueBookingStatusInSupabase(b.bookingId, 'expired', msg);
+            b.status = 'expired';
+            b.venueNote = msg;
             changed = true;
           }
         }
       });
 
-      setBookings(changed ? getVenueBookings() : list);
+      setBookings(changed ? [...list] : list);
     };
 
-    loadAndCheckExpiry();
-    window.addEventListener('gymspot_venue_bookings_updated', loadAndCheckExpiry);
+    mergeAndCheckExpiry();
+    window.addEventListener('gymspot_venue_bookings_updated', mergeAndCheckExpiry);
     const timer = setInterval(() => {
       setNowMs(Date.now());
-      loadAndCheckExpiry();
-    }, 30000);
+      mergeAndCheckExpiry();
+    }, 20000);
 
     return () => {
-      window.removeEventListener('gymspot_venue_bookings_updated', loadAndCheckExpiry);
+      window.removeEventListener('gymspot_venue_bookings_updated', mergeAndCheckExpiry);
       clearInterval(timer);
     };
   }, []);
