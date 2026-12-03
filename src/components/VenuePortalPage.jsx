@@ -21,6 +21,7 @@ import {
   saveVenueScheduleOverride,
   DEFAULT_VENUE_PASSCODE
 } from '../utils/venuePortalStore';
+import { fetchVenuePasscodeFromSupabase, upsertVenuePasscodeToSupabase } from '../lib/supabaseService';
 
 const WEEKDAYS = [
   { key: 1, label: '週一' },
@@ -100,10 +101,14 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     return () => window.removeEventListener('gymspot_venue_bookings_updated', refreshBookings);
   }, [venueId]);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
+    const remotePasscode = await fetchVenuePasscodeFromSupabase(venueId);
+    if (remotePasscode) {
+      updateVenuePortalPasscode(venueId, remotePasscode);
+    }
     const latest = getVenuePortalCreds(venueId);
-    const expected = latest.passcode || DEFAULT_VENUE_PASSCODE;
+    const expected = remotePasscode || latest.passcode || DEFAULT_VENUE_PASSCODE;
     if (passInput.trim() === expected) {
       setIsAuthed(true);
       setAuthError('');
@@ -349,6 +354,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     }
     setPassErrorMsg('');
     const updated = updateVenuePortalPasscode(venueId, pwd);
+    upsertVenuePasscodeToSupabase(venueId, pwd);
     setCreds(updated);
     setNewPasscode('');
     setConfirmPasscode('');

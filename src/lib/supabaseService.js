@@ -163,3 +163,34 @@ export async function addVenueBookingToSupabase(b) {
   } catch {}
 }
 
+// =====================================================================
+// 4. 場館後台登入密碼 (venue_portal_creds)
+// =====================================================================
+export async function fetchVenuePasscodeFromSupabase(venueId) {
+  if (!venueId) return null;
+  try {
+    const { data, error } = await supabase
+      .from('venue_portal_creds')
+      .select('passcode')
+      .eq('venue_id', venueId)
+      .maybeSingle();
+    if (error || !data?.passcode) return null;
+    return data.passcode;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertVenuePasscodeToSupabase(venueId, passcode) {
+  if (!venueId || !passcode) return;
+  try {
+    const { error } = await supabase
+      .from('venue_portal_creds')
+      .upsert(
+        { venue_id: venueId, passcode: passcode.trim(), updated_at: new Date().toISOString() },
+        { onConflict: 'venue_id' }
+      );
+    if (error) console.warn('[Supabase] upsertVenuePasscode error:', error.message);
+  } catch {}
+}
+
