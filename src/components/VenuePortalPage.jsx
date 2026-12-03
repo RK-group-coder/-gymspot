@@ -63,6 +63,12 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   const [isAuthed, setIsAuthed] = useState(() => {
     return sessionStorage.getItem(`gymspot_venue_authed_${venueId}`) === 'true';
   });
+  const [isDefaultPasscode, setIsDefaultPasscode] = useState(() => {
+    const saved = sessionStorage.getItem(`gymspot_venue_is_default_${venueId}`);
+    if (saved === 'false') return false;
+    if (saved === 'true') return true;
+    return creds?.passcode === DEFAULT_VENUE_PASSCODE;
+  });
   const [passInput, setPassInput] = useState('');
   const [showPassInput, setShowPassInput] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -170,9 +176,12 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
       if (resp.ok) {
         const data = await resp.json();
         if (data.ok) {
+          const isDef = Boolean(data.isDefault);
           setIsAuthed(true);
+          setIsDefaultPasscode(isDef);
           setAuthError('');
           sessionStorage.setItem(`gymspot_venue_authed_${venueId}`, 'true');
+          sessionStorage.setItem(`gymspot_venue_is_default_${venueId}`, String(isDef));
           return;
         } else {
           setAuthError('密碼錯誤，請重新輸入');
@@ -185,9 +194,12 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     const latest = getVenuePortalCreds(venueId);
     const expected = latest.passcode || DEFAULT_VENUE_PASSCODE;
     if (entered === expected) {
+      const isDef = entered === DEFAULT_VENUE_PASSCODE;
       setIsAuthed(true);
+      setIsDefaultPasscode(isDef);
       setAuthError('');
       sessionStorage.setItem(`gymspot_venue_authed_${venueId}`, 'true');
+      sessionStorage.setItem(`gymspot_venue_is_default_${venueId}`, String(isDef));
     } else {
       setAuthError('密碼錯誤，請重新輸入');
     }
@@ -416,7 +428,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   const [showConfirmPasscode, setShowConfirmPasscode] = useState(false);
   const [passErrorMsg, setPassErrorMsg] = useState('');
 
-  const mustChangePasscode = creds?.passcode === 'gymspot12345';
+  const mustChangePasscode = isAuthed && isDefaultPasscode;
 
   const handleSavePasscode = (e) => {
     e.preventDefault();
@@ -440,6 +452,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     }
     setPassErrorMsg('');
     const updated = updateVenuePortalPasscode(venueId, pwd);
+    setIsDefaultPasscode(false);
+    sessionStorage.setItem(`gymspot_venue_is_default_${venueId}`, 'false');
     fetch('/api/venue-auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1298,7 +1312,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                               const isDayClosed = (scheduleOverride.closedDates || []).includes(d.dateStr);
                               const isBooked = bookedSet.has(`${d.dateStr}-${hr}`);
                               const isDefaultOpen = !!scheduleOverride.weeklySchedule?.[`${d.key}-${hr}`];
-                              const isTempClosed = (scheduleOverride.closedSlots || []).includes(`${d.dateStr}-${hr}`);
+                              const isTempClosed = (Array.isArray(scheduleOverride.closedSlots) ? scheduleOverride.closedSlots : []).includes(`${d.dateStr}-${hr}`);
                               const slotDate = new Date(`${d.dateStr}T${String(hr).padStart(2, '0')}:00:00`);
                               const isPast = slotDate < now;
 
@@ -1457,7 +1471,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                   const isDayClosed = (scheduleOverride.closedDates || []).includes(d.dateStr);
                                   const isBooked = bookedSet.has(`${d.dateStr}-${hr}`);
                                   const isDefaultOpen = !!scheduleOverride.weeklySchedule?.[`${d.key}-${hr}`];
-                                  const isTempClosed = (scheduleOverride.closedSlots || []).includes(`${d.dateStr}-${hr}`);
+                                  const isTempClosed = (Array.isArray(scheduleOverride.closedSlots) ? scheduleOverride.closedSlots : []).includes(`${d.dateStr}-${hr}`);
 
                                   let label = '開放';
                                   let bg = 'rgba(180, 255, 4, 0.12)';

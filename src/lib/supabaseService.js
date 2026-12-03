@@ -125,8 +125,8 @@ export async function updateGymScheduleInSupabase(id, scheduleOverride) {
     const combined = {
       ...weekly,
       __override: {
-        closedDates: scheduleOverride.closedDates || [],
-        closedSlots: scheduleOverride.closedSlots || {},
+        closedDates: Array.isArray(scheduleOverride.closedDates) ? scheduleOverride.closedDates : [],
+        closedSlots: Array.isArray(scheduleOverride.closedSlots) ? scheduleOverride.closedSlots : [],
         weeklySchedule: weekly,
         updatedAt: new Date().toISOString()
       }
@@ -152,11 +152,11 @@ export async function fetchVenueScheduleFromSupabase(id) {
     if (sched.__override) {
       return {
         closedDates: Array.isArray(sched.__override.closedDates) ? sched.__override.closedDates : [],
-        closedSlots: sched.__override.closedSlots || {},
+        closedSlots: Array.isArray(sched.__override.closedSlots) ? sched.__override.closedSlots : [],
         weeklySchedule: sched.__override.weeklySchedule || sched
       };
     }
-    return { closedDates: [], closedSlots: {}, weeklySchedule: sched };
+    return { closedDates: [], closedSlots: [], weeklySchedule: sched };
   } catch {
     return null;
   }
