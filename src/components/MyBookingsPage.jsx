@@ -407,7 +407,7 @@ export default function MyBookingsPage({ onBack }) {
                   </div>
 
                   {/* Venue Reply Message */}
-                  {venueReplyText && (
+                  {eff !== 'pending' && (
                     <div
                       style={{
                         padding: '10px 14px',
@@ -424,9 +424,11 @@ export default function MyBookingsPage({ onBack }) {
                       <MessageSquare size={15} color={eff === 'approved' ? '#b4ff04' : '#f87171'} style={{ marginTop: '2px', flexShrink: 0 }} />
                       <div>
                         <div style={{ fontSize: '11.5px', fontWeight: 800, color: eff === 'approved' ? '#b4ff04' : '#f87171', marginBottom: '2px' }}>
-                          場館回覆紀錄
+                          {eff === 'approved' ? '場館回覆紀錄' : '場館回覆／拒絕理由'}
                         </div>
-                        <div style={{ lineHeight: 1.5 }}>{venueReplyText}</div>
+                        <div style={{ lineHeight: 1.5 }}>
+                          {venueReplyText || '（場館未填寫額外說明）'}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -464,3 +466,4 @@ export default function MyBookingsPage({ onBack }) {
     </div>
   );
 }
+
