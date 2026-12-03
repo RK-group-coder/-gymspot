@@ -68,6 +68,21 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   const [authError, setAuthError] = useState('');
 
   const [activeTab, setActiveTab] = useState('bookings'); // 'bookings' | 'schedule' | 'settings'
+  const [isMobileView, setIsMobileView] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    return window.innerWidth < 900 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+  });
+  useEffect(() => {
+    const checkViewport = () => {
+      const ua = navigator.userAgent || '';
+      setIsMobileView(
+        window.innerWidth < 900 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)
+      );
+    };
+    window.addEventListener('resize', checkViewport);
+    return () => window.removeEventListener('resize', checkViewport);
+  }, []);
   const [bookings, setBookings] = useState(() => getVenueBookings(venueId));
 
   // 時段與休假設定
@@ -1551,7 +1566,28 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
         )}
 
         {/* TAB 3: 帳號與密碼設定 */}
-        {activeTab === 'settings' && (
+        {activeTab === 'settings' && isMobileView && (
+          <div style={{
+            background: '#0a0a0a',
+            border: '1px solid #262626',
+            padding: '36px 24px',
+            maxWidth: '420px',
+            margin: '24px auto',
+            textAlign: 'center'
+          }}>
+            <div style={{ fontSize: '12px', letterSpacing: '0.1em', color: '#a3a3a3', fontWeight: 600, marginBottom: '12px' }}>
+              帳號與密碼設定
+            </div>
+            <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#ffffff', margin: '0 0 10px' }}>
+              請使用電腦版瀏覽器開啟
+            </h2>
+            <p style={{ fontSize: '13.5px', color: '#a3a3a3', lineHeight: 1.7, margin: 0 }}>
+              為確保帳號安全與場館資料、照片編輯正確，帳號與密碼設定功能僅支援電腦裝置操作，請改以電腦登入後台進行修改。
+            </p>
+          </div>
+        )}
+
+        {activeTab === 'settings' && !isMobileView && (
           <>
           <div style={{
             background: '#111622',
