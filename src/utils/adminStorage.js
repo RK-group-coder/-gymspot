@@ -1,6 +1,8 @@
 // 管理員後台資料存儲與同步服務 (Admin Storage Service)
 // 支援本機安全持久化 (localStorage) 與 Supabase 資料庫無縫對接
 
+import { isCoordValidForCity, getCachedGeocode, getCityCenter } from './geocode';
+
 const APPLICATIONS_STORAGE_KEY = 'gymspot_applications';
 const APPROVED_GYMS_STORAGE_KEY = 'gymspot_approved_gyms';
 
@@ -163,8 +165,18 @@ function addApprovedGymFromApp(app) {
       district: app.district,
       address: app.address,
       nearMrt: '交通便利',
-      lat: app.lat || (25.0400 + (Math.random() - 0.5) * 0.05),
-      lng: app.lng || (121.5400 + (Math.random() - 0.5) * 0.05),
+      lat: (() => {
+        if (isCoordValidForCity(app.lat, app.lng, app.city)) return Number(app.lat);
+        const cached = getCachedGeocode(app.address, app.city, app.district);
+        if (cached) return cached.lat;
+        return getCityCenter(app.city).lat;
+      })(),
+      lng: (() => {
+        if (isCoordValidForCity(app.lat, app.lng, app.city)) return Number(app.lng);
+        const cached = getCachedGeocode(app.address, app.city, app.district);
+        if (cached) return cached.lng;
+        return getCityCenter(app.city).lng;
+      })(),
       rating: 5.0,
       reviewCount: 1,
       phone: app.phone,

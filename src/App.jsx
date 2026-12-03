@@ -19,7 +19,8 @@ import VenuePortalPage from './components/VenuePortalPage';
 import AuthModal from './components/AuthModal';
 import { LegalDocumentPage, isLegalRoute } from './components/LegalPages';
 import { supabase } from './lib/supabase';
-import { fetchGymApplicationsFromSupabase } from './lib/supabaseService';
+import { fetchGymApplicationsFromSupabase, updateGymCoordsInSupabase } from './lib/supabaseService';
+import { isCoordValidForCity, getCachedGeocode, getCityCenter, geocodeTaiwanAddress } from './utils/geocode';
 import { INITIAL_GYMS, PRESET_LOCATIONS } from './data/mockGyms';
 import { calculateDistanceKm, getCurrentPositionAsync } from './utils/geo';
 import { getApprovedGyms } from './utils/adminStorage';
@@ -47,21 +48,54 @@ export default function App() {
   });
 
   useEffect(() => {
+    const resolveCoords = (g, existing) => {
+      if (isCoordValidForCity(g.lat, g.lng, g.city)) {
+        return { lat: Number(g.lat), lng: Number(g.lng), needsGeocode: false };
+      }
+      if (existing && isCoordValidForCity(existing.lat, existing.lng, g.city)) {
+        const cached = getCachedGeocode(g.address, g.city, g.district);
+        if (cached) return { lat: cached.lat, lng: cached.lng, needsGeocode: false };
+        return { lat: Number(existing.lat), lng: Number(existing.lng), needsGeocode: true };
+      }
+      const cached = getCachedGeocode(g.address, g.city, g.district);
+      if (cached) {
+        return { lat: cached.lat, lng: cached.lng, needsGeocode: false };
+      }
+      const center = getCityCenter(g.city);
+      return { lat: center.lat, lng: center.lng, needsGeocode: true };
+    };
+
+    const geocodeMissingGyms = async (list) => {
+      for (const item of list) {
+        if (!item._needsGeocode || !item.address) continue;
+        const coords = await geocodeTaiwanAddress(item.address, item.city, item.district);
+        if (coords && isCoordValidForCity(coords.lat, coords.lng, item.city)) {
+          updateGymCoordsInSupabase(item.id, coords.lat, coords.lng);
+          setGyms((prev) =>
+            prev.map((g) => (g.id === item.id ? { ...g, lat: coords.lat, lng: coords.lng, _needsGeocode: false } : g))
+          );
+        }
+      }
+    };
+
     fetchGymApplicationsFromSupabase()
       .then((rows) => {
         if (!Array.isArray(rows) || rows.length === 0) return;
         const approvedRows = rows.filter((r) => r.status === 'approved');
         if (approvedRows.length === 0) return;
+        const toGeocode = [];
         setGyms((prev) => {
           const map = new Map(prev.map((g) => [g.id, g]));
           approvedRows.forEach((g) => {
             const existing = map.get(g.id);
             const rate = g.pricing?.hourlyRate || g.hourlyRate || g.hourly_rate || existing?.pricing?.hourlyRate || 200;
-            map.set(g.id, {
+            const resolved = resolveCoords(g, existing);
+            const merged = {
               ...existing,
               ...g,
-              lat: Number(g.lat) || Number(existing?.lat) || 25.0416,
-              lng: Number(g.lng) || Number(existing?.lng) || 121.5438,
+              lat: resolved.lat,
+              lng: resolved.lng,
+              _needsGeocode: resolved.needsGeocode,
               pricing: g.pricing || existing?.pricing || {
                 hourlyRate: rate,
                 offPeakPerHour: rate,
@@ -72,10 +106,15 @@ export default function App() {
                 offPeakHoursRange: '依週時段表格勾選開放',
                 packageDeals: []
               }
-            });
+            };
+            if (resolved.needsGeocode) toGeocode.push(merged);
+            map.set(g.id, merged);
           });
           return Array.from(map.values());
         });
+        if (toGeocode.length > 0) {
+          geocodeMissingGyms(toGeocode);
+        }
       })
       .catch(() => {});
   }, []);

@@ -86,6 +86,16 @@ export async function updateGymApplicationStatusInSupabase(id, status, reviewerN
   } catch {}
 }
 
+export async function updateGymCoordsInSupabase(id, lat, lng) {
+  if (!id || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+  try {
+    await supabase
+      .from('gym_applications')
+      .update({ lat, lng, updated_at: new Date().toISOString() })
+      .eq('id', id);
+  } catch {}
+}
+
 // =====================================================================
 // 2. 教練會員資料 (coach_members)
 // =====================================================================
