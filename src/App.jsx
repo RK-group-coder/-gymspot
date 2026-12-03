@@ -562,7 +562,7 @@ export default function App() {
   // Full-page /my-bookings route
   if (currentPath === '/my-bookings' || currentPath === '/my-bookings/') {
     return (
-      <div style={{ minHeight: '100vh', background: '#070b12', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ minHeight: '100vh', background: '#ffffff', display: 'flex', flexDirection: 'column' }}>
         <Navbar
           onNavigateHome={() => navigateTo('/')}
           onOpenProfile={() => setIsProfileModalOpen(true)}

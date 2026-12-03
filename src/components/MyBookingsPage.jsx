@@ -10,8 +10,7 @@ import {
   AlertTriangle,
   Mail,
   FileText,
-  MessageSquare,
-  RotateCcw
+  MessageSquare
 } from 'lucide-react';
 import { getVenueBookings, updateVenueBookingStatus } from '../utils/venuePortalStore';
 
@@ -132,8 +131,8 @@ export default function MyBookingsPage({ onBack }) {
     <div
       style={{
         minHeight: 'calc(100vh - 64px)',
-        backgroundColor: '#070b12',
-        color: '#f8fafc',
+        backgroundColor: '#ffffff',
+        color: '#111827',
         padding: '28px 16px 64px',
       }}
     >
@@ -156,11 +155,11 @@ export default function MyBookingsPage({ onBack }) {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid #26334a',
-                color: '#cbd5e1',
+                background: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                color: '#111827',
                 padding: '7px 14px',
-                borderRadius: '10px',
+                borderRadius: '0px',
                 fontSize: '13px',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -170,7 +169,7 @@ export default function MyBookingsPage({ onBack }) {
               <ArrowLeft size={15} />
               <span>返回地圖找場館</span>
             </button>
-            <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 900, color: '#ffffff' }}>
+            <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 900, color: '#000000' }}>
               我的預約紀錄
             </h1>
           </div>
@@ -184,7 +183,7 @@ export default function MyBookingsPage({ onBack }) {
             flexWrap: 'wrap',
             marginBottom: '20px',
             paddingBottom: '14px',
-            borderBottom: '1px solid #1e293b',
+            borderBottom: '1px solid #e2e8f0',
           }}
         >
           {[
@@ -200,13 +199,13 @@ export default function MyBookingsPage({ onBack }) {
                 onClick={() => setFilter(tab.key)}
                 style={{
                   padding: '8px 16px',
-                  borderRadius: '999px',
+                  borderRadius: '0px',
                   fontSize: '13px',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  border: active ? '1px solid #b4ff04' : '1px solid #26334a',
-                  background: active ? 'rgba(180, 255, 4, 0.14)' : 'rgba(255,255,255,0.03)',
-                  color: active ? '#b4ff04' : '#cbd5e1',
+                  border: active ? '1px solid #000000' : '1px solid #cbd5e1',
+                  background: active ? '#000000' : '#ffffff',
+                  color: active ? '#ffffff' : '#334155',
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -224,9 +223,9 @@ export default function MyBookingsPage({ onBack }) {
                 padding: '60px 20px',
                 textAlign: 'center',
                 color: '#64748b',
-                border: '1px dashed #233048',
-                borderRadius: '16px',
-                background: '#0d1320',
+                border: '1px dashed #cbd5e1',
+                borderRadius: '0px',
+                background: '#f8fafc',
                 fontSize: '14px',
               }}
             >
@@ -240,33 +239,25 @@ export default function MyBookingsPage({ onBack }) {
 
               let statusBadge = {
                 text: '申請中（待場館審核）',
-                bg: 'rgba(245, 158, 11, 0.15)',
-                border: 'rgba(245, 158, 11, 0.4)',
-                color: '#fbbf24',
+                color: '#b45309',
                 icon: <Hourglass size={14} />,
               };
               if (eff === 'approved') {
                 statusBadge = {
                   text: '預約成功',
-                  bg: 'rgba(180, 255, 4, 0.14)',
-                  border: 'rgba(180, 255, 4, 0.45)',
-                  color: '#b4ff04',
+                  color: '#15803d',
                   icon: <CheckCircle2 size={14} />,
                 };
               } else if (eff === 'expired') {
                 statusBadge = {
                   text: '預約失敗（場館逾時未回覆已自動取消）',
-                  bg: 'rgba(239, 68, 68, 0.14)',
-                  border: 'rgba(239, 68, 68, 0.4)',
-                  color: '#f87171',
+                  color: '#dc2626',
                   icon: <XCircle size={14} />,
                 };
               } else if (eff === 'rejected') {
                 statusBadge = {
                   text: '預約失敗（場館已婉拒）',
-                  bg: 'rgba(239, 68, 68, 0.14)',
-                  border: 'rgba(239, 68, 68, 0.4)',
-                  color: '#f87171',
+                  color: '#dc2626',
                   icon: <XCircle size={14} />,
                 };
               }
@@ -275,9 +266,9 @@ export default function MyBookingsPage({ onBack }) {
                 <div
                   key={b.bookingId}
                   style={{
-                    background: '#111827',
-                    border: '1px solid #243147',
-                    borderRadius: '16px',
+                    background: '#ffffff',
+                    border: '1px solid #cbd5e1',
+                    borderRadius: '0px',
                     padding: '18px 20px',
                     display: 'flex',
                     flexDirection: 'column',
@@ -295,10 +286,10 @@ export default function MyBookingsPage({ onBack }) {
                     }}
                   >
                     <div>
-                      <div style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 700 }}>
+                      <div style={{ fontSize: '12px', color: '#475569', fontWeight: 700 }}>
                         預約單號 #{b.bookingId}
                       </div>
-                      <div style={{ fontSize: '18px', fontWeight: 900, color: '#ffffff', marginTop: '2px' }}>
+                      <div style={{ fontSize: '18px', fontWeight: 900, color: '#000000', marginTop: '2px' }}>
                         {b.gymName}
                       </div>
                     </div>
@@ -325,17 +316,17 @@ export default function MyBookingsPage({ onBack }) {
                         alignItems: 'center',
                         gap: '8px',
                         padding: '10px 14px',
-                        borderRadius: '10px',
-                        background: 'rgba(245, 158, 11, 0.1)',
-                        border: '1px solid rgba(245, 158, 11, 0.3)',
-                        color: '#fcd34d',
+                        borderRadius: '0px',
+                        background: '#fffbeb',
+                        border: '1px solid #fcd34d',
+                        color: '#92400e',
                         fontSize: '13px',
                         fontWeight: 700,
                       }}
                     >
                       <AlertTriangle size={16} style={{ flexShrink: 0 }} />
                       <span>
-                        廠商超過 <strong style={{ color: '#ffffff' }}>{formatRemainingTime(remainingMs)}</strong> 沒回覆，系統將自動取消並退還預約額度
+                        廠商超過 <strong style={{ color: '#000000' }}>{formatRemainingTime(remainingMs)}</strong> 沒回覆，系統將自動取消並退還預約額度
                       </span>
                     </div>
                   )}
@@ -347,33 +338,33 @@ export default function MyBookingsPage({ onBack }) {
                       gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
                       gap: '8px 16px',
                       fontSize: '13.5px',
-                      color: '#cbd5e1',
+                      color: '#1e293b',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Calendar size={14} color="#94a3b8" />
+                      <Calendar size={14} color="#475569" />
                       <span>日期：{b.dateStr} {b.dayName ? `(${b.dayName})` : ''}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Clock size={14} color="#94a3b8" />
+                      <Clock size={14} color="#475569" />
                       <span>
                         時段：{Array.isArray(b.slots) ? b.slots.join('、') : b.slots}
                       </span>
                     </div>
                     {b.gymAddress && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <MapPin size={14} color="#94a3b8" />
+                        <MapPin size={14} color="#475569" />
                         <span>地址：{b.gymAddress}</span>
                       </div>
                     )}
                     {b.gymEmail && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <Mail size={14} color="#94a3b8" />
+                        <Mail size={14} color="#475569" />
                         <span>信箱：{b.gymEmail}</span>
                       </div>
                     )}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <FileText size={14} color="#94a3b8" />
+                      <FileText size={14} color="#475569" />
                       <span>我的備註：{b.bookingNote || '無特殊需求'}</span>
                     </div>
                   </div>
@@ -383,19 +374,19 @@ export default function MyBookingsPage({ onBack }) {
                     <div
                       style={{
                         padding: '10px 14px',
-                        borderRadius: '10px',
-                        background: eff === 'approved' ? 'rgba(180, 255, 4, 0.06)' : 'rgba(239, 68, 68, 0.08)',
-                        border: eff === 'approved' ? '1px solid rgba(180, 255, 4, 0.25)' : '1px solid rgba(239, 68, 68, 0.25)',
+                        borderRadius: '0px',
+                        background: eff === 'approved' ? '#f0fdf4' : '#fef2f2',
+                        border: eff === 'approved' ? '1px solid #86efac' : '1px solid #fca5a5',
                         display: 'flex',
                         alignItems: 'flex-start',
                         gap: '8px',
                         fontSize: '13px',
-                        color: '#e2e8f0',
+                        color: '#111827',
                       }}
                     >
-                      <MessageSquare size={15} color={eff === 'approved' ? '#b4ff04' : '#f87171'} style={{ marginTop: '2px', flexShrink: 0 }} />
+                      <MessageSquare size={15} color={eff === 'approved' ? '#15803d' : '#dc2626'} style={{ marginTop: '2px', flexShrink: 0 }} />
                       <div>
-                        <div style={{ fontSize: '11.5px', fontWeight: 800, color: eff === 'approved' ? '#b4ff04' : '#f87171', marginBottom: '2px' }}>
+                        <div style={{ fontSize: '11.5px', fontWeight: 800, color: eff === 'approved' ? '#15803d' : '#dc2626', marginBottom: '2px' }}>
                           {eff === 'approved' ? '場館回覆紀錄' : '場館回覆／拒絕理由'}
                         </div>
                         <div style={{ lineHeight: 1.5 }}>
@@ -414,9 +405,9 @@ export default function MyBookingsPage({ onBack }) {
                       flexWrap: 'wrap',
                       gap: '8px 16px',
                       paddingTop: '10px',
-                      borderTop: '1px solid #1e293b',
+                      borderTop: '1px solid #e2e8f0',
                       fontSize: '12px',
-                      color: '#94a3b8',
+                      color: '#475569',
                     }}
                   >
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px' }}>
@@ -425,7 +416,7 @@ export default function MyBookingsPage({ onBack }) {
                     </div>
                     {b.totalPrice != null && (
                       <span>
-                        場租費用：<strong style={{ color: '#e2e8f0' }}>NT$ {b.totalPrice}</strong>（{eff === 'approved' ? `已扣除 ${b.totalHours || 1} 次額度` : eff === 'pending' ? `暫扣 ${b.totalHours || 1} 次額度` : `已退還 ${b.totalHours || 1} 次額度`}）
+                        場租費用：<strong style={{ color: '#000000' }}>NT$ {b.totalPrice}</strong>（{eff === 'approved' ? `已扣除 ${b.totalHours || 1} 次額度` : eff === 'pending' ? `暫扣 ${b.totalHours || 1} 次額度` : `已退還 ${b.totalHours || 1} 次額度`}）
                       </span>
                     )}
                   </div>
@@ -438,4 +429,3 @@ export default function MyBookingsPage({ onBack }) {
     </div>
   );
 }
-
