@@ -55,7 +55,22 @@ export default function App() {
         setGyms((prev) => {
           const map = new Map(prev.map((g) => [g.id, g]));
           approvedRows.forEach((g) => {
-            map.set(g.id, { ...map.get(g.id), ...g });
+            const existing = map.get(g.id);
+            const rate = g.pricing?.hourlyRate || g.hourlyRate || g.hourly_rate || existing?.pricing?.hourlyRate || 200;
+            map.set(g.id, {
+              ...existing,
+              ...g,
+              pricing: g.pricing || existing?.pricing || {
+                hourlyRate: rate,
+                offPeakPerHour: rate,
+                peakPerHour: rate,
+                studentCleanFee: 0,
+                cleanFeeDesc: '免收學員人頭清潔費',
+                peakHoursRange: '全時段開放',
+                offPeakHoursRange: '依週時段表格勾選開放',
+                packageDeals: []
+              }
+            });
           });
           return Array.from(map.values());
         });
