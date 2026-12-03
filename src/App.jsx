@@ -60,6 +60,8 @@ export default function App() {
             map.set(g.id, {
               ...existing,
               ...g,
+              lat: Number(g.lat) || Number(existing?.lat) || 25.0416,
+              lng: Number(g.lng) || Number(existing?.lng) || 121.5438,
               pricing: g.pricing || existing?.pricing || {
                 hourlyRate: rate,
                 offPeakPerHour: rate,

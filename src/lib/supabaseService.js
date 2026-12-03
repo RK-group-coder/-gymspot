@@ -53,6 +53,8 @@ export async function fetchGymApplicationsFromSupabase() {
       city: r.city,
       district: r.district,
       address: r.address,
+      lat: r.lat || 25.0416,
+      lng: r.lng || 121.5438,
       phone: r.phone,
       email: r.email,
       hourlyRate: r.hourly_rate,
