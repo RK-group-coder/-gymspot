@@ -151,18 +151,16 @@ export default function GymBookingModal({
   const isSlotOccupied = (dayKey, hour, dateStr) => {
     if (gym.occupiedSchedule) return !!gym.occupiedSchedule[`${dayKey}-${hour}`];
     if (gym.bookedSlots) return gym.bookedSlots.includes(`${dateStr}-${hour}`);
-    // 示範熱門時段已滿 (週三 19:00、週四 18:00、週五 20:00、週六 15:00)
-    return (dayKey === 3 && hour === 19) || (dayKey === 4 && hour === 18) || (dayKey === 5 && hour === 20) || (dayKey === 6 && hour === 15);
+    return false;
   };
 
   // 判斷店家是否因應現場情況手動暫時關閉 / 特定日期公休 / 單時段劃除
   const isSlotTempClosed = (dayKey, hour, dateStr) => {
-    if ((venueOverride.closedDates || []).includes(dateStr)) return true;
-    if ((venueOverride.closedSlots || []).includes(`${dateStr}-${hour}`)) return true;
+    if ((Array.isArray(venueOverride.closedDates) ? venueOverride.closedDates : []).includes(dateStr)) return true;
+    if ((Array.isArray(venueOverride.closedSlots) ? venueOverride.closedSlots : []).includes(`${dateStr}-${hour}`)) return true;
     if (gym.tempClosedSchedule) return !!gym.tempClosedSchedule[`${dayKey}-${hour}`];
     if (gym.tempClosedSlots) return gym.tempClosedSlots.includes(`${dateStr}-${hour}`);
-    // 示範店家手動暫時關閉 (週三 13:00、週四 14:00、週五 14:00)
-    return (dayKey === 3 && hour === 13) || (dayKey === 4 && hour === 14) || (dayKey === 5 && hour === 14);
+    return false;
   };
 
   // 檢查是否太近 (提前 2 小時限制：若為當天，時段需至少距離現在 2 小時以上，友善店家準備)
