@@ -393,7 +393,11 @@ export default function GymBookingModal({
 
       // 透過 Resend 後端 API 自動發送預約通知信給場館
       if (gym.email) {
-        const venuePortalUrl = `${window.location.origin}/venue/${gym.id}`;
+        const origin = window.location.hostname.includes('gymspot.space')
+          ? window.location.origin
+          : 'https://www.gymspot.space';
+        const venuePath = gym.portalRoute || `/venue/${gym.id}`;
+        const venuePortalUrl = `${origin}${venuePath}`;
         fetch('/api/send-email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
