@@ -475,77 +475,79 @@ export default function GymBookingModal({
         padding: '16px'
       }}>
         <div style={{
-          background: '#0d131f',
-          border: '1px solid #1f2c42',
-          borderRadius: '20px',
+          background: '#000000',
+          border: '1px solid #262626',
+          borderRadius: '16px',
           width: '100%',
-          maxWidth: '540px',
-          padding: '28px',
-          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.75), 0 0 24px rgba(180, 255, 4, 0.15)',
+          maxWidth: '420px',
+          maxHeight: '86vh',
+          overflowY: 'auto',
+          padding: '18px 16px',
+          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.85)',
           animation: 'fadeIn 0.22s ease'
         }}>
           {/* Header */}
-          <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+          <div style={{ textAlign: 'center', marginBottom: '14px' }}>
             <img
               src="/brand-icon.png"
               alt="GYMspot"
               style={{
-                width: '56px',
-                height: '56px',
+                width: '44px',
+                height: '44px',
                 objectFit: 'contain',
-                margin: '0 auto 12px',
+                margin: '0 auto 8px',
                 display: 'block'
               }}
             />
-            <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#ffffff', margin: 0 }}>
               預約申請已成功送出！
             </h3>
-            <div style={{ fontSize: '13px', color: '#94a3b8', marginTop: '6px' }}>
+            <div style={{ fontSize: '12.5px', color: '#9ca3af', marginTop: '4px' }}>
               預約單號：<span style={{ color: '#b4ff04', fontWeight: 700 }}>#{bookingReceipt.bookingId}</span>
             </div>
           </div>
 
           {/* Receipt Card */}
           <div style={{
-            background: '#070b13',
-            border: '1px solid #1a2536',
-            borderRadius: '14px',
-            padding: '16px',
+            background: '#0a0a0a',
+            border: '1px solid #222222',
+            borderRadius: '12px',
+            padding: '12px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '10px',
-            fontSize: '13px',
-            marginBottom: '20px'
+            gap: '8px',
+            fontSize: '12.5px',
+            marginBottom: '14px'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #141d2c', paddingBottom: '8px' }}>
-              <span style={{ color: '#64748b' }}>預約場館</span>
-              <strong style={{ color: '#f8fafc' }}>{bookingReceipt.gymName}</strong>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #1f1f1f', paddingBottom: '6px' }}>
+              <span style={{ color: '#888888' }}>預約場館</span>
+              <strong style={{ color: '#ffffff' }}>{bookingReceipt.gymName}</strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #141d2c', paddingBottom: '8px' }}>
-              <span style={{ color: '#64748b' }}>預約日期</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #1f1f1f', paddingBottom: '6px' }}>
+              <span style={{ color: '#888888' }}>預約日期</span>
               <strong style={{ color: '#b4ff04' }}>{bookingReceipt.dateStr} ({bookingReceipt.dayName})</strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #141d2c', paddingBottom: '8px' }}>
-              <span style={{ color: '#64748b' }}>上課時段</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #1f1f1f', paddingBottom: '6px' }}>
+              <span style={{ color: '#888888' }}>上課時段</span>
               <div style={{ textAlign: 'right' }}>
                 {bookingReceipt.slots.map((s, idx) => (
-                  <div key={idx} style={{ color: '#f8fafc', fontWeight: 700 }}>{s}</div>
+                  <div key={idx} style={{ color: '#ffffff', fontWeight: 700 }}>{s}</div>
                 ))}
               </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #141d2c', paddingBottom: '8px' }}>
-              <span style={{ color: '#64748b' }}>指導模式</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #1f1f1f', paddingBottom: '6px' }}>
+              <span style={{ color: '#888888' }}>指導模式</span>
               <span style={{ color: '#b4ff04', fontWeight: 700 }}>{bookingReceipt.courseType}</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #141d2c', paddingBottom: '8px' }}>
-              <span style={{ color: '#64748b' }}>使用預約額度</span>
-              <strong style={{ color: '#b4ff04', fontSize: '16px' }}>
-                {bookingReceipt.totalHours} 次 <span style={{ fontSize: '11px', color: '#94a3b8' }}>(剩餘：{Math.floor(bookingReceipt.remainingPoints / pointsPerSlot)} 次)</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #1f1f1f', paddingBottom: '6px' }}>
+              <span style={{ color: '#888888' }}>使用預約額度</span>
+              <strong style={{ color: '#b4ff04', fontSize: '15px' }}>
+                {bookingReceipt.totalHours} 次 <span style={{ fontSize: '11px', color: '#9ca3af' }}>(剩餘：{Math.floor(bookingReceipt.remainingPoints / pointsPerSlot)} 次)</span>
               </strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #141d2c', paddingBottom: '8px' }}>
-              <span style={{ color: '#64748b' }}>預約備註</span>
-              <span style={{ color: '#cbd5e1' }}>{bookingReceipt.bookingNote}</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '2px' }}>
+              <span style={{ color: '#888888' }}>預約備註</span>
+              <span style={{ color: '#e5e7eb' }}>{bookingReceipt.bookingNote}</span>
             </div>
           </div>
 
