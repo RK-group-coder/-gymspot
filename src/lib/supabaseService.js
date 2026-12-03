@@ -139,6 +139,29 @@ export async function updateGymScheduleInSupabase(id, scheduleOverride) {
   } catch {}
 }
 
+export async function fetchVenueScheduleFromSupabase(id) {
+  if (!id) return null;
+  try {
+    const { data, error } = await supabase
+      .from('gym_applications')
+      .select('available_schedule')
+      .eq('id', id)
+      .maybeSingle();
+    if (error || !data?.available_schedule) return null;
+    const sched = data.available_schedule;
+    if (sched.__override) {
+      return {
+        closedDates: Array.isArray(sched.__override.closedDates) ? sched.__override.closedDates : [],
+        closedSlots: sched.__override.closedSlots || {},
+        weeklySchedule: sched.__override.weeklySchedule || sched
+      };
+    }
+    return { closedDates: [], closedSlots: {}, weeklySchedule: sched };
+  } catch {
+    return null;
+  }
+}
+
 // =====================================================================
 // 2. 教練會員資料 (coach_members)
 // =====================================================================

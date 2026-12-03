@@ -24,6 +24,7 @@ import {
 import {
   updateGymProfileInSupabase,
   updateGymScheduleInSupabase,
+  fetchVenueScheduleFromSupabase,
   fetchVenueBookingsFromSupabase,
   updateVenueBookingStatusInSupabase
 } from '../lib/supabaseService';
@@ -121,7 +122,16 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
       }
     };
 
+    const syncScheduleFromSupabase = async () => {
+      const remoteOv = await fetchVenueScheduleFromSupabase(venueId);
+      if (remoteOv) {
+        setScheduleOverride(remoteOv);
+        saveVenueScheduleOverride(venueId, remoteOv);
+      }
+    };
+
     syncFromSupabase();
+    syncScheduleFromSupabase();
     const poll = setInterval(syncFromSupabase, 20000);
     const refreshBookings = () => setBookings((prev) => mergeBookings(prev));
     window.addEventListener('gymspot_venue_bookings_updated', refreshBookings);
