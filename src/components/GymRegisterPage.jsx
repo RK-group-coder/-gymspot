@@ -621,6 +621,98 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
     setHasScrolledToBottom(false);
   };
 
+  const [isMobileView, setIsMobileView] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    return window.innerWidth < 900 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+  });
+  const [copiedPartnerUrl, setCopiedPartnerUrl] = useState(false);
+
+  useEffect(() => {
+    const checkViewport = () => {
+      const ua = navigator.userAgent || '';
+      setIsMobileView(
+        window.innerWidth < 900 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)
+      );
+    };
+    window.addEventListener('resize', checkViewport);
+    return () => window.removeEventListener('resize', checkViewport);
+  }, []);
+
+  if (isMobileView) {
+    const partnerUrl = 'https://www.gymspot.space/partner';
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          background: '#000000',
+          color: '#f5f5f5',
+          fontFamily: '"Noto Sans TC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '24px'
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '400px',
+            border: '1px solid #262626',
+            background: '#0a0a0a',
+            padding: '32px 24px'
+          }}
+        >
+          <div style={{ fontSize: '12px', letterSpacing: '0.12em', color: '#a3a3a3', fontWeight: 600, marginBottom: '16px' }}>
+            肌動組 GYMspot · 合作場館進駐
+          </div>
+          <h1 style={{ margin: '0 0 12px', fontSize: '20px', fontWeight: 700, color: '#ffffff', lineHeight: 1.4 }}>
+            請使用電腦填寫進駐表單
+          </h1>
+          <p style={{ margin: '0 0 24px', fontSize: '14px', color: '#a3a3a3', lineHeight: 1.7 }}>
+            場館登記包含每週開放時段設定、場館照片裁切與合作規範審閱。為確保資料填寫完整與版面預覽準確，本頁面僅支援電腦版瀏覽器開啟。
+          </p>
+          <div
+            style={{
+              border: '1px solid #262626',
+              background: '#000000',
+              padding: '10px 12px',
+              fontSize: '13px',
+              color: '#d4d4d4',
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              wordBreak: 'break-all',
+              marginBottom: '12px'
+            }}
+          >
+            {partnerUrl}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(partnerUrl).catch(() => {});
+              }
+              setCopiedPartnerUrl(true);
+              setTimeout(() => setCopiedPartnerUrl(false), 2000);
+            }}
+            style={{
+              width: '100%',
+              padding: '11px 16px',
+              background: '#ffffff',
+              color: '#000000',
+              border: 'none',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            {copiedPartnerUrl ? '已複製網址' : '複製進駐頁面網址'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{
       minHeight: '100vh',
