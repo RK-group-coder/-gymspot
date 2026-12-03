@@ -106,6 +106,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     return d.toISOString().slice(0, 10);
   });
   const [pendingHolidayConfirm, setPendingHolidayConfirm] = useState(null);
+  const [showPartnerTermsModal, setShowPartnerTermsModal] = useState(false);
   const [blockSlotDate, setBlockSlotDate] = useState(() => {
     const d = new Date();
     return d.toISOString().slice(0, 10);
@@ -763,14 +764,22 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               <div style={{ marginTop: '4px' }}>
                 <strong style={{ color: '#b4ff04' }}>審核回覆時限：</strong>
                 日間時段（08:00–22:00）送出之預約最遲須於 <strong style={{ color: '#f8fafc' }}>1.5 小時（90 分鐘）內</strong>完成審核回覆；夜間時段（22:00–次日 08:00）送出之預約，夜間暫停倒數，統一自<strong style={{ color: '#f8fafc' }}>次日 08:00 起算 1.5 小時（最晚 09:30 前）</strong>完成回覆；逾時未回覆系統將自動判定逾時失效並取消。相關規範請參閱{' '}
-                <a
-                  href="/partner-terms"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: '#b4ff04', fontWeight: 700, textDecoration: 'underline' }}
+                <button
+                  type="button"
+                  onClick={() => setShowPartnerTermsModal(true)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    padding: 0,
+                    color: '#b4ff04',
+                    fontWeight: 700,
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                    fontSize: 'inherit'
+                  }}
                 >
-                  GYMspot 特約場館入駐合作規範
-                </a>
+                  GYMspot 合作場館服務條款
+                </button>
                 。
               </div>
             </div>
@@ -2023,6 +2032,157 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
           </>
         )}
       </main>
+
+      {/* GYMspot 合作場館服務條款（白紙黑字彈窗） */}
+      {showPartnerTermsModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 99998,
+            background: 'rgba(0, 0, 0, 0.78)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+          onClick={() => setShowPartnerTermsModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '760px',
+              maxHeight: '88vh',
+              background: '#ffffff',
+              color: '#111827',
+              border: '1px solid #d1d5db',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden'
+            }}
+          >
+            <div
+              style={{
+                padding: '18px 24px',
+                borderBottom: '1px solid #e5e7eb',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                background: '#ffffff'
+              }}
+            >
+              <div>
+                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#000000' }}>
+                  GYMspot 合作場館服務條款
+                </h2>
+                <div style={{ fontSize: '12.5px', color: '#4b5563', marginTop: '2px' }}>
+                  版本：V1.0
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPartnerTermsModal(false)}
+                style={{
+                  background: '#f3f4f6',
+                  color: '#111827',
+                  border: '1px solid #d1d5db',
+                  padding: '6px 14px',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                關閉
+              </button>
+            </div>
+            <div
+              style={{
+                padding: '22px 24px',
+                overflowY: 'auto',
+                fontSize: '14px',
+                lineHeight: 1.8,
+                color: '#111827'
+              }}
+            >
+              <p style={{ fontWeight: 800, margin: '0 0 10px', color: '#000000' }}>
+                【合作場館上架合作與媒合定位前提】
+              </p>
+              <p style={{ margin: '0 0 16px' }}>
+                本《合作場館服務條款》（下稱「本條款」）係《肌動組 GYMspot 平台通用服務條款》之特別增補協議，專就申請加入「肌動組 GYMspot」（下稱「本平台」）展示空間資訊並開放自由教練預約時段之健身房、運動工作室或運動空間經營業者（下稱「合作場館」或「貴場館」）與肌動組 GYMspot 營運團隊間之權利義務所訂定。當貴場館提交場館上架申請資料、啟用場館管理或審核功能，或開始透過本平台接收教練時段預約通知時，即視為貴場館已完整審閱、充分理解並同意遵守本條款，以及本平台公告之《平台通用服務條款》、《隱私權政策》、《平台場館預約與交易服務條款》及《退款或取消預約政策》之全部規定。
+              </p>
+
+              <h3 style={{ fontSize: '15px', fontWeight: 800, margin: '18px 0 8px', color: '#000000' }}>
+                第一條：純媒合定位與獨立經營關係聲明
+              </h3>
+              <p style={{ margin: '0 0 10px' }}>
+                <strong>資訊展示與排程媒合定位：</strong>本平台僅提供地理位置地圖展示、場館規格資訊揭露及線上時段預約通知傳遞之數位技術服務。肌動組 GYMspot 營運團隊絕非貴場館之承租人、二房東、合夥人、代理人或共同經營者，貴場館之場地營運管理、門禁管制及現場空間使用規則均由貴場館獨立自主決定。
+              </p>
+              <p style={{ margin: '0 0 16px' }}>
+                <strong>場租獨立收取與零抽成原則：</strong>貴場館向進場授課之自由教練收取之單次入場費、鐘點場租費、儲值方案費用及相關發票或收據開立事宜，悉由貴場館於現場直接與自由教練結算並依稅法規定辦理，本平台概不經手、不代收亦不向貴場館抽取任何場租佣金。
+              </p>
+
+              <h3 style={{ fontSize: '15px', fontWeight: 800, margin: '18px 0 8px', color: '#000000' }}>
+                第二條：申請人代表權限保證、場館資料真實性與安全合規
+              </h3>
+              <p style={{ margin: '0 0 10px' }}>
+                <strong>申請人代表權限保證與無權代理個人責任：</strong>提交場館進駐申請之自然人（操作人），保證其為貴場館之合法負責人、股東，或已取得貴場館合法負責人明確授權辦理本平台上架及預約審核業務之代表人。若填寫人未具備合法代表或授權資格，擅自冒用場館名義提交資料、接受預約或發布不實資訊者，該申請行為對真實場館不生效力，且填寫人應以「無權代理人」身分自負全部民、刑事法律責任（包含但不限於《刑法》偽造文書、妨害名譽、妨害信用罪及《民法》無權代理與侵權行為損害賠償）。本平台接獲真實場館權利人檢舉或發現冒名情事時，得不經通知立即下架該場館頁面並凍結申請人帳號；若因此致本平台遭受真實場館、教練或第三方求償、訴訟或行政裁罰者，填寫人個人應對肌動組 GYMspot 營運團隊負全部損害賠償責任（包含但不限於訴訟費用、合理律師費及和解金額）。
+              </p>
+              <p style={{ margin: '0 0 10px' }}>
+                <strong>上架資訊真實與即時更新義務：</strong>貴場館提供予本平台上架展示之場館名稱、營業地址、開放時段、場租收費標準、器材設備清單、空間照片及聯絡方式，保證均為真實、合法且具備完整著作權或合法授權之資料（並同意授權本平台於本網站及相關推廣頁面展示使用）。若貴場館之收費標準、營業時間或公休日期有所異動，應主動通知本平台或自行於後台更新，避免產生現場交易認知落差。
+              </p>
+              <p style={{ margin: '0 0 16px' }}>
+                <strong>合法營業與公共安全合規責任：</strong>貴場館保證其營業場所符合中華民國建築法規、消防安全檢查規定，並依法辦理相關營業登記及投保足額之公共意外責任險。若因貴場館違反法令規定、未依法投保或場地設施缺陷致遭主管機關裁罰或第三方求償者，均由貴場館自行承擔全部法律責任。
+              </p>
+
+              <h3 style={{ fontSize: '15px', fontWeight: 800, margin: '18px 0 8px', color: '#000000' }}>
+                第三條：預約通知「建議 30 分鐘、最晚 1.5 小時內人工審核」與場地保留履約義務
+              </h3>
+              <p style={{ margin: '0 0 10px' }}>
+                <strong>人工審核確認機制與回覆時限：</strong>自由教練最晚將於預計授課時段開始前 2 小時透過本平台送出預約申請。本平台全面採行「合作場館人工審核確認制」，貴場館於接收到系統發送之預約通知（Email 和平台通知）後，建議於 30 分鐘內儘速完成核對並點擊確認「同意」或「婉拒」。回覆時限採日間時段計算：（1）於日間時段（08:00–22:00）送出之預約，貴場館最遲須於 1.5 小時（90 分鐘）內完成審核回覆；（2）於夜間時段（22:00–次日 08:00）送出之預約，夜間暫停倒數，統一自次日 08:00 起算 1.5 小時（最晚 09:30 前）完成回覆。若逾時未予回覆，系統將自動判定該筆預約申請逾時失效並取消。
+              </p>
+              <p style={{ margin: '0 0 10px' }}>
+                <strong>同意預約後之場地保留義務與訂單鎖定：</strong>貴場館一旦點擊確認「同意預約」，該筆預約即正式成立並鎖定（系統關閉教練線上取消功能），貴場館承諾於該指定時段保留場地空間供該預約教練進場授課。貴場館應確保預約時段內現場正常開放營業，不得發生臨時未開門、內部雙重排課（Double Booking）致無場地可用，或現場臨時片面調漲高於平台公告之場租價格等情事。
+              </p>
+              <p style={{ margin: '0 0 16px' }}>
+                <strong>場館疏失與頻繁逾時未審核之處置：</strong>若因貴場館同意預約後發生可歸責於場館方之疏失（如未開門、雙重排課或未公告臨時公休）致教練無法帶課，本平台經查證屬實後將返還該教練被扣抵之平台媒合點數；若貴場館經教練多次回報無故違約，或連續多次、頻繁超過 1.5 小時未審核預約通知致系統自動取消者，本平台得調整貴場館之搜尋排序權重、自動暫停貴場館之線上預約接單功能。
+              </p>
+
+              <h3 style={{ fontSize: '15px', fontWeight: 800, margin: '18px 0 8px', color: '#000000' }}>
+                第四條：教練現場核驗權限與平台無實質審查免責
+              </h3>
+              <p style={{ margin: '0 0 10px' }}>
+                <strong>場館現場核對證件正本權利：</strong>本平台對註冊教練所填載之體適能證照、急救證照及教學資歷僅提供資訊展示介面，不負實質審查或保證責任。自由教練於預約成立後前往貴場館報到時，貴場館有權要求教練出示本平台預約確認畫面、身分證明文件及相關專業證照正本進行核對，並要求教練簽署貴場館之現場入場切結書或遵守場館管理規章。
+              </p>
+              <p style={{ margin: '0 0 16px' }}>
+                <strong>教練違規與未依約到場回報機制：</strong>若預約成立後，該自由教練發生無故未依約到場、現場拒繳場租費用、冒用他人證照或嚴重違反貴場館安全與器材歸位規範之情事，貴場館得依現場規定拒絕其入場或終止當次場地租賃，並歡迎透過本平台客服管道回報異常紀錄，以利本平台依《自由教練服務條款》對該違規帳號進行停權處置。
+              </p>
+
+              <h3 style={{ fontSize: '15px', fontWeight: 800, margin: '18px 0 8px', color: '#000000' }}>
+                第五條：場館內人身傷害、財物損失與法律責任完全排除
+              </h3>
+              <p style={{ margin: '0 0 16px' }}>
+                自由教練及其學員於貴場館內進行訓練、教學或活動期間所發生之任何運動傷害、突發疾病、器材損壞、財物失竊、肢體衝突、性騷擾或消費糾紛，純屬貴場館、自由教練與學員三方間之法律關係，肌動組 GYMspot 營運團隊不負任何形式之民事賠償、連帶清償或刑事責任。若因貴場館之故意、過失或違約行為致本平台遭受第三人求償、訴訟或行政裁罰者，貴場館應對本平台負全部損害賠償責任（包含但不限於訴訟費用、合理律師費及和解金額）。
+              </p>
+
+              <h3 style={{ fontSize: '15px', fontWeight: 800, margin: '18px 0 8px', color: '#000000' }}>
+                第六條：聯絡管道、條款修訂與準據法
+              </h3>
+              <p style={{ margin: '0 0 8px' }}>
+                <strong>合作場館專屬客服與支援管道：</strong>貴場館於使用本平台過程中，如有場館資料更新、審核通知設定調整或教練異常行為回報需求，請透過以下官方管道聯繫：
+              </p>
+              <ul style={{ margin: '0 0 12px', paddingLeft: '20px' }}>
+                <li>營運品牌：肌動組 GYMspot 運動空間媒合平台</li>
+                <li>客服專用信箱：official@gymspot.space</li>
+                <li>客服服務時間：週一至週日 10:00 - 18:00</li>
+              </ul>
+              <p style={{ margin: 0 }}>
+                <strong>條款適用順序與管轄法院：</strong>本條款未盡事宜，悉依《肌動組 GYMspot 平台通用服務條款》及中華民國相關法令補充之。肌動組 GYMspot 營運團隊保留因應業務發展與法規調整修訂本條款之權利。因本條款所生之任何爭議，均以中華民國法律為準據法，並除法律另有專屬管轄規定外，雙方同意以臺灣桃園地方法院為第一審管轄法院。
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 設定特定公休日雙重確認彈窗 */}
       {pendingHolidayConfirm && (
