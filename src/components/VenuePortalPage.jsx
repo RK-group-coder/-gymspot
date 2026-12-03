@@ -8,7 +8,9 @@ import {
   XCircle,
   KeyRound,
   Copy,
-  Check
+  Check,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import {
   getVenuePortalCreds,
