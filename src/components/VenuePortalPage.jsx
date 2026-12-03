@@ -589,7 +589,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     borderRadius: '8px',
                     padding: '10px 40px 10px 12px',
                     color: '#fff',
-                    fontSize: '14px',
+                    fontSize: '16px',
                     outline: 'none'
                   }}
                 />
@@ -660,6 +660,10 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   return (
     <div style={{
       minHeight: '100vh',
+      width: '100%',
+      maxWidth: '100vw',
+      overflowX: 'hidden',
+      boxSizing: 'border-box',
       background: '#070a10',
       color: '#f8fafc',
       fontFamily: 'system-ui, -apple-system, sans-serif'
