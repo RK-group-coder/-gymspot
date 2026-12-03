@@ -649,21 +649,6 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             >
               登入場館後台
             </button>
-            <button
-              type="button"
-              onClick={onNavigateHome}
-              style={{
-                background: 'transparent',
-                color: '#94a3b8',
-                border: '1px solid #263042',
-                borderRadius: '8px',
-                padding: '9px',
-                fontSize: '13px',
-                cursor: 'pointer'
-              }}
-            >
-              返回前台首頁
-            </button>
           </form>
         </div>
       </div>
