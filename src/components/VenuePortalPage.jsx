@@ -55,6 +55,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     return sessionStorage.getItem(`gymspot_venue_authed_${venueId}`) === 'true';
   });
   const [passInput, setPassInput] = useState('');
+  const [showPassInput, setShowPassInput] = useState(false);
   const [authError, setAuthError] = useState('');
 
   const [activeTab, setActiveTab] = useState('bookings'); // 'bookings' | 'schedule' | 'settings'
@@ -489,24 +490,50 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               <label style={{ display: 'block', fontSize: '12px', color: '#cbd5e1', marginBottom: '6px', fontWeight: 600 }}>
                 場館登入密碼（預設：gymspot12345）
               </label>
-              <input
-                type="password"
-                value={passInput}
-                onChange={(e) => setPassInput(e.target.value)}
-                placeholder="請輸入密碼"
-                autoFocus
-                style={{
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  background: '#090d16',
-                  border: '1px solid #263042',
-                  borderRadius: '8px',
-                  padding: '10px 12px',
-                  color: '#fff',
-                  fontSize: '14px',
-                  outline: 'none'
-                }}
-              />
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPassInput ? 'text' : 'password'}
+                  value={passInput}
+                  onChange={(e) => setPassInput(e.target.value)}
+                  placeholder="請輸入密碼"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoFocus
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    background: '#090d16',
+                    border: '1px solid #263042',
+                    borderRadius: '8px',
+                    padding: '10px 40px 10px 12px',
+                    color: '#fff',
+                    fontSize: '14px',
+                    outline: 'none'
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassInput((prev) => !prev)}
+                  aria-label={showPassInput ? '隱藏密碼' : '顯示密碼'}
+                  style={{
+                    position: 'absolute',
+                    right: '10px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#94a3b8',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '4px'
+                  }}
+                >
+                  {showPassInput ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
             {authError && (
               <div style={{ fontSize: '12px', color: '#ef4444' }}>{authError}</div>
