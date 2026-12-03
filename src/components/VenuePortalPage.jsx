@@ -21,7 +21,6 @@ import {
   saveVenueScheduleOverride,
   DEFAULT_VENUE_PASSCODE
 } from '../utils/venuePortalStore';
-import { fetchVenuePasscodeFromSupabase, upsertVenuePasscodeToSupabase } from '../lib/supabaseService';
 
 const WEEKDAYS = [
   { key: 1, label: '週一' },
@@ -103,13 +102,31 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    const remotePasscode = await fetchVenuePasscodeFromSupabase(venueId);
-    if (remotePasscode) {
-      updateVenuePortalPasscode(venueId, remotePasscode);
+    const entered = passInput.trim();
+    try {
+      const resp = await fetch('/api/venue-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', venueId, passcode: entered })
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.ok) {
+          setIsAuthed(true);
+          setAuthError('');
+          sessionStorage.setItem(`gymspot_venue_authed_${venueId}`, 'true');
+          return;
+        } else {
+          setAuthError('密碼錯誤，請重新輸入');
+          return;
+        }
+      }
+    } catch {
+      // Fallback to localStorage if /api/venue-auth is unavailable (e.g. local Vite dev)
     }
     const latest = getVenuePortalCreds(venueId);
-    const expected = remotePasscode || latest.passcode || DEFAULT_VENUE_PASSCODE;
-    if (passInput.trim() === expected) {
+    const expected = latest.passcode || DEFAULT_VENUE_PASSCODE;
+    if (entered === expected) {
       setIsAuthed(true);
       setAuthError('');
       sessionStorage.setItem(`gymspot_venue_authed_${venueId}`, 'true');
@@ -354,7 +371,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     }
     setPassErrorMsg('');
     const updated = updateVenuePortalPasscode(venueId, pwd);
-    upsertVenuePasscodeToSupabase(venueId, pwd);
+    fetch('/api/venue-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'update', venueId, passcode: pwd })
+    }).catch(() => {});
     setCreds(updated);
     setNewPasscode('');
     setConfirmPasscode('');
