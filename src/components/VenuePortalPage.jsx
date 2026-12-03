@@ -105,6 +105,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     const d = new Date();
     return d.toISOString().slice(0, 10);
   });
+  const [pendingHolidayConfirm, setPendingHolidayConfirm] = useState(null);
   const [blockSlotDate, setBlockSlotDate] = useState(() => {
     const d = new Date();
     return d.toISOString().slice(0, 10);
@@ -369,10 +370,19 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     }
     const list = scheduleOverride.closedDates || [];
     if (list.includes(holidayDateInput)) return;
-    persistOverride({
-      ...scheduleOverride,
-      closedDates: [...list, holidayDateInput].sort()
-    });
+    setPendingHolidayConfirm(holidayDateInput);
+  };
+
+  const confirmAddClosedDate = () => {
+    if (!pendingHolidayConfirm) return;
+    const list = scheduleOverride.closedDates || [];
+    if (!list.includes(pendingHolidayConfirm)) {
+      persistOverride({
+        ...scheduleOverride,
+        closedDates: [...list, pendingHolidayConfirm].sort()
+      });
+    }
+    setPendingHolidayConfirm(null);
   };
 
   const handleRemoveClosedDate = (dateStr) => {
@@ -2009,6 +2019,78 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
           </>
         )}
       </main>
+
+      {/* 設定特定公休日雙重確認彈窗 */}
+      {pendingHolidayConfirm && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 99998,
+            background: 'rgba(0, 0, 0, 0.82)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px'
+          }}
+          onClick={() => setPendingHolidayConfirm(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '400px',
+              background: '#0a0a0a',
+              border: '1px solid #262626',
+              borderRadius: '10px',
+              padding: '24px',
+              color: '#f8fafc'
+            }}
+          >
+            <h3 style={{ margin: '0 0 10px', fontSize: '16px', fontWeight: 800, color: '#ffffff' }}>
+              確認設為整天公休日？
+            </h3>
+            <p style={{ margin: '0 0 20px', fontSize: '13.5px', color: '#cbd5e1', lineHeight: 1.6 }}>
+              確定要將 <strong style={{ color: '#b4ff04' }}>{pendingHolidayConfirm}</strong> 設為公休日嗎？設定後，前台該日期所有時段將立即關閉不開放教練預約。
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={() => setPendingHolidayConfirm(null)}
+                style={{
+                  background: '#171717',
+                  color: '#d4d4d4',
+                  border: '1px solid #333333',
+                  borderRadius: '6px',
+                  padding: '8px 16px',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={confirmAddClosedDate}
+                style={{
+                  background: '#b4ff04',
+                  color: '#0a1402',
+                  border: 'none',
+                  borderRadius: '6px',
+                  padding: '8px 16px',
+                  fontSize: '13px',
+                  fontWeight: 800,
+                  cursor: 'pointer'
+                }}
+              >
+                確認設為公休日
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 首次登入預設密碼強制修改彈窗 */}
       {mustChangePasscode && (
