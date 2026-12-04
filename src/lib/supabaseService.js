@@ -69,7 +69,8 @@ export async function fetchGymApplicationsFromSupabase() {
       agreedTerms: r.agreed_terms,
       agreedTermsAt: r.agreed_terms_at,
       reviewerNote: r.reviewer_note,
-      submittedAt: r.submitted_at
+      submittedAt: r.submitted_at || r.created_at,
+      createdAt: r.created_at || r.submitted_at || null
     }));
   } catch {
     return null;

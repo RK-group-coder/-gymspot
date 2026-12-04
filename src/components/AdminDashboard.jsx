@@ -69,9 +69,8 @@ export default function AdminDashboard({ onNavigateHome }) {
   const [toastMessage, setToastMessage] = useState('');
 
   const loadData = async () => {
-    setApplications(getApplications());
     const remoteApps = await fetchGymApplicationsFromSupabase();
-    if (Array.isArray(remoteApps) && remoteApps.length > 0) {
+    if (Array.isArray(remoteApps)) {
       setApplications(remoteApps);
     }
     fetchCoachMembersFromSupabase();
@@ -120,10 +119,16 @@ export default function AdminDashboard({ onNavigateHome }) {
   const handleApprove = (app) => {
     if (!window.confirm(`確定核准「${app.name}」並正式上架到網站地圖嗎？`)) return;
 
-    const updated = updateApplicationStatus(app.id, 'approved', '經管理員核對與場館資料符合標準，核准上線');
+    updateApplicationStatus(app.id, 'approved', '經管理員核對與場館資料符合標準，核准上線');
     updateGymApplicationStatusInSupabase(app.id, 'approved', '經管理員核對與場館資料符合標準，核准上線');
     ensureVenuePortalCreds(app.id);
-    setApplications(updated);
+    setApplications((prev) =>
+      prev.map((item) =>
+        item.id === app.id
+          ? { ...item, status: 'approved', reviewerNote: '經管理員核對與場館資料符合標準，核准上線' }
+          : item
+      )
+    );
     if (selectedApp?.id === app.id) {
       setSelectedApp(prev => ({ ...prev, status: 'approved' }));
     }
@@ -141,9 +146,13 @@ export default function AdminDashboard({ onNavigateHome }) {
   const handleConfirmReject = () => {
     if (!selectedApp) return;
     const reason = rejectReasonInput.trim() || '上傳文件未符合標準，請補正資料';
-    const updated = updateApplicationStatus(selectedApp.id, 'rejected', reason);
+    updateApplicationStatus(selectedApp.id, 'rejected', reason);
     updateGymApplicationStatusInSupabase(selectedApp.id, 'rejected', reason);
-    setApplications(updated);
+    setApplications((prev) =>
+      prev.map((item) =>
+        item.id === selectedApp.id ? { ...item, status: 'rejected', reviewerNote: reason } : item
+      )
+    );
     setSelectedApp(prev => ({ ...prev, status: 'rejected', reviewerNote: reason }));
     setIsRejectModalOpen(false);
     setRejectReasonInput('');
@@ -1214,7 +1223,12 @@ export default function AdminDashboard({ onNavigateHome }) {
                                 {app.name}
                               </div>
                               <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>
-                                {app.brand} · 申請時間：{new Date(app.createdAt).toLocaleDateString()}
+                                {app.brand} · 申請時間：{(() => {
+                                  const raw = app.createdAt || app.submittedAt;
+                                  if (!raw) return '—';
+                                  const d = new Date(raw);
+                                  return Number.isNaN(d.getTime()) ? String(raw) : d.toLocaleDateString('zh-TW');
+                                })()}
                               </div>
                             </div>
                           </div>
