@@ -228,8 +228,18 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
     }));
   };
 
+  const [photoUploadError, setPhotoUploadError] = useState('');
+
   const compressImageFile = (file, maxDimension = 1400, quality = 0.82) => {
     return new Promise((resolve) => {
+      if (
+        /\.(heic|heif)$/i.test(file.name || '') ||
+        file.type === 'image/heic' ||
+        file.type === 'image/heif'
+      ) {
+        resolve(null);
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (ev) => {
         const img = new Image();
@@ -252,20 +262,21 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
           const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
           resolve(compressedDataUrl);
         };
-        img.onerror = () => resolve(URL.createObjectURL(file));
+        img.onerror = () => resolve(null);
         img.src = ev.target?.result;
       };
-      reader.onerror = () => resolve(URL.createObjectURL(file));
+      reader.onerror = () => resolve(null);
       reader.readAsDataURL(file);
     });
   };
 
   const processNewPhotos = async (files) => {
     if (!files || files.length === 0) return;
-    
+    setPhotoUploadError('');
+
     const imageFiles = files.filter(f => f.type ? f.type.startsWith('image/') : true);
     if (imageFiles.length === 0) {
-      alert('請選取圖片檔案（支援 JPG、PNG、WEBP）');
+      setPhotoUploadError('不支援此圖片格式（如 iPhone HEIC），請改傳 JPG 或 PNG。');
       return;
     }
 
@@ -281,13 +292,22 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
       filesToAdd = imageFiles.slice(0, availableSlots);
     }
 
-    const newPhotos = await Promise.all(
+    const results = await Promise.all(
       filesToAdd.map(async (file) => ({
         name: file.name,
         preview: await compressImageFile(file)
       }))
     );
-    setVenuePhotos(prev => [...prev, ...newPhotos]);
+    const validPhotos = results.filter((p) => p.preview && p.preview.startsWith('data:image/'));
+    const failedCount = results.length - validPhotos.length;
+    if (failedCount > 0) {
+      setPhotoUploadError(
+        `有 ${failedCount} 張照片格式不支援（如 iPhone HEIC）或無法讀取，已略過，請改傳 JPG 或 PNG。`
+      );
+    }
+    if (validPhotos.length > 0) {
+      setVenuePhotos(prev => [...prev, ...validPhotos]);
+    }
   };
 
   const handlePhotoUpload = (e) => {
@@ -299,11 +319,16 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
 
   const setCoverFromFile = async (file) => {
     if (!file) return;
+    setPhotoUploadError('');
     if (file.type && !file.type.startsWith('image/')) {
-      alert('請選取圖片檔案（支援 JPG、PNG、WEBP）');
+      setPhotoUploadError('不支援此圖片格式（如 iPhone HEIC），請改傳 JPG 或 PNG。');
       return;
     }
     const compressedPreview = await compressImageFile(file);
+    if (!compressedPreview || !compressedPreview.startsWith('data:image/')) {
+      setPhotoUploadError('不支援此圖片格式（如 iPhone HEIC），請改傳 JPG 或 PNG。');
+      return;
+    }
     setCoverPhoto(prev => {
       if (prev && prev.preview && prev.preview.startsWith('blob:')) {
         try { URL.revokeObjectURL(prev.preview); } catch (_) {}
@@ -1742,6 +1767,24 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                       style={{ display: 'block', margin: '14px auto 0', color: '#94a3b8', fontSize: '12px' }}
                     />
                   </div>
+
+                  {photoUploadError && (
+                    <div
+                      style={{
+                        marginTop: '12px',
+                        padding: '10px 14px',
+                        borderRadius: '8px',
+                        background: 'rgba(239, 68, 68, 0.12)',
+                        border: '1px solid rgba(239, 68, 68, 0.45)',
+                        color: '#f87171',
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        lineHeight: 1.5
+                      }}
+                    >
+                      {photoUploadError}
+                    </div>
+                  )}
 
                   {/* Photo Previews Grid */}
                   {venuePhotos.length > 0 && (
