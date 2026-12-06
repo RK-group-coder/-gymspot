@@ -77,6 +77,41 @@ export async function fetchGymApplicationsFromSupabase() {
   }
 }
 
+export async function fetchGymByIdFromSupabase(id) {
+  if (!id) return null;
+  try {
+    const { data: r, error } = await supabase
+      .from('gym_applications')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error || !r) return null;
+    return {
+      id: r.id,
+      status: r.status,
+      name: r.name,
+      shortName: r.short_name || r.name,
+      brand: r.short_name || r.name,
+      city: r.city,
+      district: r.district,
+      address: r.address,
+      lat: r.lat ?? null,
+      lng: r.lng ?? null,
+      phone: r.phone,
+      email: r.email,
+      hourlyRate: r.hourly_rate,
+      pricing: { hourlyRate: r.hourly_rate, offPeakPerHour: r.hourly_rate, peakPerHour: r.hourly_rate },
+      gymIntro: r.gym_intro,
+      coachIntro: r.coach_intro,
+      coverImage: r.cover_image,
+      photos: r.photos || [],
+      availableSchedule: r.available_schedule || {}
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function updateGymApplicationStatusInSupabase(id, status, reviewerNote = '') {
   try {
     const { error } = await supabase

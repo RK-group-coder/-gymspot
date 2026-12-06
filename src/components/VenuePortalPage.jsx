@@ -26,7 +26,8 @@ import {
   updateGymScheduleInSupabase,
   fetchVenueScheduleFromSupabase,
   fetchVenueBookingsFromSupabase,
-  updateVenueBookingStatusInSupabase
+  updateVenueBookingStatusInSupabase,
+  fetchGymByIdFromSupabase
 } from '../lib/supabaseService';
 
 const WEEKDAYS = [
@@ -42,9 +43,21 @@ const WEEKDAYS = [
 const HOURS = Array.from({ length: 16 }, (_, i) => 8 + i);
 
 export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) {
-  // 從現有場館與審核後台資料尋找此場館
+  const [remoteVenue, setRemoteVenue] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchGymByIdFromSupabase(venueId).then((found) => {
+      if (active && found) setRemoteVenue(found);
+    });
+    return () => { active = false; };
+  }, [venueId]);
+
+  // 從現有場館、Supabase 與審核後台資料尋找此場館
   const venue = useMemo(() => {
     const fromGyms = gyms.find((g) => g.id === venueId);
+    if (remoteVenue && fromGyms) return { ...fromGyms, ...remoteVenue };
+    if (remoteVenue) return remoteVenue;
     if (fromGyms) return fromGyms;
     try {
       const apps = JSON.parse(localStorage.getItem('gymspot_admin_applications_v1') || '[]');
@@ -53,11 +66,14 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     } catch {}
     return {
       id: venueId,
-      name: `合作場館 (${venueId})`,
+      name: '合作場館',
+      shortName: '合作場館',
       address: '',
       availableSchedule: null
     };
-  }, [venueId, gyms]);
+  }, [venueId, gyms, remoteVenue]);
+
+  const venueDisplayTitle = venue.shortName || venue.brand || venue.name || '合作場館';
 
   const [creds, setCreds] = useState(() => getVenuePortalCreds(venueId));
   const [isAuthed, setIsAuthed] = useState(() => {
@@ -296,7 +312,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             ? `【GYMspot 預約成功】${venueName} 已同意您的預約 (#${bookingId})`
             : `【GYMspot 預約未成立】${venueName} 已婉拒您的預約 (#${bookingId})`,
           html: `
-            <div style="font-family: sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px;">
+            <div style="font-family: sans-serif; line-height: 1.6; color: #e2e8f0; max-width: 600px;">
               <h2 style="color: ${isApproved ? '#15803d' : '#b91c1c'};">
                 ${isApproved ? '恭喜！您的場租預約已成功成立' : '通知：您的場租預約未成立（已自動退還額度）'}
               </h2>
@@ -557,7 +573,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     return (
       <div style={{
         minHeight: '100vh',
-        background: '#070a10',
+        background: 'linear-gradient(145deg, #e2e6ec 0%, #cfd5de 42%, #eceff3 72%, #c4cbd6 100%)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -567,23 +583,23 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
         <div style={{
           width: '100%',
           maxWidth: '400px',
-          background: '#111622',
-          border: '1px solid #1f2937',
+          background: '#ffffff', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
+          border: '1px solid #cbd5e1',
           borderRadius: '12px',
           padding: '28px 24px',
-          color: '#f8fafc'
+          color: '#0f172a'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
             <Lock size={18} color="#94a3b8" />
             <h1 style={{ fontSize: '18px', fontWeight: 700, margin: 0 }}>合作場館管理後台</h1>
           </div>
-          <div style={{ fontSize: '13px', color: '#94a3b8', marginBottom: '20px' }}>
-            {venue.name}
+          <div style={{ fontSize: '13px', color: '#475569', marginBottom: '20px' }}>
+            {venueDisplayTitle}
           </div>
 
           <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '12px', color: '#cbd5e1', marginBottom: '6px', fontWeight: 600 }}>
+              <label style={{ display: 'block', fontSize: '12px', color: '#334155', marginBottom: '6px', fontWeight: 600 }}>
                 場館登入密碼（預設：gymspot12345）
               </label>
               <div style={{ position: 'relative' }}>
@@ -599,11 +615,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   style={{
                     width: '100%',
                     boxSizing: 'border-box',
-                    background: '#090d16',
-                    border: '1px solid #263042',
+                    background: '#f8fafc',
+                    border: '1px solid #cbd5e1',
                     borderRadius: '8px',
                     padding: '10px 40px 10px 12px',
-                    color: '#fff',
+                    color: '#0f172a',
                     fontSize: '16px',
                     outline: 'none'
                   }}
@@ -619,7 +635,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     transform: 'translateY(-50%)',
                     background: 'transparent',
                     border: 'none',
-                    color: '#94a3b8',
+                    color: '#475569',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -637,8 +653,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             <button
               type="submit"
               style={{
-                background: '#b4ff04',
-                color: '#0a1402',
+                background: '#0f172a',
+                color: '#ffffff',
                 border: 'none',
                 borderRadius: '8px',
                 padding: '10px',
@@ -664,14 +680,15 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
       maxWidth: '100vw',
       overflowX: 'hidden',
       boxSizing: 'border-box',
-      background: '#070a10',
-      color: '#f8fafc',
+      background: 'linear-gradient(145deg, #e2e6ec 0%, #cfd5de 42%, #eceff3 72%, #c4cbd6 100%)',
+      color: '#0f172a',
       fontFamily: 'system-ui, -apple-system, sans-serif'
     }}>
       {/* Top Bar */}
       <header style={{
-        background: '#0b0f17',
-        borderBottom: '1px solid #1f2937',
+        background: 'rgba(248, 250, 252, 0.88)',
+        backdropFilter: 'blur(10px)',
+        borderBottom: '1px solid #bcc4d0',
         padding: '14px 24px'
       }}>
         <div style={{
@@ -685,8 +702,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div>
-              <h1 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>{venue.name}</h1>
-              <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>合作場館專屬管理後台</div>
+              <h1 style={{ fontSize: '16px', fontWeight: 800, margin: 0, color: '#0f172a' }}>{venueDisplayTitle}</h1>
+              <div style={{ fontSize: '11.5px', color: '#475569', fontWeight: 600 }}>合作場館專屬管理後台</div>
             </div>
           </div>
         </div>
@@ -695,7 +712,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
       {/* Main Content */}
       <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '24px' }}>
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #1f2937', marginBottom: '22px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #b8c1ce', marginBottom: '22px', flexWrap: 'wrap' }}>
           {[
             { key: 'bookings', label: `預約收件匣 (${bookings.length})${pendingCount > 0 ? ` · ${pendingCount} 待確認` : ''}` },
             { key: 'schedule', label: '時段與休假管理' },
@@ -710,11 +727,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  borderBottom: active ? '2px solid #b4ff04' : '2px solid transparent',
-                  color: active ? '#ffffff' : '#94a3b8',
+                  borderBottom: active ? '2.5px solid #0f172a' : '2.5px solid transparent',
+                  color: active ? '#0f172a' : '#475569',
                   padding: '10px 16px',
                   fontSize: '13.5px',
-                  fontWeight: active ? 700 : 500,
+                  fontWeight: active ? 800 : 600,
                   cursor: 'pointer'
                 }}
               >
@@ -736,33 +753,33 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             bookings;
 
           const filterTabs = [
-            { key: 'pending', label: `待審核 (${pendingList.length})`, color: '#f59e0b' },
+            { key: 'pending', label: `待審核 (${pendingList.length})`, color: '#b45309' },
             { key: 'approved', label: `已同意 (${approvedList.length})`, color: '#10b981' },
             { key: 'cancelled', label: `已拒絕 (${rejectedList.length})`, color: '#ef4444' },
-            { key: 'all', label: `全部 (${bookings.length})`, color: '#cbd5e1' }
+            { key: 'all', label: `全部 (${bookings.length})`, color: '#334155' }
           ];
 
           return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {/* 預約收件匣說明與審核規則 */}
             <div style={{
-              background: '#111622',
-              border: '1px solid #1f2937',
+              background: '#ffffff', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
+              border: '1px solid #cbd5e1',
               borderRadius: '10px',
               padding: '14px 18px',
               fontSize: '12.5px',
-              color: '#94a3b8',
+              color: '#475569',
               lineHeight: 1.7
             }}>
-              <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#f8fafc', marginBottom: '4px' }}>
+              <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a', marginBottom: '4px' }}>
                 預約收件匣使用說明與審核時限
               </div>
               <div>
-                當自由教練於前台送出預約申請時，此處將完整顯示教練之<strong style={{ color: '#cbd5e1' }}>姓名、性別、會員編號、聯絡電話、電子信箱、IG／社群帳號、專業證照</strong>，以及預約日期與時段。除了本網站後台外，系統亦會同步以 <strong style={{ color: '#f8fafc' }}>Gmail</strong> 發送預約通知至貴場館信箱。
+                當自由教練於前台送出預約申請時，此處將完整顯示教練之<strong style={{ color: '#334155' }}>姓名、性別、會員編號、聯絡電話、電子信箱、IG／社群帳號、專業證照</strong>，以及預約日期與時段。除了本網站後台外，系統亦會同步以 <strong style={{ color: '#0f172a' }}>Gmail</strong> 發送預約通知至貴場館信箱。
               </div>
               <div style={{ marginTop: '4px' }}>
-                <strong style={{ color: '#b4ff04' }}>審核回覆時限：</strong>
-                日間時段（08:00–22:00）送出之預約最遲須於 <strong style={{ color: '#f8fafc' }}>1.5 小時（90 分鐘）內</strong>完成審核回覆；夜間時段（22:00–次日 08:00）送出之預約，夜間暫停倒數，統一自<strong style={{ color: '#f8fafc' }}>次日 08:00 起算 1.5 小時（最晚 09:30 前）</strong>完成回覆；逾時未回覆系統將自動判定逾時失效並取消。相關規範請參閱{' '}
+                <strong style={{ color: '#15803d' }}>審核回覆時限：</strong>
+                日間時段（08:00–22:00）送出之預約最遲須於 <strong style={{ color: '#0f172a' }}>1.5 小時（90 分鐘）內</strong>完成審核回覆；夜間時段（22:00–次日 08:00）送出之預約，夜間暫停倒數，統一自<strong style={{ color: '#0f172a' }}>次日 08:00 起算 1.5 小時（最晚 09:30 前）</strong>完成回覆；逾時未回覆系統將自動判定逾時失效並取消。相關規範請參閱{' '}
                 <button
                   type="button"
                   onClick={() => setShowPartnerTermsModal(true)}
@@ -770,7 +787,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     background: 'transparent',
                     border: 'none',
                     padding: 0,
-                    color: '#b4ff04',
+                    color: '#15803d',
                     fontWeight: 700,
                     textDecoration: 'underline',
                     cursor: 'pointer',
@@ -795,9 +812,9 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     style={{
                       padding: '7px 14px',
                       borderRadius: '8px',
-                      border: isActive ? `1px solid ${t.color}` : '1px solid #1f2937',
-                      background: isActive ? '#182030' : '#111622',
-                      color: isActive ? t.color : '#94a3b8',
+                      border: isActive ? `1.5px solid ${t.color}` : '1px solid #cbd5e1',
+                      background: isActive ? '#ffffff' : '#f1f5f9',
+                      color: isActive ? t.color : '#475569',
                       fontSize: '12.5px',
                       fontWeight: 700,
                       cursor: 'pointer'
@@ -811,12 +828,12 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
             {filteredBookings.length === 0 ? (
               <div style={{
-                background: '#111622',
-                border: '1px solid #1f2937',
+                background: '#ffffff', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
+                border: '1px solid #cbd5e1',
                 borderRadius: '10px',
                 padding: '48px 20px',
                 textAlign: 'center',
-                color: '#94a3b8',
+                color: '#475569',
                 fontSize: '14px'
               }}>
                 {bookings.length === 0
@@ -828,8 +845,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 <div
                   key={b.bookingId}
                   style={{
-                    background: '#111622',
-                    border: '1px solid #1f2937',
+                    background: '#ffffff', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
+                    border: '1px solid #cbd5e1',
                     borderRadius: '10px',
                     padding: '18px 20px',
                     display: 'flex',
@@ -839,17 +856,17 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                     <div>
-                      <span style={{ fontSize: '12px', color: '#94a3b8', marginRight: '10px' }}>單號 #{b.bookingId}</span>
-                      <strong style={{ fontSize: '16px', color: '#f8fafc' }}>
+                      <span style={{ fontSize: '12px', color: '#475569', marginRight: '10px' }}>單號 #{b.bookingId}</span>
+                      <strong style={{ fontSize: '16px', color: '#0f172a' }}>
                         {b.coach?.name || b.coachName || '自由教練'}
                       </strong>
-                      <span style={{ fontSize: '12.5px', color: '#94a3b8', marginLeft: '10px' }}>
+                      <span style={{ fontSize: '12.5px', color: '#475569', marginLeft: '10px' }}>
                         會員編號：{b.coach?.coachId || 'A1001'}
                       </span>
                     </div>
 
                     <div style={{ fontSize: '12.5px', fontWeight: 700 }}>
-                      {b.status === 'pending' && <span style={{ color: '#f59e0b' }}>待場館確認</span>}
+                      {b.status === 'pending' && <span style={{ color: '#b45309' }}>待場館確認</span>}
                       {b.status === 'approved' && <span style={{ color: '#10b981' }}>已同意預約</span>}
                       {b.status === 'cancelled' && <span style={{ color: '#ef4444' }}>已取消／婉拒</span>}
                     </div>
@@ -860,41 +877,41 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
                     gap: '10px',
-                    background: '#090d16',
-                    border: '1px solid #1f2937',
+                    background: '#f8fafc',
+                    border: '1px solid #cbd5e1',
                     borderRadius: '8px',
                     padding: '12px 14px',
                     fontSize: '13px'
                   }}>
                     <div>
                       <span style={{ color: '#64748b' }}>預約日期：</span>
-                      <strong style={{ color: '#f8fafc' }}>{b.dateStr} ({b.dayName})</strong>
+                      <strong style={{ color: '#0f172a' }}>{b.dateStr} ({b.dayName})</strong>
                     </div>
                     <div>
                       <span style={{ color: '#64748b' }}>預約時段：</span>
-                      <strong style={{ color: '#b4ff04' }}>{(b.slots || []).join('、')}</strong>
+                      <strong style={{ color: '#15803d' }}>{(b.slots || []).join('、')}</strong>
                     </div>
                     <div>
                       <span style={{ color: '#64748b' }}>聯絡電話：</span>
-                      <span style={{ color: '#f8fafc' }}>{b.coach?.phone || '未提供'}</span>
+                      <span style={{ color: '#0f172a' }}>{b.coach?.phone || '未提供'}</span>
                     </div>
                     <div>
                       <span style={{ color: '#64748b' }}>Gmail：</span>
-                      <span style={{ color: '#f8fafc' }}>{b.coach?.email || '未提供'}</span>
+                      <span style={{ color: '#0f172a' }}>{b.coach?.email || '未提供'}</span>
                     </div>
                     <div>
                       <span style={{ color: '#64748b' }}>Instagram：</span>
-                      <span style={{ color: '#f8fafc' }}>{b.coach?.instagram || '未提供'}</span>
+                      <span style={{ color: '#0f172a' }}>{b.coach?.instagram || '未提供'}</span>
                     </div>
                     <div>
                       <span style={{ color: '#64748b' }}>備註：</span>
-                      <span style={{ color: '#cbd5e1' }}>{b.bookingNote || '無'}</span>
+                      <span style={{ color: '#334155' }}>{b.bookingNote || '無'}</span>
                     </div>
                   </div>
 
                   {/* 教練專業證照清單 */}
-                  <div style={{ fontSize: '12.5px', color: '#cbd5e1' }}>
-                    <span style={{ color: '#94a3b8', fontWeight: 600 }}>教練填寫之專業證照：</span>
+                  <div style={{ fontSize: '12.5px', color: '#334155' }}>
+                    <span style={{ color: '#475569', fontWeight: 600 }}>教練填寫之專業證照：</span>
                     {(b.coach?.certifications || []).length > 0
                       ? b.coach.certifications.map((c) => c.name || c).join('、')
                       : '未填寫'}
@@ -902,11 +919,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
                   {/* 申請與審核時間軸（年/月/日 時:分） */}
                   <div style={{
-                    background: '#090d16', border: '1px solid #1f2937', borderRadius: '8px',
-                    padding: '10px 12px', fontSize: '12px', color: '#94a3b8',
+                    background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px',
+                    padding: '10px 12px', fontSize: '12px', color: '#475569',
                     display: 'flex', flexDirection: 'column', gap: '4px'
                   }}>
-                    <div><strong style={{ color: '#cbd5e1' }}>申請預約時間：</strong>{formatDateTime(b.createdAt || b.submittedAt)}</div>
+                    <div><strong style={{ color: '#334155' }}>申請預約時間：</strong>{formatDateTime(b.createdAt || b.submittedAt)}</div>
                     {b.status === 'approved' && (
                       <div><strong style={{ color: '#10b981' }}>場館同意時間：</strong>{formatDateTime(b.reviewedAt || b.respondedAt)}</div>
                     )}
@@ -917,8 +934,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       <div><strong style={{ color: '#ef4444' }}>系統自動拒絕時間：</strong>{formatDateTime(b.autoRejectedAt || b.reviewedAt)}（紀錄：場館無回覆）</div>
                     )}
                     {(b.venueNote || b.rejectReason) && (
-                      <div style={{ marginTop: '4px', color: '#f8fafc' }}>
-                        <strong style={{ color: b.status === 'approved' ? '#b4ff04' : '#f87171' }}>
+                      <div style={{ marginTop: '4px', color: '#0f172a' }}>
+                        <strong style={{ color: b.status === 'approved' ? '#15803d' : '#f87171' }}>
                           {b.status === 'approved' ? '場館提醒事項：' : '拒絕理由：'}
                         </strong>
                         {b.venueNote || b.rejectReason}
@@ -949,9 +966,9 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                         type="button"
                         onClick={() => setReviewModal({ booking: b, action: 'approved', note: '' })}
                         style={{
-                          background: '#b4ff04',
+                          background: '#0f172a',
                           border: 'none',
-                          color: '#0a1402',
+                          color: '#ffffff',
                           borderRadius: '6px',
                           padding: '7px 16px',
                           fontSize: '12.5px',
@@ -980,20 +997,20 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 <div
                   onClick={(e) => e.stopPropagation()}
                   style={{
-                    width: '100%', maxWidth: '540px', background: '#111622',
-                    border: `1px solid ${reviewModal.action === 'approved' ? '#b4ff04' : '#ef4444'}`,
+                    width: '100%', maxWidth: '540px', background: '#ffffff', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
+                    border: `1px solid ${reviewModal.action === 'approved' ? '#15803d' : '#ef4444'}`,
                     borderRadius: '12px', padding: '22px', display: 'flex', flexDirection: 'column', gap: '14px'
                   }}
                 >
-                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#f8fafc' }}>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
                     {reviewModal.action === 'approved' ? '同意預約並傳送提醒' : '拒絕預約（請填寫理由）'}
                   </h3>
-                  <div style={{ fontSize: '12.5px', color: '#94a3b8' }}>
-                    教練：<strong style={{ color: '#f8fafc' }}>{reviewModal.booking.coach?.name || reviewModal.booking.coachName || '自由教練'}</strong>
+                  <div style={{ fontSize: '12.5px', color: '#475569' }}>
+                    教練：<strong style={{ color: '#0f172a' }}>{reviewModal.booking.coach?.name || reviewModal.booking.coachName || '自由教練'}</strong>
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+                    <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
                       {reviewModal.action === 'approved'
                         ? '給教練的提醒（選填，例如提醒攜帶證照核對或其他注意事項）'
                         : '拒絕理由（必填） *'}
@@ -1004,9 +1021,9 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       onChange={(e) => setReviewModal({ ...reviewModal, note: e.target.value })}
                       placeholder={reviewModal.action === 'approved' ? '例如：請記得攜帶身分證與專業證照正本供現場核對。' : '請輸入拒絕原因...'}
                       style={{
-                        width: '100%', boxSizing: 'border-box', background: '#090d16',
-                        border: '1px solid #263042', borderRadius: '8px', padding: '10px',
-                        color: '#f8fafc', fontSize: '13px', resize: 'vertical'
+                        width: '100%', boxSizing: 'border-box', background: '#f8fafc',
+                        border: '1px solid #cbd5e1', borderRadius: '8px', padding: '10px',
+                        color: '#0f172a', fontSize: '13px', resize: 'vertical'
                       }}
                     />
                     {reviewModal.action === 'cancelled' && !reviewModal.note.trim() && (
@@ -1017,9 +1034,9 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   </div>
 
                   {/* 快速回覆範本（最多 10 個） */}
-                  <div style={{ borderTop: '1px solid #1f2937', paddingTop: '12px' }}>
+                  <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: '12px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#94a3b8' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>
                         快速回覆範本（點擊套用・{quickReplies.length}/10）
                       </span>
                     </div>
@@ -1029,8 +1046,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                           key={idx}
                           style={{
                             display: 'inline-flex', alignItems: 'center', gap: '6px',
-                            background: '#090d16', border: '1px solid #243248', borderRadius: '6px',
-                            padding: '4px 8px', fontSize: '11.5px', color: '#cbd5e1'
+                            background: '#f8fafc', border: '1px solid #243248', borderRadius: '6px',
+                            padding: '4px 8px', fontSize: '11.5px', color: '#334155'
                           }}
                         >
                           <span
@@ -1059,8 +1076,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                           onChange={(e) => setNewQuickReply(e.target.value)}
                           placeholder="新增常用快速回覆（最多存 10 個）"
                           style={{
-                            flex: 1, background: '#090d16', border: '1px solid #263042',
-                            borderRadius: '6px', padding: '6px 10px', color: '#f8fafc', fontSize: '12px'
+                            flex: 1, background: '#f8fafc', border: '1px solid #cbd5e1',
+                            borderRadius: '6px', padding: '6px 10px', color: '#0f172a', fontSize: '12px'
                           }}
                         />
                         <button
@@ -1071,7 +1088,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                             setNewQuickReply('');
                           }}
                           style={{
-                            background: '#182030', border: '1px solid #334155', color: '#f8fafc',
+                            background: '#182030', border: '1px solid #334155', color: '#0f172a',
                             borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 700, cursor: 'pointer'
                           }}
                         >
@@ -1087,7 +1104,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       onClick={() => setReviewModal(null)}
                       style={{
                         padding: '8px 14px', borderRadius: '8px', border: '1px solid #334155',
-                        background: '#0f172a', color: '#94a3b8', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                        background: '#f1f5f9', color: '#475569', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
                       }}
                     >
                       取消
@@ -1102,7 +1119,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       }}
                       style={{
                         padding: '8px 16px', borderRadius: '8px', border: 'none',
-                        background: reviewModal.action === 'approved' ? '#b4ff04' : (reviewModal.note.trim() ? '#ef4444' : '#334155'),
+                        background: reviewModal.action === 'approved' ? '#15803d' : (reviewModal.note.trim() ? '#ef4444' : '#334155'),
                         color: reviewModal.action === 'approved' ? '#0a1402' : '#ffffff',
                         fontSize: '13px', fontWeight: 800,
                         cursor: (reviewModal.action === 'cancelled' && !reviewModal.note.trim()) ? 'not-allowed' : 'pointer'
@@ -1123,13 +1140,13 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {/* 1. 特定日期休假（整天休息） */}
             <div style={{
-              background: '#111622',
-              border: '1px solid #1f2937',
+              background: '#ffffff', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
+              border: '1px solid #cbd5e1',
               borderRadius: '10px',
               padding: '18px 20px'
             }}>
               <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>特定日期公休（整天不開放預約）</h2>
-              <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 14px', lineHeight: 1.6 }}>
+              <p style={{ fontSize: '12.5px', color: '#475569', margin: '0 0 14px', lineHeight: 1.6 }}>
                 設定特定假日或公休日後，前台該日期所有時段將自動顯示為不開放。請盡量提前一週設置（因教練最早可提前一週預約；若該日已有教練預約且場館已同意，則無法啟用該日整天公休）。
               </p>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '12px' }}>
@@ -1138,11 +1155,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   value={holidayDateInput}
                   onChange={(e) => setHolidayDateInput(e.target.value)}
                   style={{
-                    background: '#090d16',
-                    border: '1px solid #263042',
+                    background: '#f8fafc',
+                    border: '1px solid #cbd5e1',
                     borderRadius: '6px',
                     padding: '7px 10px',
-                    color: '#fff',
+                    color: '#0f172a',
                     fontSize: '13px'
                   }}
                 />
@@ -1150,8 +1167,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   type="button"
                   onClick={handleAddClosedDate}
                   style={{
-                    background: '#b4ff04',
-                    color: '#0a1402',
+                    background: '#0f172a',
+                    color: '#ffffff',
                     border: 'none',
                     borderRadius: '6px',
                     padding: '8px 14px',
@@ -1197,21 +1214,21 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
             {/* 3. 每週常態開放時段表 */}
             <div style={{
-              background: '#111622',
-              border: '1px solid #1f2937',
+              background: '#ffffff', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
+              border: '1px solid #cbd5e1',
               borderRadius: '10px',
               padding: '18px 20px'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
                 <div>
                   <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>每週開放時段與預約總覽</h2>
-                  <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: 0, lineHeight: 1.6, maxWidth: '760px' }}>
+                  <p style={{ fontSize: '12.5px', color: '#475569', margin: 0, lineHeight: 1.6, maxWidth: '760px' }}>
                     若需調整固定營業時間或常態場租時段，請點擊右側「編輯排表」修改固定排表；若當週臨時有事，或已有教練透過實體／線下方式預約該時段，亦可於編輯模式中選擇「關閉本週這個時段」暫停開放。請注意：若該時段於當週已有教練預約且場館已批准，則無法進行調整。
                   </p>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   {scheduleSavedMsg && (
-                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#b4ff04' }}>已儲存並同步至前台</span>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: '#15803d' }}>已儲存並同步至前台</span>
                   )}
                   <button
                     type="button"
@@ -1220,8 +1237,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       padding: '8px 16px',
                       borderRadius: '8px',
                       border: 'none',
-                      background: '#b4ff04',
-                      color: '#0a1402',
+                      background: '#0f172a',
+                      color: '#ffffff',
                       fontSize: '13px',
                       fontWeight: 800,
                       cursor: 'pointer'
@@ -1231,13 +1248,13 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   </button>
                 </div>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '12px', fontSize: '12px', color: '#cbd5e1' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '12px', fontSize: '12px', color: '#334155' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'rgba(180, 255, 4, 0.35)', border: '1px solid #b4ff04' }} />
+                  <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'rgba(180, 255, 4, 0.35)', border: '1px solid #15803d' }} />
                   預設開放（空閒）
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: '#1e293b', border: '1px solid #475569' }} />
+                  <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: '#e2e8f0', border: '1px solid #475569' }} />
                   預設未開放
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
@@ -1245,7 +1262,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   預設開放（已被預約）
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'rgba(168, 85, 247, 0.3)', border: '1px solid #a855f7' }} />
+                  <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: '#f3e8ff', border: '1px solid #a855f7' }} />
                   本週暫時關閉
                 </span>
               </div>
@@ -1278,11 +1295,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'center', minWidth: '560px' }}>
                       <thead>
                         <tr>
-                          <th style={{ padding: '8px', color: '#94a3b8', borderBottom: '1px solid #1f2937' }}>時段</th>
+                          <th style={{ padding: '8px', color: '#475569', borderBottom: '1px solid #cbd5e1' }}>時段</th>
                           {weekDates.map((d) => (
-                            <th key={d.key} style={{ padding: '8px', color: '#f8fafc', borderBottom: '1px solid #1f2937' }}>
+                            <th key={d.key} style={{ padding: '8px', color: '#0f172a', borderBottom: '1px solid #cbd5e1' }}>
                               <div>{d.label}</div>
-                              <div style={{ fontSize: '10.5px', color: '#94a3b8', fontWeight: 500 }}>{d.shortDate}</div>
+                              <div style={{ fontSize: '10.5px', color: '#475569', fontWeight: 500 }}>{d.shortDate}</div>
                             </th>
                           ))}
                         </tr>
@@ -1290,7 +1307,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       <tbody>
                         {HOURS.map((hr) => (
                           <tr key={hr}>
-                            <td style={{ padding: '6px', color: '#94a3b8', borderBottom: '1px solid #151c28', fontWeight: 600 }}>
+                            <td style={{ padding: '6px', color: '#475569', borderBottom: '1px solid #151c28', fontWeight: 600 }}>
                               {String(hr).padStart(2, '0')}:00
                             </td>
                             {weekDates.map((d) => {
@@ -1302,32 +1319,32 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                               const isPast = slotDate < now;
 
                               let label = '開放';
-                              let bg = 'rgba(180, 255, 4, 0.12)';
+                              let bg = '#ecfccb';
                               let border = '1px solid rgba(180, 255, 4, 0.45)';
-                              let color = '#b4ff04';
+                              let color = '#15803d';
                               let canClick = true;
 
                               if (isDayClosed) {
                                 label = '公休';
-                                bg = '#1e293b';
+                                bg = '#e2e8f0';
                                 border = '1px solid #334155';
                                 color = '#64748b';
                                 canClick = false;
                               } else if (isBooked) {
                                 label = '已預約';
-                                bg = 'rgba(239, 68, 68, 0.16)';
+                                bg = '#fee2e2';
                                 border = '1px solid rgba(239, 68, 68, 0.5)';
                                 color = '#f87171';
                                 canClick = false;
                               } else if (!isDefaultOpen) {
                                 label = '未開放';
                                 bg = '#0f172a';
-                                border = '1px solid #1f2937';
+                                border = '1px solid #cbd5e1';
                                 color = '#64748b';
                                 canClick = false;
                               } else if (isTempClosed) {
                                 label = '本週關閉';
-                                bg = 'rgba(168, 85, 247, 0.18)';
+                                bg = '#f3e8ff';
                                 border = '1px solid rgba(168, 85, 247, 0.55)';
                                 color = '#c084fc';
                               }
@@ -1397,15 +1414,15 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       onClick={(e) => e.stopPropagation()}
                       style={{
                         width: '100%', maxWidth: '960px', maxHeight: '90vh',
-                        background: '#111622', border: '1px solid #243248', borderRadius: '14px',
+                        background: '#ffffff', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)', border: '1px solid #243248', borderRadius: '14px',
                         padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '14px',
                         boxShadow: '0 24px 64px rgba(0,0,0,0.65)'
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                         <div>
-                          <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>編輯開放時段排表</h3>
-                          <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '4px 0 0' }}>
+                          <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#0f172a', margin: 0 }}>編輯開放時段排表</h3>
+                          <p style={{ fontSize: '12.5px', color: '#475569', margin: '4px 0 0' }}>
                             點擊「開放」時段可選擇關閉預設或僅關閉本週；點擊「未開放」時段將直接設為開放。完成後請按「確認送出修改」。
                           </p>
                         </div>
@@ -1415,7 +1432,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                             onClick={() => { setActiveSlotAction(null); setIsEditingDefaultSchedule(false); }}
                             style={{
                               padding: '8px 14px', borderRadius: '8px', border: '1px solid #334155',
-                              background: '#0f172a', color: '#94a3b8', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
+                              background: '#f1f5f9', color: '#475569', fontSize: '13px', fontWeight: 700, cursor: 'pointer'
                             }}
                           >
                             取消
@@ -1425,7 +1442,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                             onClick={() => { setActiveSlotAction(null); handleConfirmWeeklySchedule(); }}
                             style={{
                               padding: '8px 16px', borderRadius: '8px', border: 'none',
-                              background: '#b4ff04', color: '#0a1402', fontSize: '13px', fontWeight: 800, cursor: 'pointer'
+                              background: '#0f172a', color: '#ffffff', fontSize: '13px', fontWeight: 800, cursor: 'pointer'
                             }}
                           >
                             確認送出修改
@@ -1437,11 +1454,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'center', minWidth: '560px' }}>
                           <thead>
                             <tr>
-                              <th style={{ padding: '8px', color: '#94a3b8', borderBottom: '1px solid #1f2937' }}>時段</th>
+                              <th style={{ padding: '8px', color: '#475569', borderBottom: '1px solid #cbd5e1' }}>時段</th>
                               {weekDates.map((d) => (
-                                <th key={d.key} style={{ padding: '8px', color: '#f8fafc', borderBottom: '1px solid #1f2937' }}>
+                                <th key={d.key} style={{ padding: '8px', color: '#0f172a', borderBottom: '1px solid #cbd5e1' }}>
                                   <div>{d.label}</div>
-                                  <div style={{ fontSize: '10.5px', color: '#94a3b8', fontWeight: 500 }}>{d.shortDate}</div>
+                                  <div style={{ fontSize: '10.5px', color: '#475569', fontWeight: 500 }}>{d.shortDate}</div>
                                 </th>
                               ))}
                             </tr>
@@ -1449,7 +1466,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                           <tbody>
                             {HOURS.map((hr) => (
                               <tr key={hr}>
-                                <td style={{ padding: '6px', color: '#94a3b8', borderBottom: '1px solid #151c28', fontWeight: 600 }}>
+                                <td style={{ padding: '6px', color: '#475569', borderBottom: '1px solid #151c28', fontWeight: 600 }}>
                                   {String(hr).padStart(2, '0')}:00
                                 </td>
                                 {weekDates.map((d) => {
@@ -1459,19 +1476,19 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                   const isTempClosed = (Array.isArray(scheduleOverride.closedSlots) ? scheduleOverride.closedSlots : []).includes(`${d.dateStr}-${hr}`);
 
                                   let label = '開放';
-                                  let bg = 'rgba(180, 255, 4, 0.12)';
+                                  let bg = '#ecfccb';
                                   let border = '1px solid rgba(180, 255, 4, 0.45)';
-                                  let color = '#b4ff04';
+                                  let color = '#15803d';
                                   let canClick = true;
 
                                   if (isDayClosed) {
-                                    label = '公休'; bg = '#1e293b'; border = '1px solid #334155'; color = '#64748b'; canClick = false;
+                                    label = '公休'; bg = '#e2e8f0'; border = '1px solid #334155'; color = '#64748b'; canClick = false;
                                   } else if (isBooked) {
-                                    label = '已預約'; bg = 'rgba(239, 68, 68, 0.16)'; border = '1px solid rgba(239, 68, 68, 0.5)'; color = '#f87171'; canClick = false;
+                                    label = '已預約'; bg = '#fee2e2'; border = '1px solid rgba(239, 68, 68, 0.5)'; color = '#f87171'; canClick = false;
                                   } else if (!isDefaultOpen) {
-                                    label = '未開放'; bg = '#0f172a'; border = '1px solid #1f2937'; color = '#64748b';
+                                    label = '未開放'; bg = '#0f172a'; border = '1px solid #cbd5e1'; color = '#64748b';
                                   } else if (isTempClosed) {
-                                    label = '本週關閉'; bg = 'rgba(168, 85, 247, 0.18)'; border = '1px solid rgba(168, 85, 247, 0.55)'; color = '#c084fc';
+                                    label = '本週關閉'; bg = '#f3e8ff'; border = '1px solid rgba(168, 85, 247, 0.55)'; color = '#c084fc';
                                   }
 
                                   const isSelected = activeSlotAction?.dateStr === d.dateStr && activeSlotAction?.hr === hr;
@@ -1496,10 +1513,10 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                         }}
                                         style={{
                                           width: '100%', padding: '5px 0', borderRadius: '4px',
-                                          border: isSelected ? '2px solid #b4ff04' : border,
+                                          border: isSelected ? '2px solid #15803d' : border,
                                           background: bg, color, fontSize: '11.5px', fontWeight: 700,
                                           cursor: canClick ? 'pointer' : 'default',
-                                          boxShadow: isSelected ? '0 0 0 2px #b4ff04, 0 0 14px rgba(180, 255, 4, 0.55)' : 'none',
+                                          boxShadow: isSelected ? '0 0 0 2px #15803d, 0 0 14px rgba(180, 255, 4, 0.55)' : 'none',
                                           position: 'relative',
                                           zIndex: isSelected ? 20 : 1
                                         }}
@@ -1516,8 +1533,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                             ...(showBelow ? { top: 'calc(100% + 8px)' } : { bottom: 'calc(100% + 8px)' }),
                                             zIndex: 50,
                                             width: '170px',
-                                            background: '#0b0f17',
-                                            border: '1.5px solid #b4ff04',
+                                            background: '#f1f5f9',
+                                            border: '1.5px solid #15803d',
                                             borderRadius: '10px',
                                             padding: '10px',
                                             boxShadow: '0 12px 32px rgba(0,0,0,0.75)',
@@ -1536,11 +1553,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                               borderLeft: '7px solid transparent',
                                               borderRight: '7px solid transparent',
                                               ...(showBelow
-                                                ? { top: '-8px', borderBottom: '8px solid #b4ff04' }
-                                                : { bottom: '-8px', borderTop: '8px solid #b4ff04' })
+                                                ? { top: '-8px', borderBottom: '8px solid #15803d' }
+                                                : { bottom: '-8px', borderTop: '8px solid #15803d' })
                                             }}
                                           />
-                                          <div style={{ fontSize: '11px', color: '#e2e8f0', fontWeight: 700, textAlign: 'center' }}>
+                                          <div style={{ fontSize: '11px', color: '#1e293b', fontWeight: 700, textAlign: 'center' }}>
                                             {d.label} ({d.shortDate}) {String(hr).padStart(2, '0')}:00
                                           </div>
                                           <button
@@ -1551,7 +1568,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                             }}
                                             style={{
                                               padding: '6px 8px', borderRadius: '6px', border: '1px solid #475569',
-                                              background: '#1e293b', color: '#f8fafc', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer'
+                                              background: '#e2e8f0', color: '#0f172a', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer'
                                             }}
                                           >
                                             關閉這個預設時段
@@ -1564,7 +1581,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                                             }}
                                             style={{
                                               padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(168, 85, 247, 0.6)',
-                                              background: 'rgba(168, 85, 247, 0.2)', color: '#c084fc', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer'
+                                              background: '#f3e8ff', color: '#7e22ce', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer'
                                             }}
                                           >
                                             關閉本週這個時段
@@ -1590,20 +1607,20 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
         {/* TAB 3: 帳號與密碼設定 */}
         {activeTab === 'settings' && isMobileView && (
           <div style={{
-            background: '#0a0a0a',
-            border: '1px solid #262626',
+            background: '#ffffff',
+            border: '1px solid #cbd5e1',
             padding: '36px 24px',
             maxWidth: '420px',
             margin: '24px auto',
             textAlign: 'center'
           }}>
-            <div style={{ fontSize: '12px', letterSpacing: '0.1em', color: '#a3a3a3', fontWeight: 600, marginBottom: '12px' }}>
+            <div style={{ fontSize: '12px', letterSpacing: '0.1em', color: '#475569', fontWeight: 600, marginBottom: '12px' }}>
               帳號與密碼設定
             </div>
-            <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#ffffff', margin: '0 0 10px' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', margin: '0 0 10px' }}>
               請使用電腦版瀏覽器開啟
             </h2>
-            <p style={{ fontSize: '13.5px', color: '#a3a3a3', lineHeight: 1.7, margin: 0 }}>
+            <p style={{ fontSize: '13.5px', color: '#475569', lineHeight: 1.7, margin: 0 }}>
               為確保帳號安全與場館資料、照片編輯正確，帳號與密碼設定功能僅支援電腦裝置操作，請改以電腦登入後台進行修改。
             </p>
           </div>
@@ -1612,8 +1629,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
         {activeTab === 'settings' && !isMobileView && (
           <>
           <div style={{
-            background: '#111622',
-            border: '1px solid #1f2937',
+            background: '#ffffff', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
+            border: '1px solid #cbd5e1',
             borderRadius: '10px',
             padding: '22px',
             maxWidth: '540px'
@@ -1621,17 +1638,17 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 14px' }}>專屬管理網址與密碼設定</h2>
 
             <div style={{ marginBottom: '18px' }}>
-              <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>場館專屬後台網址</div>
+              <div style={{ fontSize: '12px', color: '#475569', marginBottom: '6px' }}>場館專屬後台網址</div>
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                background: '#090d16',
-                border: '1px solid #263042',
+                background: '#f8fafc',
+                border: '1px solid #cbd5e1',
                 borderRadius: '6px',
                 padding: '8px 12px',
                 fontSize: '13px',
-                color: '#cbd5e1'
+                color: '#334155'
               }}>
                 <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{portalFullUrl}</span>
                 <button
@@ -1642,11 +1659,12 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     setTimeout(() => setCopiedUrl(false), 2000);
                   }}
                   style={{
-                    background: '#182030',
-                    border: '1px solid #334155',
+                    background: '#e2e8f0',
+                    border: '1px solid #cbd5e1',
                     borderRadius: '4px',
-                    color: '#fff',
-                    padding: '3px 8px',
+                    color: '#0f172a',
+                    fontWeight: 700,
+                    padding: '4px 10px',
                     fontSize: '11.5px',
                     cursor: 'pointer'
                   }}
@@ -1658,8 +1676,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
             <form onSubmit={handleSavePasscode} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>
-                  目前密碼：<strong style={{ color: '#f8fafc' }}>{creds.passcode}</strong>
+                <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '6px' }}>
+                  目前密碼：<strong style={{ color: '#0f172a' }}>{creds.passcode}</strong>
                 </label>
                 <div style={{ position: 'relative', marginBottom: '10px' }}>
                   <input
@@ -1670,11 +1688,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     style={{
                       width: '100%',
                       boxSizing: 'border-box',
-                      background: '#090d16',
-                      border: '1px solid #263042',
+                      background: '#f8fafc',
+                      border: '1px solid #cbd5e1',
                       borderRadius: '6px',
                       padding: '9px 38px 9px 12px',
-                      color: '#fff',
+                      color: '#0f172a',
                       fontSize: '13.5px'
                     }}
                   />
@@ -1689,7 +1707,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       transform: 'translateY(-50%)',
                       background: 'none',
                       border: 'none',
-                      color: '#94a3b8',
+                      color: '#475569',
                       cursor: 'pointer',
                       padding: '2px',
                       display: 'flex',
@@ -1721,11 +1739,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     style={{
                       width: '100%',
                       boxSizing: 'border-box',
-                      background: '#090d16',
-                      border: '1px solid #263042',
+                      background: '#f8fafc',
+                      border: '1px solid #cbd5e1',
                       borderRadius: '6px',
                       padding: '9px 38px 9px 12px',
-                      color: '#fff',
+                      color: '#0f172a',
                       fontSize: '13.5px'
                     }}
                   />
@@ -1740,7 +1758,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       transform: 'translateY(-50%)',
                       background: 'none',
                       border: 'none',
-                      color: '#94a3b8',
+                      color: '#475569',
                       cursor: 'pointer',
                       padding: '2px',
                       display: 'flex',
@@ -1773,8 +1791,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               <button
                 type="submit"
                 style={{
-                  background: '#b4ff04',
-                  color: '#0a1402',
+                  background: '#0f172a',
+                  color: '#ffffff',
                   border: 'none',
                   borderRadius: '6px',
                   padding: '9px 16px',
@@ -1791,8 +1809,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
           {/* 場館資料與照片修改（地址不可變更） + 即時預覽 */}
           <div style={{
-            background: '#111622',
-            border: '1px solid #1f2937',
+            background: '#ffffff', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
+            border: '1px solid #cbd5e1',
             borderRadius: '10px',
             padding: '20px',
             marginTop: '18px'
@@ -1800,7 +1818,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
               <div>
                 <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>場館資料與照片管理</h2>
-                <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: 0, lineHeight: 1.6 }}>
+                <p style={{ fontSize: '12.5px', color: '#475569', margin: 0, lineHeight: 1.6 }}>
                   場館地址與電子信箱已鎖定無法更改。如需更改這兩項，請申請刪除帳號並重新開立新場館帳號。其餘資料與照片皆可點擊右側「編輯資料」修改。
                 </p>
               </div>
@@ -1808,7 +1826,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 <button
                   type="button"
                   onClick={() => setIsEditingProfile(true)}
-                  style={{ background: '#b4ff04', color: '#0a1402', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: 800, cursor: 'pointer' }}
+                  style={{ background: '#0f172a', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: 800, cursor: 'pointer' }}
                 >
                   編輯資料
                 </button>
@@ -1816,7 +1834,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 <button
                   type="button"
                   onClick={() => setIsEditingProfile(false)}
-                  style={{ background: '#0f172a', color: '#94a3b8', border: '1px solid #334155', borderRadius: '8px', padding: '8px 14px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
+                  style={{ background: '#f1f5f9', color: '#475569', border: '1px solid #334155', borderRadius: '8px', padding: '8px 14px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
                 >
                   取消編輯
                 </button>
@@ -1826,94 +1844,94 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             <form onSubmit={handleSaveVenueProfile} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>場館名稱</label>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '5px' }}>場館名稱</label>
                   <input
                     type="text"
                     disabled={!isEditingProfile}
                     value={venueProfile.name}
                     onChange={(e) => setVenueProfile({ ...venueProfile, name: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>地圖簡稱</label>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '5px' }}>地圖簡稱</label>
                   <input
                     type="text"
                     disabled={!isEditingProfile}
                     value={venueProfile.brand}
                     onChange={(e) => setVenueProfile({ ...venueProfile, brand: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>聯絡電話</label>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '5px' }}>聯絡電話</label>
                   <input
                     type="text"
                     disabled={!isEditingProfile}
                     value={venueProfile.phone}
                     onChange={(e) => setVenueProfile({ ...venueProfile, phone: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>小時制場租（NT$/小時）</label>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '5px' }}>小時制場租（NT$/小時）</label>
                   <input
                     type="number"
                     min="50"
                     disabled={!isEditingProfile}
                     value={venueProfile.hourlyRate}
                     onChange={(e) => setVenueProfile({ ...venueProfile, hourlyRate: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>場館地址（已鎖定）</label>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '5px' }}>場館地址（已鎖定）</label>
                   <input
                     type="text"
                     value={`${venue?.city || ''}${venue?.district || ''}${venue?.address || ''}`}
                     disabled
-                    style={{ width: '100%', boxSizing: 'border-box', background: '#0f172a', border: '1px solid #1e293b', borderRadius: '6px', padding: '8px 10px', color: '#64748b', fontSize: '13px', cursor: 'not-allowed' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '8px 10px', color: '#64748b', fontSize: '13px', cursor: 'not-allowed' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>電子信箱（已鎖定）</label>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '5px' }}>電子信箱（已鎖定）</label>
                   <input
                     type="email"
                     value={venueProfile.email}
                     disabled
-                    style={{ width: '100%', boxSizing: 'border-box', background: '#0f172a', border: '1px solid #1e293b', borderRadius: '6px', padding: '8px 10px', color: '#64748b', fontSize: '13px', cursor: 'not-allowed' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '8px 10px', color: '#64748b', fontSize: '13px', cursor: 'not-allowed' }}
                   />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>場館介紹</label>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '5px' }}>場館介紹</label>
                   <textarea
                     rows={3}
                     disabled={!isEditingProfile}
                     value={venueProfile.gymIntro}
                     onChange={(e) => setVenueProfile({ ...venueProfile, gymIntro: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px', resize: 'vertical' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px', resize: 'vertical' }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '5px' }}>給教練的話或規則</label>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '5px' }}>給教練的話或規則</label>
                   <textarea
                     rows={3}
                     disabled={!isEditingProfile}
                     value={venueProfile.coachIntro}
                     onChange={(e) => setVenueProfile({ ...venueProfile, coachIntro: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #263042', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px', resize: 'vertical' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px', resize: 'vertical' }}
                   />
                 </div>
               </div>
 
               {/* 照片管理 */}
               {isEditingProfile && (
-              <div style={{ borderTop: '1px solid #1f2937', paddingTop: '14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+              <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: '14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
                 <div>
-                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0', marginBottom: '6px' }}>首頁圖（1 張）</div>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#1e293b', marginBottom: '6px' }}>首頁圖（1 張）</div>
                   <input
                     type="file"
                     accept="image/png, image/jpeg, image/webp"
@@ -1923,11 +1941,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       const url = await readFileAsDataUrl(file);
                       setVenueProfile((p) => ({ ...p, coverImage: url }));
                     }}
-                    style={{ fontSize: '12px', color: '#94a3b8' }}
+                    style={{ fontSize: '12px', color: '#475569' }}
                   />
                 </div>
                 <div>
-                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0', marginBottom: '6px' }}>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#1e293b', marginBottom: '6px' }}>
                     場館／器材照片（目前 {venueProfile.photos.length} / 10 張）
                   </div>
                   <input
@@ -1940,7 +1958,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       const urls = await Promise.all(files.map(readFileAsDataUrl));
                       setVenueProfile((p) => ({ ...p, photos: [...p.photos, ...urls].slice(0, 10) }));
                     }}
-                    style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '8px' }}
+                    style={{ fontSize: '12px', color: '#475569', marginBottom: '8px' }}
                   />
                   {venueProfile.photos.length > 0 && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
@@ -1963,12 +1981,12 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               )}
 
               {/* 即時上架畫面預覽（2.47:1 卡片 & 3.7:1 詳情封面） */}
-              <div style={{ borderTop: '1px solid #1f2937', paddingTop: '14px' }}>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#e2e8f0', marginBottom: '10px' }}>
+              <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: '14px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: '#1e293b', marginBottom: '10px' }}>
                   即時上架畫面預覽
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', alignItems: 'start' }}>
-                  <div style={{ background: '#0d131f', border: '1.5px solid #b4ff04', borderRadius: '14px', overflow: 'hidden', maxWidth: '420px' }}>
+                  <div style={{ background: '#0d131f', border: '1.5px solid #15803d', borderRadius: '14px', overflow: 'hidden', maxWidth: '420px' }}>
                     <div style={{ position: 'relative', aspectRatio: '2.47 / 1', background: '#121927' }}>
                       {venueProfile.coverImage ? (
                         <img src={venueProfile.coverImage} alt="首頁卡片預覽" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
@@ -1977,11 +1995,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                       )}
                     </div>
                     <div style={{ padding: '12px 14px' }}>
-                      <div style={{ fontSize: '11px', color: '#94a3b8' }}>{venue?.city || '台北市'} · {venue?.district || '大安區'}</div>
-                      <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#f8fafc', marginTop: '2px' }}>{venueProfile.name || '場館名稱'}</div>
+                      <div style={{ fontSize: '11px', color: '#475569' }}>{venue?.city || '台北市'} · {venue?.district || '大安區'}</div>
+                      <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>{venueProfile.name || '場館名稱'}</div>
                       <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#121927', padding: '7px 10px', borderRadius: '8px' }}>
-                        <span style={{ fontSize: '11px', color: '#94a3b8' }}>小時制場租</span>
-                        <span style={{ fontSize: '15px', fontWeight: 900, color: '#b4ff04' }}>${venueProfile.hourlyRate || 200}<span style={{ fontSize: '11px', color: '#94a3b8' }}>/小時</span></span>
+                        <span style={{ fontSize: '11px', color: '#475569' }}>小時制場租</span>
+                        <span style={{ fontSize: '15px', fontWeight: 900, color: '#15803d' }}>${venueProfile.hourlyRate || 200}<span style={{ fontSize: '11px', color: '#475569' }}>/小時</span></span>
                       </div>
                     </div>
                   </div>
@@ -1992,14 +2010,14 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                         <img src={venueProfile.coverImage} alt="詳情封面預覽" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.65 }} />
                       )}
                       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(13,19,31,0.98) 10%, rgba(13,19,31,0.35) 100%)', padding: '10px 12px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-                        <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>{venueProfile.name || '場館名稱'}</div>
-                        <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>{venue?.city || ''}{venue?.district || ''}{venue?.address || ''}</div>
+                        <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>{venueProfile.name || '場館名稱'}</div>
+                        <div style={{ fontSize: '10.5px', color: '#475569' }}>{venue?.city || ''}{venue?.district || ''}{venue?.address || ''}</div>
                       </div>
                     </div>
                     <div style={{ padding: '12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '12px' }}>
-                        <span style={{ fontWeight: 800, color: '#f8fafc' }}>場館／器材照片牆</span>
-                        <span style={{ fontWeight: 700, color: '#b4ff04' }}>共 {venueProfile.photos.length} 張</span>
+                        <span style={{ fontWeight: 800, color: '#0f172a' }}>場館／器材照片牆</span>
+                        <span style={{ fontWeight: 700, color: '#15803d' }}>共 {venueProfile.photos.length} 張</span>
                       </div>
                       <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '4px' }}>
                         {venueProfile.photos.length > 0 ? venueProfile.photos.map((src, idx) => (
@@ -2021,7 +2039,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               {isEditingProfile && (
               <button
                 type="submit"
-                style={{ background: '#b4ff04', color: '#0a1402', border: 'none', borderRadius: '6px', padding: '10px 18px', fontSize: '13px', fontWeight: 800, cursor: 'pointer', alignSelf: 'flex-start' }}
+                style={{ background: '#0f172a', color: '#ffffff', border: 'none', borderRadius: '6px', padding: '10px 18px', fontSize: '13px', fontWeight: 800, cursor: 'pointer', alignSelf: 'flex-start' }}
               >
                 儲存場館資料與照片
               </button>
@@ -2204,27 +2222,27 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             style={{
               width: '100%',
               maxWidth: '400px',
-              background: '#0a0a0a',
-              border: '1px solid #262626',
+              background: '#ffffff',
+              border: '1px solid #cbd5e1',
               borderRadius: '10px',
               padding: '24px',
-              color: '#f8fafc'
+              color: '#0f172a'
             }}
           >
-            <h3 style={{ margin: '0 0 10px', fontSize: '16px', fontWeight: 800, color: '#ffffff' }}>
+            <h3 style={{ margin: '0 0 10px', fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>
               確認設為整天公休日？
             </h3>
-            <p style={{ margin: '0 0 20px', fontSize: '13.5px', color: '#cbd5e1', lineHeight: 1.6 }}>
-              確定要將 <strong style={{ color: '#b4ff04' }}>{pendingHolidayConfirm}</strong> 設為公休日嗎？設定後，前台該日期所有時段將立即關閉不開放教練預約。
+            <p style={{ margin: '0 0 20px', fontSize: '13.5px', color: '#334155', lineHeight: 1.6 }}>
+              確定要將 <strong style={{ color: '#15803d' }}>{pendingHolidayConfirm}</strong> 設為公休日嗎？設定後，前台該日期所有時段將立即關閉不開放教練預約。
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 type="button"
                 onClick={() => setPendingHolidayConfirm(null)}
                 style={{
-                  background: '#171717',
-                  color: '#d4d4d4',
-                  border: '1px solid #333333',
+                  background: '#f1f5f9',
+                  color: '#334155',
+                  border: '1px solid #cbd5e1',
                   borderRadius: '6px',
                   padding: '8px 16px',
                   fontSize: '13px',
@@ -2238,8 +2256,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 type="button"
                 onClick={confirmAddClosedDate}
                 style={{
-                  background: '#b4ff04',
-                  color: '#0a1402',
+                  background: '#0f172a',
+                  color: '#ffffff',
                   border: 'none',
                   borderRadius: '6px',
                   padding: '8px 16px',
@@ -2263,11 +2281,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px'
         }}>
           <div style={{
-            width: '100%', maxWidth: '420px', background: '#0a0a0a',
+            width: '100%', maxWidth: '420px', background: '#ffffff',
             border: '1.5px solid #ef4444', borderRadius: '14px', padding: '24px',
             boxShadow: '0 24px 64px rgba(0,0,0,0.75)'
           }}>
-            <h3 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 800, color: '#f8fafc' }}>
+            <h3 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 800, color: '#0f172a' }}>
               請先修改預設密碼
             </h3>
             <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#f87171', fontWeight: 700, lineHeight: 1.6 }}>
@@ -2283,8 +2301,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   autoFocus
                   style={{
                     width: '100%', boxSizing: 'border-box', background: '#000000',
-                    border: '1px solid #263042', borderRadius: '8px',
-                    padding: '10px 38px 10px 12px', color: '#fff', fontSize: '13.5px'
+                    border: '1px solid #cbd5e1', borderRadius: '8px',
+                    padding: '10px 38px 10px 12px', color: '#0f172a', fontSize: '13.5px'
                   }}
                 />
                 <button
@@ -2292,7 +2310,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   onClick={() => setShowNewPasscode((v) => !v)}
                   style={{
                     position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)',
-                    background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '2px', display: 'flex'
+                    background: 'none', border: 'none', color: '#475569', cursor: 'pointer', padding: '2px', display: 'flex'
                   }}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -2319,8 +2337,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   placeholder="再次輸入新密碼以確認"
                   style={{
                     width: '100%', boxSizing: 'border-box', background: '#000000',
-                    border: '1px solid #263042', borderRadius: '8px',
-                    padding: '10px 38px 10px 12px', color: '#fff', fontSize: '13.5px'
+                    border: '1px solid #cbd5e1', borderRadius: '8px',
+                    padding: '10px 38px 10px 12px', color: '#0f172a', fontSize: '13.5px'
                   }}
                 />
                 <button
@@ -2328,7 +2346,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   onClick={() => setShowConfirmPasscode((v) => !v)}
                   style={{
                     position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)',
-                    background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '2px', display: 'flex'
+                    background: 'none', border: 'none', color: '#475569', cursor: 'pointer', padding: '2px', display: 'flex'
                   }}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -2353,7 +2371,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               <button
                 type="submit"
                 style={{
-                  background: '#b4ff04', color: '#0a1402', border: 'none', borderRadius: '8px',
+                  background: '#0f172a', color: '#ffffff', border: 'none', borderRadius: '8px',
                   padding: '10px 16px', fontSize: '13.5px', fontWeight: 900, cursor: 'pointer'
                 }}
               >
