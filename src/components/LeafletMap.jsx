@@ -10,6 +10,8 @@ export default function LeafletMap({
   selectedGym,
   onSelectGym,
   onOpenDetail,
+  onRequestLocate,
+  isLocating = false,
   focusTarget
 }) {
   const mapContainerRef = useRef(null);
@@ -291,8 +293,12 @@ export default function LeafletMap({
     map.flyTo([focusTarget.lat, focusTarget.lng], focusTarget.zoom || 13, { duration: 0.9 });
   }, [map, focusTarget]);
 
-  // 7. Handle re-center on user
-  const handleRecenter = () => {
+  // 7. Handle re-center on user (每次點擊都重新請求瀏覽器 GPS 定位)
+  const handleRecenter = async () => {
+    if (onRequestLocate) {
+      await onRequestLocate();
+      return;
+    }
     if (!map || !userLat || !userLng) return;
     map.flyTo([userLat, userLng], 14, { duration: 0.8 });
   };
@@ -369,7 +375,7 @@ export default function LeafletMap({
           }}
         >
           <Crosshair size={14} color="#ffffff" style={{ filter: 'drop-shadow(0 0 4px rgba(255, 255, 255, 0.8))' }} />
-          <span>定位</span>
+          <span>{isLocating ? '定位中...' : '定位'}</span>
         </button>
       </div>
     </div>

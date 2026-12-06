@@ -411,6 +411,7 @@ export default function App() {
         name: `我的即時 GPS 座標 (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`
       });
       setHasRealLocation(true);
+      setFocusTarget({ lat: pos.lat, lng: pos.lng, zoom: 14, _ts: Date.now() });
       setSelectedPresetLocId(null);
       setSelectedGym(null);
       setActiveCity('全部縣市');
@@ -966,6 +967,8 @@ export default function App() {
             selectedGym={selectedGym}
             onSelectGym={(gym) => setSelectedGym(gym)}
             onOpenDetail={(gym) => setDetailModalGym(gym)}
+            onRequestLocate={handleTriggerLocate}
+            isLocating={isLocating}
             focusTarget={focusTarget}
           />
         </section>
