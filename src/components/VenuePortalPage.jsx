@@ -702,7 +702,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div>
-              <h1 style={{ fontSize: '16px', fontWeight: 800, margin: 0, color: '#0f172a' }}>{venueDisplayTitle}</h1>
+              <h1 style={{ fontSize: '22px', fontWeight: 900, margin: 0, color: '#0f172a', letterSpacing: '0.02em' }}>{venueDisplayTitle}</h1>
               <div style={{ fontSize: '11.5px', color: '#475569', fontWeight: 600 }}>合作場館專屬管理後台</div>
             </div>
           </div>
