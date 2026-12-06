@@ -711,11 +711,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
       {/* Main Content */}
       <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '24px' }}>
-        {/* 頂部固定比例矮寬式廣告牆（全裝置鎖定 5:1 比例，絕不變形） */}
+        {/* 頂部固定比例廣告牆（對齊內容左右滿寬，全裝置鎖定 16:9 比例，絕不變形） */}
         <div
           style={{
             width: '100%',
-            aspectRatio: '5 / 1',
+            aspectRatio: '16 / 9',
             marginBottom: '20px',
             borderRadius: '10px',
             overflow: 'hidden',
@@ -732,40 +732,40 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
           <div
             style={{
               textAlign: 'center',
-              padding: '0 4%',
+              padding: '0 6%',
               userSelect: 'none'
             }}
           >
             <div
               style={{
-                fontSize: 'clamp(10px, 1.3cqw, 14px)',
+                fontSize: 'clamp(10px, 2.2cqw, 13px)',
                 letterSpacing: '0.18em',
                 color: '#94a3b8',
                 fontWeight: 700,
                 textTransform: 'uppercase',
-                marginBottom: '0.4cqw'
+                marginBottom: '6px'
               }}
             >
               GYMspot SPONSORED BANNER
             </div>
             <div
               style={{
-                fontSize: 'clamp(12px, 2.4cqw, 26px)',
+                fontSize: 'clamp(15px, 3.8cqw, 24px)',
                 fontWeight: 900,
                 color: '#ffffff',
                 letterSpacing: '0.04em'
               }}
             >
-              合作夥伴專屬廣告牆（固定 5 : 1 比例）
+              合作夥伴專屬廣告牆（固定 16 : 9 比例）
             </div>
             <div
               style={{
-                fontSize: 'clamp(9px, 1.15cqw, 13px)',
+                fontSize: 'clamp(11px, 2.1cqw, 13px)',
                 color: '#cbd5e1',
-                marginTop: '0.4cqw'
+                marginTop: '8px'
               }}
             >
-              建議圖片尺寸：1500 × 300 px（電腦與手機等比例縮放，不裁切不變形）
+              建議圖片尺寸：1920 × 1080 px（電腦與手機等比例縮放，不裁切不變形）
             </div>
           </div>
         </div>
