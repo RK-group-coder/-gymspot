@@ -129,6 +129,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   });
   const [pendingHolidayConfirm, setPendingHolidayConfirm] = useState(null);
   const [showPartnerTermsModal, setShowPartnerTermsModal] = useState(false);
+  const [showSitePreviewModal, setShowSitePreviewModal] = useState(false);
   const [blockSlotDate, setBlockSlotDate] = useState(() => {
     const d = new Date();
     return d.toISOString().slice(0, 10);
@@ -510,7 +511,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
       coverImage: venue.coverImage || '',
       photos: Array.isArray(venue.photos) ? venue.photos : []
     });
-  }, [venue?.id]);
+  }, [venue?.id, remoteVenue]);
 
   const readFileAsDataUrl = (file) =>
     new Promise((resolve) => {
@@ -720,9 +721,9 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
             borderRadius: '10px',
             overflow: 'hidden',
             position: 'relative',
-            border: '1px solid #cbd5e1',
-            background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #0f172a 100%)',
-            boxShadow: '0 4px 16px rgba(15, 23, 42, 0.08)',
+            border: '1px solid #262626',
+            background: '#000000',
+            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.16)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -732,48 +733,61 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
           <div
             style={{
               textAlign: 'center',
-              padding: '0 6%',
+              padding: '0 8%',
+              maxWidth: '900px',
               userSelect: 'none'
             }}
           >
             <div
               style={{
-                fontSize: 'clamp(10px, 2.2cqw, 13px)',
-                letterSpacing: '0.18em',
-                color: '#94a3b8',
+                fontSize: 'clamp(10px, 1.4cqw, 14px)',
+                letterSpacing: '0.2em',
+                color: '#a3a3a3',
                 fontWeight: 700,
                 textTransform: 'uppercase',
-                marginBottom: '6px'
+                marginBottom: '1.2cqw'
               }}
             >
-              GYMspot SPONSORED BANNER
+              GYM<span style={{ color: '#b4ff04' }}>spot</span> OFFICIAL NOTICE
             </div>
             <div
               style={{
-                fontSize: 'clamp(15px, 3.8cqw, 24px)',
+                fontSize: 'clamp(15px, 3.2cqw, 34px)',
                 fontWeight: 900,
                 color: '#ffffff',
-                letterSpacing: '0.04em'
+                letterSpacing: '0.04em',
+                lineHeight: 1.35
               }}
             >
-              合作夥伴專屬廣告牆（固定 16 : 9 比例）
+              感謝各位合作場館進駐肌動組 GYM<span style={{ color: '#b4ff04' }}>spot</span>
             </div>
             <div
               style={{
-                fontSize: 'clamp(11px, 2.1cqw, 13px)',
-                color: '#cbd5e1',
-                marginTop: '8px'
+                fontSize: 'clamp(11px, 1.55cqw, 17px)',
+                color: '#e5e5e5',
+                marginTop: '1.4cqw',
+                lineHeight: 1.75,
+                fontWeight: 500
               }}
             >
-              建議圖片尺寸：1920 × 1080 px（電腦與手機等比例縮放，不裁切不變形）
+              感謝貴場館的信任與支持，與我們一同打造更透明、便利的自由教練場租環境。
+              <br />
+              日後若有平台重要公告、功能更新或合作資訊，除了透過 Gmail 訊息通知外，亦會同步刊登於此版面，歡迎隨時留意。
             </div>
           </div>
         </div>
 
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #b8c1ce', marginBottom: '22px', flexWrap: 'wrap' }}>
+        <div style={{
+          display: isMobileView ? 'grid' : 'flex',
+          gridTemplateColumns: isMobileView ? 'repeat(3, minmax(0, 1fr))' : undefined,
+          gap: isMobileView ? '2px' : '8px',
+          borderBottom: '1px solid #b8c1ce',
+          marginBottom: '22px',
+          flexWrap: 'nowrap'
+        }}>
           {[
-            { key: 'bookings', label: `預約收件匣 (${bookings.length})${pendingCount > 0 ? ` · ${pendingCount} 待確認` : ''}` },
+            { key: 'bookings', label: `預約收件匣 (${bookings.length})${pendingCount > 0 && !isMobileView ? ` · ${pendingCount} 待確認` : ''}` },
             { key: 'schedule', label: '時段與休假管理' },
             { key: 'settings', label: '帳號與密碼設定' }
           ].map((tab) => {
@@ -788,9 +802,11 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   border: 'none',
                   borderBottom: active ? '2.5px solid #0f172a' : '2.5px solid transparent',
                   color: active ? '#0f172a' : '#475569',
-                  padding: '10px 16px',
-                  fontSize: '13.5px',
+                  padding: isMobileView ? '10px 4px' : '10px 16px',
+                  fontSize: isMobileView ? '12px' : '13.5px',
                   fontWeight: active ? 800 : 600,
+                  whiteSpace: 'nowrap',
+                  textAlign: 'center',
                   cursor: 'pointer'
                 }}
               >
@@ -1909,7 +1925,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     disabled={!isEditingProfile}
                     value={venueProfile.name}
                     onChange={(e) => setVenueProfile({ ...venueProfile, name: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#ffffff' : '#f1f5f9', border: isEditingProfile ? '1.5px solid #0f172a' : '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: '#0f172a', fontSize: '13px' }}
                   />
                 </div>
                 <div>
@@ -1919,7 +1935,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     disabled={!isEditingProfile}
                     value={venueProfile.brand}
                     onChange={(e) => setVenueProfile({ ...venueProfile, brand: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#ffffff' : '#f1f5f9', border: isEditingProfile ? '1.5px solid #0f172a' : '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: '#0f172a', fontSize: '13px' }}
                   />
                 </div>
                 <div>
@@ -1929,7 +1945,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     disabled={!isEditingProfile}
                     value={venueProfile.phone}
                     onChange={(e) => setVenueProfile({ ...venueProfile, phone: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#ffffff' : '#f1f5f9', border: isEditingProfile ? '1.5px solid #0f172a' : '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: '#0f172a', fontSize: '13px' }}
                   />
                 </div>
                 <div>
@@ -1940,7 +1956,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                     disabled={!isEditingProfile}
                     value={venueProfile.hourlyRate}
                     onChange={(e) => setVenueProfile({ ...venueProfile, hourlyRate: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px' }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#ffffff' : '#f1f5f9', border: isEditingProfile ? '1.5px solid #0f172a' : '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: '#0f172a', fontSize: '13px' }}
                   />
                 </div>
                 <div>
@@ -1967,21 +1983,39 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '5px' }}>場館介紹</label>
                   <textarea
-                    rows={3}
+                    ref={(el) => {
+                      if (el) {
+                        el.style.height = 'auto';
+                        el.style.height = `${Math.max(84, el.scrollHeight + 4)}px`;
+                      }
+                    }}
                     disabled={!isEditingProfile}
                     value={venueProfile.gymIntro}
-                    onChange={(e) => setVenueProfile({ ...venueProfile, gymIntro: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px', resize: 'vertical' }}
+                    onChange={(e) => {
+                      e.target.style.height = 'auto';
+                      e.target.style.height = `${Math.max(84, e.target.scrollHeight + 4)}px`;
+                      setVenueProfile({ ...venueProfile, gymIntro: e.target.value });
+                    }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#ffffff' : '#f1f5f9', border: isEditingProfile ? '1.5px solid #0f172a' : '1px solid #cbd5e1', borderRadius: '6px', padding: '10px 12px', color: '#0f172a', fontSize: '13px', lineHeight: 1.65, overflow: 'hidden', resize: 'none' }}
                   />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '5px' }}>給教練的話或規則</label>
                   <textarea
-                    rows={3}
+                    ref={(el) => {
+                      if (el) {
+                        el.style.height = 'auto';
+                        el.style.height = `${Math.max(84, el.scrollHeight + 4)}px`;
+                      }
+                    }}
                     disabled={!isEditingProfile}
                     value={venueProfile.coachIntro}
-                    onChange={(e) => setVenueProfile({ ...venueProfile, coachIntro: e.target.value })}
-                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#090d16' : '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '8px 10px', color: isEditingProfile ? '#fff' : '#cbd5e1', fontSize: '13px', resize: 'vertical' }}
+                    onChange={(e) => {
+                      e.target.style.height = 'auto';
+                      e.target.style.height = `${Math.max(84, e.target.scrollHeight + 4)}px`;
+                      setVenueProfile({ ...venueProfile, coachIntro: e.target.value });
+                    }}
+                    style={{ width: '100%', boxSizing: 'border-box', background: isEditingProfile ? '#ffffff' : '#f1f5f9', border: isEditingProfile ? '1.5px solid #0f172a' : '1px solid #cbd5e1', borderRadius: '6px', padding: '10px 12px', color: '#0f172a', fontSize: '13px', lineHeight: 1.65, overflow: 'hidden', resize: 'none' }}
                   />
                 </div>
               </div>
@@ -2041,24 +2075,42 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
               {/* 即時上架畫面預覽（2.47:1 卡片 & 3.7:1 詳情封面） */}
               <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: '14px' }}>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#1e293b', marginBottom: '10px' }}>
-                  即時上架畫面預覽
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#1e293b' }}>
+                    即時上架畫面預覽
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowSitePreviewModal(true)}
+                    style={{
+                      background: '#0f172a',
+                      border: 'none',
+                      color: '#ffffff',
+                      borderRadius: '8px',
+                      padding: '6px 14px',
+                      fontSize: '12.5px',
+                      fontWeight: 800,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    查看網站模擬介面
+                  </button>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', alignItems: 'start' }}>
-                  <div style={{ background: '#0d131f', border: '1.5px solid #15803d', borderRadius: '14px', overflow: 'hidden', maxWidth: '420px' }}>
+                  <div style={{ background: '#0d131f', border: '1.5px solid #b4ff04', borderRadius: '14px', overflow: 'hidden', maxWidth: '420px' }}>
                     <div style={{ position: 'relative', aspectRatio: '2.47 / 1', background: '#121927' }}>
                       {venueProfile.coverImage ? (
                         <img src={venueProfile.coverImage} alt="首頁卡片預覽" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                       ) : (
-                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '12px' }}>尚未設定首頁圖</div>
+                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '12px' }}>尚未設定首頁圖</div>
                       )}
                     </div>
                     <div style={{ padding: '12px 14px' }}>
-                      <div style={{ fontSize: '11px', color: '#475569' }}>{venue?.city || '台北市'} · {venue?.district || '大安區'}</div>
-                      <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>{venueProfile.name || '場館名稱'}</div>
+                      <div style={{ fontSize: '11px', color: '#94a3b8' }}>{venue?.city || '台北市'} · {venue?.district || '大安區'}</div>
+                      <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#ffffff', marginTop: '2px' }}>{venueProfile.name || '場館名稱'}</div>
                       <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#121927', padding: '7px 10px', borderRadius: '8px' }}>
-                        <span style={{ fontSize: '11px', color: '#475569' }}>小時制場租</span>
-                        <span style={{ fontSize: '15px', fontWeight: 900, color: '#15803d' }}>${venueProfile.hourlyRate || 200}<span style={{ fontSize: '11px', color: '#475569' }}>/小時</span></span>
+                        <span style={{ fontSize: '11px', color: '#94a3b8' }}>小時制場租</span>
+                        <span style={{ fontSize: '15px', fontWeight: 900, color: '#b4ff04' }}>${venueProfile.hourlyRate || 200}<span style={{ fontSize: '11px', color: '#94a3b8' }}>/小時</span></span>
                       </div>
                     </div>
                   </div>
@@ -2069,14 +2121,14 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                         <img src={venueProfile.coverImage} alt="詳情封面預覽" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.65 }} />
                       )}
                       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(13,19,31,0.98) 10%, rgba(13,19,31,0.35) 100%)', padding: '10px 12px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-                        <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a' }}>{venueProfile.name || '場館名稱'}</div>
-                        <div style={{ fontSize: '10.5px', color: '#475569' }}>{venue?.city || ''}{venue?.district || ''}{venue?.address || ''}</div>
+                        <div style={{ fontSize: '14px', fontWeight: 800, color: '#ffffff' }}>{venueProfile.name || '場館名稱'}</div>
+                        <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>{venue?.city || ''}{venue?.district || ''}{venue?.address || ''}</div>
                       </div>
                     </div>
                     <div style={{ padding: '12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '12px' }}>
-                        <span style={{ fontWeight: 800, color: '#0f172a' }}>場館／器材照片牆</span>
-                        <span style={{ fontWeight: 700, color: '#15803d' }}>共 {venueProfile.photos.length} 張</span>
+                        <span style={{ fontWeight: 800, color: '#ffffff' }}>場館／器材照片牆</span>
+                        <span style={{ fontWeight: 700, color: '#b4ff04' }}>共 {venueProfile.photos.length} 張</span>
                       </div>
                       <div style={{ display: 'flex', gap: '10px', overflowX: 'auto', paddingBottom: '4px' }}>
                         {venueProfile.photos.length > 0 ? venueProfile.photos.map((src, idx) => (
@@ -2084,7 +2136,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                             <img src={src} alt={`照片牆 ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                           </div>
                         )) : (
-                          <div style={{ flex: '0 0 190px', height: '134px', borderRadius: '12px', border: '1px dashed #243248', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '11px' }}>尚未上傳</div>
+                          <div style={{ flex: '0 0 190px', height: '134px', borderRadius: '12px', border: '1px dashed #243248', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '11px' }}>尚未上傳</div>
                         )}
                       </div>
                     </div>
@@ -2108,6 +2160,86 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
           </>
         )}
       </main>
+
+      {/* 主網站實際呈現介面參考彈窗 */}
+      {showSitePreviewModal && (
+        <div
+          onClick={() => setShowSitePreviewModal(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 99999,
+            background: 'rgba(0, 0, 0, 0.88)', backdropFilter: 'blur(6px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px 20px'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%', maxWidth: '960px', maxHeight: '90vh', overflowY: 'auto',
+              background: '#0a0a0a', border: '1.5px solid #b4ff04', borderRadius: '14px',
+              padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: '16px'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#f8fafc' }}>主網站實際呈現介面參考</h3>
+                <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#94a3b8' }}>以下為場館上架後於前台地圖、詳情頁與預約時段表的實際畫面</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSitePreviewModal(false)}
+                style={{ background: '#141414', border: '1px solid #334155', color: '#f8fafc', borderRadius: '8px', padding: '6px 12px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
+              >
+                關閉 ✕
+              </button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              <div>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#b4ff04', marginBottom: '10px', borderBottom: '1px solid #1e293b', paddingBottom: '6px' }}>
+                  手機版介面
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>1. 手機版地圖探索</div>
+                    <img src="/preview-mobile-1.jpg" alt="手機版地圖探索" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>2. 手機版場館清單</div>
+                    <img src="/preview-mobile-2.jpg" alt="手機版場館清單" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>3. 手機版場館詳情</div>
+                    <img src="/preview-mobile-3.jpg" alt="手機版場館詳情" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>4. 手機版預約課表</div>
+                    <img src="/preview-mobile-4.jpg" alt="手機版預約課表" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#b4ff04', marginBottom: '10px', borderBottom: '1px solid #1e293b', paddingBottom: '6px' }}>
+                  電腦版介面
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>1. 主網站地圖與場館清單</div>
+                    <img src="/preview-map.jpg" alt="電腦版地圖與場館清單" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>2. 場館詳情與照片牆</div>
+                    <img src="/preview-detail.jpg" alt="電腦版場館詳情與照片牆" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>3. 預約課表時段介面</div>
+                    <img src="/preview-booking.jpg" alt="電腦版預約課表時段介面" style={{ width: '100%', borderRadius: '10px', border: '1px solid #243248', display: 'block' }} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* GYMspot 合作場館服務條款（白紙黑字彈窗） */}
       {showPartnerTermsModal && (
