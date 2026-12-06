@@ -416,8 +416,15 @@ export default function App() {
       setSelectedGym(null);
       setActiveCity('全部縣市');
       setActiveDistrict('全部行政區');
+      setToastMessage('定位成功！已移動至您的目前位置');
+      setTimeout(() => setToastMessage(null), 3000);
     } catch (err) {
-      alert('無法取得目前定位：若您先前曾封鎖位置權限，請點擊網址列左側的設定圖示，將「位置」改為「允許」或「詢問」後再點一次定位。');
+      const isInApp = /FBAN|FBAV|Messenger|Line|Instagram/i.test(navigator.userAgent || '');
+      const msg = isInApp
+        ? '無法取得定位：App 內建瀏覽器（如 Messenger）通常未開放 GPS 權限，請改以 Safari 或 Chrome 開啟網頁。'
+        : '無法取得目前定位：請確認瀏覽器已允許 gymspot.space 存取位置權限後再試一次。';
+      setToastMessage(msg);
+      setTimeout(() => setToastMessage(null), 5500);
     } finally {
       setIsLocating(false);
     }

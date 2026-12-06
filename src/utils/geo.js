@@ -87,26 +87,36 @@ export function getCurrentPositionAsync() {
       reject(new Error("您的瀏覽器不支援 GPS 定位"));
       return;
     }
+    const handleSuccess = (position) => {
+      resolve({
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+        accuracy: position.coords.accuracy
+      });
+    };
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        resolve({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-          accuracy: position.coords.accuracy
-        });
-      },
+      handleSuccess,
       (error) => {
-        let msg = "無法取得位置";
         if (error.code === error.PERMISSION_DENIED) {
-          msg = "未取得定位權限，已切換為預設常用商圈";
-        } else if (error.code === error.POSITION_UNAVAILABLE) {
-          msg = "位置資訊不可用";
-        } else if (error.code === error.TIMEOUT) {
-          msg = "定位逾時";
+          reject(new Error("PERMISSION_DENIED"));
+          return;
         }
-        reject(new Error(msg));
+        // 高精度定位逾時或不可用時，自動改用一般網路／基地台定位重試
+        navigator.geolocation.getCurrentPosition(
+          handleSuccess,
+          (err2) => {
+            if (err2.code === err2.PERMISSION_DENIED) {
+              reject(new Error("PERMISSION_DENIED"));
+            } else if (err2.code === err2.TIMEOUT) {
+              reject(new Error("TIMEOUT"));
+            } else {
+              reject(new Error("UNAVAILABLE"));
+            }
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+        );
       },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 }
     );
   });
 }
