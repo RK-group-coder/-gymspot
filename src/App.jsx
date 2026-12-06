@@ -278,13 +278,31 @@ export default function App() {
     }
   };
 
-  // City Map Focus Coordinates
+  // City Map Focus Coordinates (全台 22 縣市完整座標)
   const CITY_COORDINATES = {
-    '台北市': { lat: 25.0428, lng: 121.5450, zoom: 13 },
-    '新北市': { lat: 25.0135, lng: 121.4645, zoom: 13 },
-    '台中市': { lat: 24.1508, lng: 120.6635, zoom: 13 },
-    '高雄市': { lat: 22.6698, lng: 120.3023, zoom: 13 },
-    '全部縣市': { lat: 24.5000, lng: 121.0000, zoom: 8 }
+    '台北市': { lat: 25.0428, lng: 121.5450, zoom: 12 },
+    '新北市': { lat: 25.0135, lng: 121.4645, zoom: 12 },
+    '基隆市': { lat: 25.1276, lng: 121.7392, zoom: 12 },
+    '桃園市': { lat: 24.9936, lng: 121.3010, zoom: 12 },
+    '新竹市': { lat: 24.8138, lng: 120.9675, zoom: 12 },
+    '新竹縣': { lat: 24.8387, lng: 121.0177, zoom: 12 },
+    '苗栗縣': { lat: 24.5602, lng: 120.8214, zoom: 11 },
+    '台中市': { lat: 24.1477, lng: 120.6736, zoom: 12 },
+    '彰化縣': { lat: 24.0518, lng: 120.5161, zoom: 12 },
+    '南投縣': { lat: 23.9609, lng: 120.9719, zoom: 11 },
+    '雲林縣': { lat: 23.7092, lng: 120.4313, zoom: 11 },
+    '嘉義市': { lat: 23.4801, lng: 120.4491, zoom: 13 },
+    '嘉義縣': { lat: 23.4518, lng: 120.2555, zoom: 11 },
+    '台南市': { lat: 22.9997, lng: 120.2270, zoom: 12 },
+    '高雄市': { lat: 22.6273, lng: 120.3014, zoom: 12 },
+    '屏東縣': { lat: 22.6762, lng: 120.4929, zoom: 11 },
+    '宜蘭縣': { lat: 24.7021, lng: 121.7378, zoom: 11 },
+    '花蓮縣': { lat: 23.9872, lng: 121.6016, zoom: 11 },
+    '台東縣': { lat: 22.7583, lng: 121.1444, zoom: 11 },
+    '澎湖縣': { lat: 23.5712, lng: 119.5793, zoom: 12 },
+    '金門縣': { lat: 24.4493, lng: 118.3767, zoom: 12 },
+    '連江縣': { lat: 26.1505, lng: 119.9499, zoom: 12 },
+    '全部縣市': { lat: 23.8500, lng: 120.9500, zoom: 8 }
   };
 
   // Dynamic City List with venue count marked on the left
@@ -337,8 +355,25 @@ export default function App() {
     setActiveCity(cityName);
     setActiveDistrict('全部行政區');
     setSelectedGym(null);
-    if (CITY_COORDINATES[cityName]) {
-      setFocusTarget(CITY_COORDINATES[cityName]);
+    const normCity = (cityName || '').replace(/^臺/, '台').trim();
+    if (cityName === '全部縣市') {
+      setFocusTarget({ ...CITY_COORDINATES['全部縣市'], _ts: Date.now() });
+      return;
+    }
+    const cityGyms = gyms.filter(
+      (g) => (g.city || '').replace(/^臺/, '台').trim() === normCity && Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lng))
+    );
+    if (cityGyms.length === 1) {
+      setFocusTarget({ lat: Number(cityGyms[0].lat), lng: Number(cityGyms[0].lng), zoom: 13, _ts: Date.now() });
+    } else if (cityGyms.length > 1) {
+      const avgLat = cityGyms.reduce((sum, g) => sum + Number(g.lat), 0) / cityGyms.length;
+      const avgLng = cityGyms.reduce((sum, g) => sum + Number(g.lng), 0) / cityGyms.length;
+      setFocusTarget({ lat: avgLat, lng: avgLng, zoom: 12, _ts: Date.now() });
+    } else if (CITY_COORDINATES[normCity]) {
+      setFocusTarget({ ...CITY_COORDINATES[normCity], _ts: Date.now() });
+    } else {
+      const fallback = getCityCenter(normCity);
+      setFocusTarget({ lat: fallback.lat, lng: fallback.lng, zoom: 12, _ts: Date.now() });
     }
   };
 
