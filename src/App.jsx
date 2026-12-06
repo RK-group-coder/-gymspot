@@ -36,16 +36,8 @@ import {
 } from 'lucide-react';
 
 export default function App() {
-  // Master Gyms List (supports dynamic additions from registration form and admin approval)
-  const [gyms, setGyms] = useState(() => {
-    try {
-      const approved = getApprovedGyms();
-      if (Array.isArray(approved) && approved.length > 0) {
-        return approved;
-      }
-    } catch (e) {}
-    return [];
-  });
+  // Master Gyms List (loaded directly from Supabase so all gyms appear together)
+  const [gyms, setGyms] = useState([]);
 
   useEffect(() => {
     const resolveCoords = (g, existing) => {
