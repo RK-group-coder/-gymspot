@@ -54,8 +54,63 @@ export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
   const [cardCvc, setCardCvc] = useState('888');
   const [agreedTerms, setAgreedTerms] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
 
   const plan = PLANS.find((p) => p.id === selected) || PLANS[1];
+
+  const handleNewebPayCheckout = async () => {
+    if (isProcessing) return;
+    setIsProcessing(true);
+    setPaymentError('');
+    try {
+      let coachEmail = 'official@gymspot.space';
+      let coachId = 'A1001';
+      try {
+        const savedProfile = JSON.parse(localStorage.getItem('gymspot_coach_profile') || 'null');
+        if (savedProfile?.email) coachEmail = savedProfile.email;
+        if (savedProfile?.coachId) coachId = savedProfile.coachId;
+      } catch {}
+
+      const res = await fetch('/api/newebpay-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          planId: plan.id,
+          email: coachEmail,
+          coachId
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.actionUrl || !data?.TradeInfo) {
+        setPaymentError(data?.error || '無法建立藍新金流交易，請稍後再試。');
+        setIsProcessing(false);
+        return;
+      }
+
+      // 建立隱藏表單以 POST 跳轉至藍新金流安全結帳頁
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = data.actionUrl;
+      const fields = {
+        MerchantID: data.MerchantID,
+        TradeInfo: data.TradeInfo,
+        TradeSha: data.TradeSha,
+        Version: data.Version || '2.0'
+      };
+      Object.entries(fields).forEach(([k, v]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = k;
+        input.value = v;
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
+    } catch {
+      setPaymentError('金流連線異常，請檢查網路後重試。');
+      setIsProcessing(false);
+    }
+  };
 
   const handlePaymentSubmit = (e) => {
     e.preventDefault();
@@ -80,7 +135,7 @@ export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 20px;
+          padding: 20px;            
         }
         .topup-dialog {
           width: 100%;
@@ -346,16 +401,32 @@ export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
             </div>
 
             {/* Primary CTA */}
+            {paymentError && (
+              <div style={{
+                marginBottom: '10px',
+                padding: '9px 12px',
+                borderRadius: '8px',
+                background: 'rgba(239, 68, 68, 0.14)',
+                border: '1px solid rgba(239, 68, 68, 0.4)',
+                color: '#f87171',
+                fontSize: '12.5px',
+                fontWeight: 600
+              }}>
+                {paymentError}
+              </div>
+            )}
+
             <button
               id="topup-confirm-btn"
               type="button"
-              onClick={() => setCheckoutStep(true)}
+              disabled={isProcessing}
+              onClick={handleNewebPayCheckout}
               style={{
                 width: '100%',
                 height: '46px',
                 borderRadius: '10px',
                 border: 'none',
-                cursor: 'pointer',
+                cursor: isProcessing ? 'wait' : 'pointer',
                 background: '#b4ff04',
                 color: '#000000',
                 fontWeight: 800,
@@ -363,10 +434,11 @@ export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '6px'
+                gap: '6px',
+                opacity: isProcessing ? 0.7 : 1
               }}
             >
-              <span>信用卡付款 NT$ {plan.price}</span>
+              <span>{isProcessing ? '正在跳轉至藍新金流...' : `前往安全付款 NT$ ${plan.price}`}</span>
             </button>
 
             {/* Footer with Terms link */}
@@ -379,7 +451,7 @@ export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
               lineHeight: 1.6
             }}>
               <div>
-                新台幣 (TWD) 計價 · 支援 Visa / MasterCard / JCB 一次付清，付款完成立即開通額度。
+                新台幣 (TWD) 計價 · 由藍新金流 NewebPay 加密交易，支援信用卡、Apple Pay、Google Pay、ATM 轉帳與台灣 Pay。
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
                 <span>購買 7 日內未使用可全額退刷 · 客服信箱 official@gymspot.space</span>
@@ -710,8 +782,8 @@ export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
                   {isProcessing
                     ? '安全授權處理中...'
                     : agreedTerms
-                    ? `確認授權付款 NT$ ${plan.price}`
-                    : '請先勾選同意服務條款與退費政策'}
+                      ? `確認授權付款 NT$ ${plan.price}`
+                      : '請先勾選同意服務條款與退費政策'}
                 </span>
               </button>
             </form>

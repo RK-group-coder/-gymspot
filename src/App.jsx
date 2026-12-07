@@ -208,6 +208,36 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState(null);
   const [mobileTab, setMobileTab] = useState('split'); // 'split', 'list', 'map'
 
+  // 處理藍新金流付款完成導回 (?payment=success / ?payment=failed)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const paymentStatus = params.get('payment');
+      if (!paymentStatus) return;
+
+      if (paymentStatus === 'success') {
+        const orderNo = params.get('orderNo') || '';
+        const pts = Number(params.get('pts') || 0);
+        const amt = Number(params.get('amt') || 0);
+        const processedKey = 'gymspot_processed_newebpay_orders_v1';
+        const processed = JSON.parse(localStorage.getItem(processedKey) || '[]');
+        if (orderNo && !processed.includes(orderNo) && pts > 0) {
+          processed.push(orderNo);
+          localStorage.setItem(processedKey, JSON.stringify(processed));
+          setPoints((prev) => prev + pts);
+          setToastMessage(`藍新金流付款成功！已新增 ${Math.floor(pts / 30)} 次預約額度（NT$ ${amt}，訂單 #${orderNo}）`);
+          setTimeout(() => setToastMessage(null), 5500);
+        }
+      } else if (paymentStatus === 'failed') {
+        const msg = params.get('msg') || '付款未完成或已取消';
+        setToastMessage(`付款未完成：${msg}`);
+        setTimeout(() => setToastMessage(null), 5000);
+      }
+
+      window.history.replaceState({}, '', window.location.pathname || '/');
+    } catch {}
+  }, []);
+
   // Supabase Google Auth Session Listener
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
