@@ -53,12 +53,16 @@ export default async function handler(req, res) {
       Amt: String(plan.amount),
       ItemDesc: plan.name,
       Email: (email || 'official@gymspot.space').trim(),
+      EmailModify: '1',
       ReturnURL: `${origin}/api/newebpay-return`,
       NotifyURL: `${origin}/api/newebpay-notify`,
       ClientBackURL: `${origin}/`,
-      OrderComment: `${coachId || 'A1001'}|${plan.points}|${plan.amount}`,
+      OrderComment: `會員編號：${coachId || 'A1001'}`,
       CREDIT: '1',
       VACC: '1',
+      APPLEPAY: '1',
+      ANDROIDPAY: '1',
+      SAMSUNGPAY: '1',
     });
 
     const tradeInfoHex = encryptTradeInfo(params.toString(), hashKey, hashIV);
