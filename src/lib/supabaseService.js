@@ -77,6 +77,95 @@ export async function fetchGymApplicationsFromSupabase() {
   }
 }
 
+export async function fetchApprovedGymsLiteFromSupabase() {
+  // 1. Try Vercel Edge-cached /api/gyms first (~30-80ms in production)
+  try {
+    const res = await fetch('/api/gyms');
+    const ct = res.headers.get('content-type') || '';
+    if (res.ok && ct.includes('application/json')) {
+      const json = await res.json();
+      if (Array.isArray(json?.gyms) && json.gyms.length > 0) {
+        return json.gyms;
+      }
+    }
+  } catch {
+    // Fallback to direct Supabase query (e.g. local Vite dev server)
+  }
+
+  // 2. Direct ultra-lightweight Supabase query (~2.7 KB with Storage URLs)
+  try {
+    const { data, error } = await supabase
+      .from('gym_applications')
+      .select('id, status, name, short_name, city, district, address, lat, lng, phone, email, hourly_rate, gym_intro, coach_intro, cover_image, available_schedule, created_at')
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false });
+    if (error || !data) return null;
+    return data.map((r) => {
+      const rawCover = typeof r.cover_image === 'string' ? r.cover_image : '';
+      const isFastUrl = rawCover.startsWith('https://') || rawCover.startsWith('http://') || rawCover.startsWith('/');
+      return {
+        id: r.id,
+        status: r.status,
+        name: r.name,
+        shortName: r.short_name || r.name,
+        brand: r.short_name || r.name,
+        city: r.city,
+        district: r.district,
+        address: r.address,
+        lat: r.lat ?? null,
+        lng: r.lng ?? null,
+        phone: r.phone,
+        email: r.email,
+        hourlyRate: r.hourly_rate,
+        pricing: { hourlyRate: r.hourly_rate, offPeakPerHour: r.hourly_rate, peakPerHour: r.hourly_rate },
+        gymIntro: r.gym_intro,
+        coachIntro: r.coach_intro,
+        coverImage: isFastUrl ? rawCover : '',
+        _needsCover: !isFastUrl && rawCover.startsWith('data:image/'),
+        photos: [],
+        availableSchedule: r.available_schedule || {}
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchGymCoversByIdsFromSupabase(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) return {};
+  try {
+    const { data, error } = await supabase
+      .from('gym_applications')
+      .select('id, cover_image')
+      .in('id', ids);
+    if (error || !data) return {};
+    const map = {};
+    for (const r of data) {
+      if (r.cover_image && !r.cover_image.startsWith('blob:')) {
+        map[r.id] = r.cover_image;
+      }
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+export async function fetchGymPhotosByIdFromSupabase(id) {
+  if (!id) return [];
+  try {
+    const { data, error } = await supabase
+      .from('gym_applications')
+      .select('photos')
+      .eq('id', id)
+      .maybeSingle();
+    if (error || !data) return [];
+    return Array.isArray(data.photos) ? data.photos : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchGymByIdFromSupabase(id) {
   if (!id) return null;
   try {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { uploadGymImageToStorage } from '../lib/imageStorage';
 import {
   ArrowLeft,
   Lock,
@@ -513,12 +514,15 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
     });
   }, [venue?.id, remoteVenue]);
 
-  const readFileAsDataUrl = (file) =>
-    new Promise((resolve) => {
+  const readFileAsDataUrl = async (file) => {
+    const uploaded = await uploadGymImageToStorage(file, venueId || 'venue', 1200, 0.8);
+    if (uploaded) return uploaded;
+    return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);
       reader.readAsDataURL(file);
     });
+  };
 
   const handleSaveVenueProfile = async (e) => {
     e.preventDefault();

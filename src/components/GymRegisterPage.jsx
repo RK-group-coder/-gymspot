@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { uploadGymImageToStorage } from '../lib/imageStorage';
 import { 
   Building2, 
   FileSpreadsheet, 
@@ -230,45 +231,8 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
 
   const [photoUploadError, setPhotoUploadError] = useState('');
 
-  const compressImageFile = (file, maxDimension = 1400, quality = 0.82) => {
-    return new Promise((resolve) => {
-      if (
-        /\.(heic|heif)$/i.test(file.name || '') ||
-        file.type === 'image/heic' ||
-        file.type === 'image/heif'
-      ) {
-        resolve(null);
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          let { width, height } = img;
-          if (width > maxDimension || height > maxDimension) {
-            if (width >= height) {
-              height = Math.round((height * maxDimension) / width);
-              width = maxDimension;
-            } else {
-              width = Math.round((width * maxDimension) / height);
-              height = maxDimension;
-            }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
-          resolve(compressedDataUrl);
-        };
-        img.onerror = () => resolve(null);
-        img.src = ev.target?.result;
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(file);
-    });
-  };
+  const compressImageFile = (file, maxDimension = 1200, quality = 0.8) =>
+    uploadGymImageToStorage(file, 'register', maxDimension, quality);
 
   const processNewPhotos = async (files) => {
     if (!files || files.length === 0) return;
@@ -298,7 +262,9 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
         preview: await compressImageFile(file)
       }))
     );
-    const validPhotos = results.filter((p) => p.preview && p.preview.startsWith('data:image/'));
+    const validPhotos = results.filter(
+      (p) => p.preview && (p.preview.startsWith('https://') || p.preview.startsWith('http://') || p.preview.startsWith('data:image/'))
+    );
     const failedCount = results.length - validPhotos.length;
     if (failedCount > 0) {
       setPhotoUploadError(
@@ -325,7 +291,10 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
       return;
     }
     const compressedPreview = await compressImageFile(file);
-    if (!compressedPreview || !compressedPreview.startsWith('data:image/')) {
+    if (
+      !compressedPreview ||
+      (!compressedPreview.startsWith('https://') && !compressedPreview.startsWith('http://') && !compressedPreview.startsWith('data:image/'))
+    ) {
       setPhotoUploadError('不支援此圖片格式（如 iPhone HEIC），請改傳 JPG 或 PNG。');
       return;
     }

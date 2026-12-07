@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, lazy } from 'react';
 import Navbar from './components/Navbar';
 import { TAIWAN_DISTRICTS } from './utils/geo';
 import CoachMapFilter from './components/CoachMapFilter';
@@ -11,15 +11,22 @@ import CoachProModal from './components/CoachProModal';
 import ProfileModal from './components/ProfileModal';
 import TermsModal from './components/TermsModal';
 import TopUpModal from './components/TopUpModal';
-import MyBookingsPage from './components/MyBookingsPage';
-import AboutPage from './components/AboutPage';
-import GymRegisterPage from './components/GymRegisterPage';
-import AdminDashboard from './components/AdminDashboard';
-import VenuePortalPage from './components/VenuePortalPage';
 import AuthModal from './components/AuthModal';
 import { LegalDocumentPage, isLegalRoute } from './components/LegalPages';
+
+// Code-split heavy secondary pages so the main map page loads much faster
+const MyBookingsPage = lazy(() => import('./components/MyBookingsPage'));
+const AboutPage = lazy(() => import('./components/AboutPage'));
+const GymRegisterPage = lazy(() => import('./components/GymRegisterPage'));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
+const VenuePortalPage = lazy(() => import('./components/VenuePortalPage'));
 import { supabase } from './lib/supabase';
-import { fetchGymApplicationsFromSupabase, updateGymCoordsInSupabase } from './lib/supabaseService';
+import {
+  fetchApprovedGymsLiteFromSupabase,
+  fetchGymCoversByIdsFromSupabase,
+  fetchGymPhotosByIdFromSupabase,
+  updateGymCoordsInSupabase
+} from './lib/supabaseService';
 import { isCoordValidForCity, getCachedGeocode, getCityCenter, geocodeTaiwanAddress } from './utils/geocode';
 import { INITIAL_GYMS, PRESET_LOCATIONS } from './data/mockGyms';
 import { calculateDistanceKm, getCurrentPositionAsync } from './utils/geo';
@@ -36,8 +43,17 @@ import {
 } from 'lucide-react';
 
 export default function App() {
-  // Master Gyms List (loaded directly from Supabase so all gyms appear together)
-  const [gyms, setGyms] = useState([]);
+  // Master Gyms List (instant localStorage cache + Vercel Edge/Supabase fast query)
+  const [gyms, setGyms] = useState(() => {
+    try {
+      const cached = localStorage.getItem('gymspot_gyms_lite_cache_v2');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return [];
+  });
 
   useEffect(() => {
     const resolveCoords = (g, existing) => {
@@ -70,21 +86,21 @@ export default function App() {
       }
     };
 
-    fetchGymApplicationsFromSupabase()
-      .then((rows) => {
-        if (!Array.isArray(rows) || rows.length === 0) return;
-        const approvedRows = rows.filter((r) => r.status === 'approved');
-        if (approvedRows.length === 0) return;
+    fetchApprovedGymsLiteFromSupabase()
+      .then((approvedRows) => {
+        if (!Array.isArray(approvedRows) || approvedRows.length === 0) return;
         const toGeocode = [];
         setGyms((prev) => {
-          const map = new Map(prev.map((g) => [g.id, g]));
-          approvedRows.forEach((g) => {
-            const existing = map.get(g.id);
+          const prevMap = new Map(prev.map((g) => [g.id, g]));
+          const nextList = approvedRows.map((g) => {
+            const existing = prevMap.get(g.id);
             const rate = g.pricing?.hourlyRate || g.hourlyRate || g.hourly_rate || existing?.pricing?.hourlyRate || 200;
             const resolved = resolveCoords(g, existing);
             const merged = {
               ...existing,
               ...g,
+              coverImage: g.coverImage || existing?.coverImage || '',
+              photos: existing?.photos?.length ? existing.photos : (g.photos || []),
               lat: resolved.lat,
               lng: resolved.lng,
               _needsGeocode: resolved.needsGeocode,
@@ -100,10 +116,36 @@ export default function App() {
               }
             };
             if (resolved.needsGeocode) toGeocode.push(merged);
-            map.set(g.id, merged);
+            return merged;
           });
-          return Array.from(map.values());
+          try {
+            // Only cache lightweight URLs in localStorage (skip huge legacy base64 strings)
+            const liteCache = nextList.map(({ photos, ...rest }) => ({
+              ...rest,
+              coverImage:
+                rest.coverImage && !rest.coverImage.startsWith('data:image/')
+                  ? rest.coverImage
+                  : '',
+              photos: []
+            }));
+            localStorage.setItem('gymspot_gyms_lite_cache_v2', JSON.stringify(liteCache));
+          } catch {}
+          return nextList;
         });
+
+        // Stage 2: Only fetch covers in background for gyms that still lack a fast Storage URL
+        const missingCoverIds = approvedRows
+          .filter((g) => g._needsCover || !g.coverImage)
+          .map((g) => g.id);
+        if (missingCoverIds.length > 0) {
+          fetchGymCoversByIdsFromSupabase(missingCoverIds).then((coverMap) => {
+            if (!coverMap || Object.keys(coverMap).length === 0) return;
+            setGyms((prev) =>
+              prev.map((g) => (coverMap[g.id] ? { ...g, coverImage: coverMap[g.id], _needsCover: false } : g))
+            );
+          });
+        }
+
         if (toGeocode.length > 0) {
           geocodeMissingGyms(toGeocode);
         }
@@ -132,6 +174,27 @@ export default function App() {
   const [selectedGym, setSelectedGym] = useState(null);
   const [detailModalGym, setDetailModalGym] = useState(null);
   const [detailModalMode, setDetailModalMode] = useState('view');
+
+  // Lazy-load full gallery photos only when user opens a gym's detail modal
+  useEffect(() => {
+    if (!detailModalGym?.id) return;
+    if (Array.isArray(detailModalGym.photos) && detailModalGym.photos.length > 0) return;
+
+    let cancelled = false;
+    fetchGymPhotosByIdFromSupabase(detailModalGym.id).then((photos) => {
+      if (cancelled || !Array.isArray(photos) || photos.length === 0) return;
+      setDetailModalGym((prev) =>
+        prev && prev.id === detailModalGym.id ? { ...prev, photos } : prev
+      );
+      setGyms((prev) =>
+        prev.map((g) => (g.id === detailModalGym.id ? { ...g, photos } : g))
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [detailModalGym?.id]);
   const [bookingModalGym, setBookingModalGym] = useState(null);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [isMonetizationModalOpen, setIsMonetizationModalOpen] = useState(false);

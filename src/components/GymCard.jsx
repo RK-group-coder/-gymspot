@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { 
   Navigation, 
   Calendar,
@@ -38,19 +38,37 @@ export default function GymCard({
     >
 
       {/* Top Image + Distance Badge */}
-      <div style={{ position: 'relative', height: '170px', overflow: 'hidden' }}>
-        <img
-          src={gym.coverImage}
-          alt={gym.name}
-          style={{
+      <div style={{ position: 'relative', height: '170px', overflow: 'hidden', background: '#11161f' }}>
+        {gym.coverImage && !gym.coverImage.startsWith('blob:') ? (
+          <img
+            src={gym.coverImage}
+            alt={gym.name}
+            loading="lazy"
+            decoding="async"
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transition: 'transform 0.4s ease'
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.06)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
+          />
+        ) : (
+          <div style={{
             width: '100%',
             height: '100%',
-            objectFit: 'cover',
-            transition: 'transform 0.4s ease'
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.06)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
-        />
+            background: 'linear-gradient(110deg, #131922 8%, #1d2633 18%, #131922 33%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#475569',
+            fontSize: '12px',
+            fontWeight: 600
+          }}>
+            GYMspot
+          </div>
+        )}
         <div style={{
           position: 'absolute',
           inset: 0,
