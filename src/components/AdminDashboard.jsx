@@ -27,6 +27,7 @@ import {
   X
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import AdminSocialCenter from './AdminSocialCenter';
 import { ensureVenuePortalCreds, getVenuePortalCreds } from '../utils/venuePortalStore';
 import {
   fetchGymApplicationsFromSupabase,
@@ -361,6 +362,22 @@ export default function AdminDashboard({ onNavigateHome }) {
                   }}
                 >
                   會員專區
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminSection('social')}
+                  style={{
+                    background: adminSection === 'social' ? '#1e293b' : 'transparent',
+                    color: adminSection === 'social' ? '#b4ff04' : '#94a3b8',
+                    border: 'none',
+                    borderRadius: '4px',
+                    padding: '5px 12px',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  ✨ 社群發文
                 </button>
               </div>
             </div>
@@ -1005,7 +1022,9 @@ export default function AdminDashboard({ onNavigateHome }) {
               </div>
             </div>
           );
-        })() : (
+        })() : adminSection === 'social' ? (
+          <AdminSocialCenter applications={applications} />
+        ) : (
         <>
         {/* Stats Grid */}
         <div style={{

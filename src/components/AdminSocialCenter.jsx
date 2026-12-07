@@ -1,0 +1,942 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Sparkles,
+  Send,
+  Calendar,
+  Copy,
+  Check,
+  Trash2,
+  Upload,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
+  ChevronDown,
+  ChevronUp,
+  Image as ImageIcon
+} from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { uploadGymImageToStorage } from '../lib/imageStorage';
+
+const LOCAL_POSTS_KEY = 'gymspot_social_posts_v1';
+
+export default function AdminSocialCenter({ applications = [] }) {
+  const approvedGyms = useMemo(
+    () => applications.filter((a) => a.status === 'approved'),
+    [applications]
+  );
+
+  const availableCities = useMemo(() => {
+    const set = new Set(approvedGyms.map((g) => g.city).filter(Boolean));
+    return Array.from(set);
+  }, [approvedGyms]);
+
+  // API readiness status
+  const [apiStatus, setApiStatus] = useState({
+    checked: false,
+    geminiConfigured: false,
+    igConfigured: false,
+    threadsConfigured: false
+  });
+  const [showSetupGuide, setShowSetupGuide] = useState(false);
+
+  // Generator controls
+  const [mode, setMode] = useState('gym_spotlight'); // gym_spotlight | city_roundup | coach_tips | custom
+  const [selectedGymId, setSelectedGymId] = useState('');
+  const [selectedCity, setSelectedCity] = useState('');
+  const [tone, setTone] = useState('energetic'); // energetic | casual | professional
+  const [customTopic, setCustomTopic] = useState('');
+
+  // Draft content
+  const [imageUrl, setImageUrl] = useState('');
+  const [igCaption, setIgCaption] = useState('');
+  const [threadsText, setThreadsText] = useState('');
+  const [postToIg, setPostToIg] = useState(true);
+  const [postToThreads, setPostToThreads] = useState(true);
+  const [scheduledAt, setScheduledAt] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    d.setHours(20, 0, 0, 0);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  });
+
+  // UI states
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [isUploadingImg, setIsUploadingImg] = useState(false);
+  const [copiedField, setCopiedField] = useState('');
+  const [feedback, setFeedback] = useState(null); // { type: 'success' | 'error' | 'info', text }
+
+  // Queue / History
+  const [posts, setPosts] = useState([]);
+  const [loadingPosts, setLoadingPosts] = useState(false);
+
+  const selectedGym = useMemo(
+    () => approvedGyms.find((g) => g.id === selectedGymId) || approvedGyms[0] || null,
+    [approvedGyms, selectedGymId]
+  );
+
+  // Initialize default gym & city
+  useEffect(() => {
+    if (!selectedGymId && approvedGyms.length > 0) {
+      setSelectedGymId(approvedGyms[0].id);
+      if (approvedGyms[0].coverImage && !imageUrl) {
+        setImageUrl(approvedGyms[0].coverImage);
+      }
+    }
+    if (!selectedCity && availableCities.length > 0) {
+      setSelectedCity(availableCities[0]);
+    }
+  }, [approvedGyms, availableCities]);
+
+  // Sync image when changing selected gym
+  useEffect(() => {
+    if (mode === 'gym_spotlight' && selectedGym?.coverImage) {
+      setImageUrl(selectedGym.coverImage);
+    }
+  }, [selectedGym?.id, mode]);
+
+  // Check API status & load posts
+  useEffect(() => {
+    fetch('/api/social-publish')
+      .then((r) => (r.ok && (r.headers.get('content-type') || '').includes('application/json') ? r.json() : null))
+      .then((data) => {
+        if (data) {
+          setApiStatus({ checked: true, ...data });
+        } else {
+          setApiStatus((prev) => ({ ...prev, checked: true }));
+        }
+      })
+      .catch(() => setApiStatus((prev) => ({ ...prev, checked: true })));
+
+    loadPosts();
+  }, []);
+
+  const loadPosts = async () => {
+    setLoadingPosts(true);
+    try {
+      const { data, error } = await supabase
+        .from('social_posts')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (!error && Array.isArray(data)) {
+        setPosts(data);
+        setLoadingPosts(false);
+        return;
+      }
+    } catch {}
+    // Fallback to localStorage if social_posts table not created yet
+    try {
+      const raw = localStorage.getItem(LOCAL_POSTS_KEY);
+      if (raw) setPosts(JSON.parse(raw));
+    } catch {}
+    setLoadingPosts(false);
+  };
+
+  const buildLocalFallbackCopy = () => {
+    if (mode === 'gym_spotlight' && selectedGym) {
+      const rate = selectedGym.hourlyRate || selectedGym.pricing?.hourlyRate || 200;
+      return {
+        igCaption: `自由教練找場地不再碰壁！🔥\n今天帶大家看這間位在【${selectedGym.city}${selectedGym.district}】的寶藏場租健身房——「${selectedGym.name}」！\n\n✅ 公開透明場租：NT$ ${rate} / 小時（免綁長約）\n✅ 地點方便：${selectedGym.address || `${selectedGym.city}${selectedGym.district}`}\n✅ 特色亮點：${selectedGym.gymIntro || '空間寬敞、自由重量與器械齊全，一對一教學超順手'}\n\n想直接看這週還有哪些空檔時段？\n點擊主頁連結立即預約 👉 gymspot.space\n\n#自由教練 #健身房場租 #一對一教練 #${selectedGym.city}健身房 #${selectedGym.district}健身 #肌動組 #GYMspot #健身教學`,
+        threadsText: `在${selectedGym.city}${selectedGym.district}跑課的自由教練有去過「${selectedGym.name}」嗎？\n\n每小時只要 NT$${rate}、免綁長約，線上直接看空檔就能預約。\n\n大家平常挑場租健身房，最在意的是價格、器材還是交通位置？\n\n看完整場館地圖 👉 gymspot.space`
+      };
+    }
+    if (mode === 'city_roundup') {
+      const cityGyms = approvedGyms.filter((g) => !selectedCity || g.city === selectedCity);
+      const list = cityGyms
+        .slice(0, 5)
+        .map((g) => `📍 ${g.name}（${g.district}）— NT$${g.hourlyRate || 200}/時`)
+        .join('\n');
+      return {
+        igCaption: `【${selectedCity || '全台'}自由教練場租懶人包】建議先收藏！📌\n還在一個一個私訊問場租價錢嗎？肌動組 GYMspot 幫你全部整理好了：\n\n${list || '📍 全台多間精選場租健身房 NT$150/時起'}\n\n不用綁月費、價格 100% 公開透明，打開地圖就能線上預約未來 7 天時段！\n👉 立即查看：gymspot.space\n\n#自由教練 #健身房場租 #${selectedCity || '台灣'}健身房 #肌動組 #GYMspot`,
+        threadsText: `整理了${selectedCity || '全台'}免綁約的場租健身房，每小時 NT$150 起就能帶學生上課，不用再一間一間私訊問空檔了。\n\n自由教練們目前最希望我們再多開發哪個縣市的合作場館？留言許願 👇\ngymspot.space`
+      };
+    }
+    return {
+      igCaption: `自由教練最常踩的場租地雷，你中了幾個？💡\n\n${customTopic || '1️⃣ 綁長約壓力大，淡季固定成本吃掉利潤\n2️⃣ 額外收學員人頭費，報價不好跟學生解釋\n3️⃣ 臨時要改時間找不到空檔'}\n\n用 肌動組 GYMspot，全台合作場租健身房價格透明、單次線上預約，讓你專心把課教好！\n👉 立即體驗：gymspot.space\n\n#自由教練 #健身教練 #健身房場租 #肌動組 #GYMspot`,
+      threadsText: `${customTopic || '當自由教練之後才發現，找一個「免綁約、價格透明、學生來上課不尷尬」的場地有多重要。'}\n\n你們現在大概都花多少時間在跟場館約時間？\n好奇大家怎麼安排跑課動線 👇\ngymspot.space`
+    };
+  };
+
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/social-generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode,
+          tone,
+          gym: selectedGym,
+          gyms: approvedGyms.filter((g) => !selectedCity || g.city === selectedCity),
+          city: selectedCity,
+          customTopic
+        })
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        setIgCaption(data.igCaption || '');
+        setThreadsText(data.threadsText || '');
+        setFeedback({ type: 'success', text: '✨ Gemini AI 已生成 IG 與 Threads 專屬文案！' });
+      } else {
+        const errData = ct.includes('application/json') ? await res.json().catch(() => ({})) : {};
+        const fallback = buildLocalFallbackCopy();
+        setIgCaption(fallback.igCaption);
+        setThreadsText(fallback.threadsText);
+        setFeedback({
+          type: 'info',
+          text: errData?.error
+            ? `${errData.error}（已先套用內建模板供預覽微調）`
+            : '本機預覽模式：已用內建模板產生文案（部屬至 Vercel 並填入 GEMINI_API_KEY 後將啟用 Gemini AI 生成）。'
+        });
+      }
+    } catch {
+      const fallback = buildLocalFallbackCopy();
+      setIgCaption(fallback.igCaption);
+      setThreadsText(fallback.threadsText);
+      setFeedback({ type: 'info', text: '已先套用內建模板產生文案，可直接微調使用。' });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleUploadCustomImage = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingImg(true);
+    try {
+      const url = await uploadGymImageToStorage(file, 'social', 1200, 0.85);
+      if (url) {
+        setImageUrl(url);
+        setFeedback({ type: 'success', text: '圖片已上傳至 Supabase Storage，可直接用於 IG / Threads 發佈！' });
+      }
+    } finally {
+      setIsUploadingImg(false);
+      e.target.value = '';
+    }
+  };
+
+  const savePostRecord = async (record) => {
+    try {
+      const { data, error } = await supabase
+        .from('social_posts')
+        .insert(record)
+        .select()
+        .single();
+      if (!error && data) {
+        setPosts((prev) => [data, ...prev]);
+        return true;
+      }
+    } catch {}
+    // Local fallback
+    const localRecord = { id: `local-${Date.now()}`, created_at: new Date().toISOString(), ...record };
+    setPosts((prev) => {
+      const next = [localRecord, ...prev];
+      try { localStorage.setItem(LOCAL_POSTS_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+    return false;
+  };
+
+  const handlePublishNow = async () => {
+    const platforms = [];
+    if (postToIg) platforms.push('instagram');
+    if (postToThreads) platforms.push('threads');
+    if (platforms.length === 0) {
+      setFeedback({ type: 'error', text: '請至少勾選一個發佈平台（IG 或 Threads）。' });
+      return;
+    }
+    if (postToIg && (!imageUrl || !imageUrl.startsWith('http'))) {
+      setFeedback({ type: 'error', text: 'Instagram 貼文必須選擇一張公開圖片（https://）。' });
+      return;
+    }
+
+    setIsPublishing(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/social-publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          platforms,
+          imageUrl,
+          igCaption,
+          threadsText
+        })
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        setFeedback({
+          type: 'error',
+          text: '請先部屬到 Vercel 並設定 IG / Threads Token 後再執行一鍵發佈（目前可使用複製按鈕手動貼上）。'
+        });
+        return;
+      }
+      const data = await res.json();
+      const errors = Object.entries(data.results || {})
+        .filter(([, r]) => !r.ok)
+        .map(([k, r]) => `${k}: ${r.error}`)
+        .join('｜');
+
+      await savePostRecord({
+        title: selectedGym?.name || customTopic || mode,
+        platforms,
+        image_url: imageUrl,
+        ig_caption: igCaption,
+        threads_text: threadsText,
+        status: data.ok ? 'published' : 'failed',
+        published_at: data.ok ? new Date().toISOString() : null,
+        publish_result: data.results || {},
+        error_message: errors || null
+      });
+
+      if (data.ok) {
+        setFeedback({ type: 'success', text: `🚀 已成功發佈至 ${platforms.join(' + ')}！` });
+      } else {
+        setFeedback({ type: 'error', text: `部分或全部發佈失敗：${errors || data.error || '請確認 Token 設定'}` });
+      }
+    } catch (err) {
+      setFeedback({ type: 'error', text: err?.message || '發佈連線失敗' });
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handleSchedulePost = async () => {
+    const platforms = [];
+    if (postToIg) platforms.push('instagram');
+    if (postToThreads) platforms.push('threads');
+    if (platforms.length === 0) {
+      setFeedback({ type: 'error', text: '請至少勾選一個平台。' });
+      return;
+    }
+    if (!igCaption && !threadsText) {
+      setFeedback({ type: 'error', text: '請先生成或輸入貼文內容。' });
+      return;
+    }
+
+    const savedToDb = await savePostRecord({
+      title: mode === 'gym_spotlight' ? (selectedGym?.name || '場館介紹') : (customTopic || mode),
+      platforms,
+      image_url: imageUrl,
+      ig_caption: igCaption,
+      threads_text: threadsText,
+      status: 'scheduled',
+      scheduled_at: new Date(scheduledAt).toISOString()
+    });
+
+    setFeedback({
+      type: 'success',
+      text: savedToDb
+        ? `🗓️ 已排程於 ${scheduledAt.replace('T', ' ')} 自動發佈！`
+        : '🗓️ 已暫存於本機排程清單（執行下方 SQL 建立 social_posts 資料表後即可啟用雲端自動發佈）。'
+    });
+  };
+
+  const handleDeletePost = async (id) => {
+    setPosts((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      try { localStorage.setItem(LOCAL_POSTS_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+    if (!String(id).startsWith('local-')) {
+      try {
+        await supabase.from('social_posts').delete().eq('id', id);
+      } catch {}
+    }
+  };
+
+  const copyText = (field, text) => {
+    if (!text) return;
+    navigator.clipboard?.writeText(text);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(''), 1800);
+  };
+
+  const gymPhotosPool = useMemo(() => {
+    if (!selectedGym) return [];
+    const list = [];
+    if (selectedGym.coverImage && selectedGym.coverImage.startsWith('http')) {
+      list.push(selectedGym.coverImage);
+    }
+    if (Array.isArray(selectedGym.photos)) {
+      selectedGym.photos.forEach((p) => {
+        if (typeof p === 'string' && p.startsWith('http') && !list.includes(p)) list.push(p);
+      });
+    }
+    return list;
+  }, [selectedGym]);
+
+  const cardStyle = {
+    background: '#111622',
+    border: '1px solid #1f2937',
+    borderRadius: '10px',
+    padding: '18px'
+  };
+
+  const inputStyle = {
+    width: '100%',
+    background: '#0a0d14',
+    border: '1px solid #263042',
+    borderRadius: '8px',
+    padding: '10px 12px',
+    color: '#f8fafc',
+    fontSize: '13.5px',
+    outline: 'none'
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      {/* Top Status & Setup Guide Bar */}
+      <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sparkles size={18} color="#b4ff04" />
+              AI 社群自動發文中心（IG ＋ Threads）
+            </h2>
+            <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#94a3b8' }}>
+              直接連動合作場館資料與 Storage 圖片，一鍵生成雙平台文案、立即發佈或每日定時自動排程。
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {[
+              { label: 'Gemini AI', ok: apiStatus.geminiConfigured },
+              { label: 'Instagram API', ok: apiStatus.igConfigured },
+              { label: 'Threads API', ok: apiStatus.threadsConfigured }
+            ].map((item) => (
+              <span
+                key={item.label}
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  background: item.ok ? 'rgba(180, 255, 4, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+                  border: `1px solid ${item.ok ? 'rgba(180, 255, 4, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
+                  color: item.ok ? '#b4ff04' : '#fbbf24'
+                }}
+              >
+                {item.ok ? '● ' : '○ '}
+                {item.label}
+              </span>
+            ))}
+
+            <button
+              type="button"
+              onClick={() => setShowSetupGuide((v) => !v)}
+              style={{
+                background: '#182030',
+                border: '1px solid #263042',
+                borderRadius: '6px',
+                padding: '5px 10px',
+                color: '#cbd5e1',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+            >
+              金鑰設定說明
+              {showSetupGuide ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+          </div>
+        </div>
+
+        {showSetupGuide && (
+          <div style={{ background: '#0a0d14', border: '1px solid #263042', borderRadius: '8px', padding: '14px', fontSize: '12.5px', color: '#cbd5e1', lineHeight: 1.7 }}>
+            <div style={{ fontWeight: 700, color: '#b4ff04', marginBottom: '6px' }}>Vercel 環境變數清單（設定完重新部屬即生效）</div>
+            <ul style={{ margin: '0 0 10px 18px', padding: 0 }}>
+              <li><code>GEMINI_API_KEY</code>：Google AI Studio 免費金鑰（AI 生成文案用）</li>
+              <li><code>IG_USER_ID</code> ＋ <code>IG_ACCESS_TOKEN</code>：Meta Graph API 商業帳號 ID 與長效 Token</li>
+              <li><code>THREADS_USER_ID</code> ＋ <code>THREADS_ACCESS_TOKEN</code>：Meta Threads API 使用者 ID 與長效 Token</li>
+            </ul>
+            <div style={{ fontWeight: 700, color: '#94a3b8', marginBottom: '4px' }}>定時排程資料表（於 Supabase SQL Editor 執行一次即可）：</div>
+            <pre style={{ margin: 0, padding: '10px', background: '#111622', borderRadius: '6px', overflowX: 'auto', fontSize: '11.5px', color: '#e2e8f0' }}>
+{`create table if not exists public.social_posts (
+  id uuid default gen_random_uuid() primary key,
+  title text,
+  platforms jsonb default '["instagram","threads"]'::jsonb,
+  image_url text,
+  ig_caption text,
+  threads_text text,
+  status text default 'scheduled',
+  scheduled_at timestamptz,
+  published_at timestamptz,
+  publish_result jsonb,
+  error_message text,
+  created_at timestamptz default now()
+);
+alter table public.social_posts enable row level security;
+create policy "Allow all social_posts" on public.social_posts for all to public using (true) with check (true);`}
+            </pre>
+          </div>
+        )}
+      </div>
+
+      {/* Feedback Banner */}
+      {feedback && (
+        <div
+          style={{
+            padding: '12px 16px',
+            borderRadius: '8px',
+            fontSize: '13px',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            background:
+              feedback.type === 'success'
+                ? 'rgba(34, 197, 94, 0.12)'
+                : feedback.type === 'error'
+                  ? 'rgba(239, 68, 68, 0.12)'
+                  : 'rgba(59, 130, 246, 0.12)',
+            border:
+              feedback.type === 'success'
+                ? '1px solid rgba(34, 197, 94, 0.35)'
+                : feedback.type === 'error'
+                  ? '1px solid rgba(239, 68, 68, 0.35)'
+                  : '1px solid rgba(59, 130, 246, 0.35)',
+            color:
+              feedback.type === 'success'
+                ? '#86efac'
+                : feedback.type === 'error'
+                  ? '#fca5a5'
+                  : '#93c5fd'
+          }}
+        >
+          {feedback.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {/* Main 2-Column Workspace */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: '18px', alignItems: 'start' }}>
+        {/* Left: AI Copywriter & Media Selector */}
+        <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>1. 選擇素材與 AI 造文</div>
+
+          {/* Content Mode */}
+          <div>
+            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>貼文類型</label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
+              {[
+                { id: 'gym_spotlight', label: '🏋️ 單一場館介紹' },
+                { id: 'city_roundup', label: '🗺️ 縣市場租懶人包' },
+                { id: 'coach_tips', label: '💡 自由教練乾貨' },
+                { id: 'custom', label: '✍️ 自訂主題' }
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setMode(m.id)}
+                  style={{
+                    padding: '9px 10px',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    background: mode === m.id ? 'rgba(180, 255, 4, 0.12)' : '#0a0d14',
+                    border: `1px solid ${mode === m.id ? '#b4ff04' : '#263042'}`,
+                    color: mode === m.id ? '#b4ff04' : '#cbd5e1'
+                  }}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Conditional Gym / City Picker */}
+          {mode === 'gym_spotlight' && (
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>
+                選擇合作場館（共 {approvedGyms.length} 間已上架）
+              </label>
+              <select
+                value={selectedGym?.id || ''}
+                onChange={(e) => setSelectedGymId(e.target.value)}
+                style={inputStyle}
+              >
+                {approvedGyms.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.city}{g.district} — {g.name}（NT${g.hourlyRate || 200}/時）
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {mode === 'city_roundup' && (
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>選擇縣市</label>
+              <select
+                value={selectedCity}
+                onChange={(e) => setSelectedCity(e.target.value)}
+                style={inputStyle}
+              >
+                <option value="">全台精選場館</option>
+                {availableCities.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {(mode === 'coach_tips' || mode === 'custom') && (
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>
+                想發的主題或關鍵字
+              </label>
+              <textarea
+                rows={3}
+                value={customTopic}
+                onChange={(e) => setCustomTopic(e.target.value)}
+                placeholder="例如：自由教練週末在台北大安區怎麼快速找到免綁約場地？"
+                style={{ ...inputStyle, resize: 'vertical' }}
+              />
+            </div>
+          )}
+
+          {/* Tone */}
+          <div>
+            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>語氣風格</label>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              {[
+                { id: 'energetic', label: '熱血有張力' },
+                { id: 'casual', label: '親切像朋友' },
+                { id: 'professional', label: '專業簡潔' }
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTone(t.id)}
+                  style={{
+                    flex: 1,
+                    padding: '7px 8px',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: tone === t.id ? '#1e293b' : '#0a0d14',
+                    border: `1px solid ${tone === t.id ? '#94a3b8' : '#263042'}`,
+                    color: tone === t.id ? '#ffffff' : '#94a3b8'
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Generate Button */}
+          <button
+            type="button"
+            disabled={isGenerating}
+            onClick={handleGenerate}
+            style={{
+              width: '100%',
+              padding: '12px',
+              borderRadius: '8px',
+              border: 'none',
+              background: '#b4ff04',
+              color: '#000000',
+              fontSize: '14px',
+              fontWeight: 900,
+              cursor: isGenerating ? 'not-allowed' : 'pointer',
+              opacity: isGenerating ? 0.65 : 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px'
+            }}
+          >
+            <Sparkles size={16} />
+            {isGenerating ? 'AI 撰寫 IG ＋ Threads 文案中...' : 'AI 一鍵生成 IG ＋ Threads 文案'}
+          </button>
+
+          {/* Image Picker */}
+          <div style={{ borderTop: '1px solid #1f2937', paddingTop: '14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <ImageIcon size={14} color="#b4ff04" />
+                貼文配圖（IG 必填，Threads 可選）
+              </span>
+              <label
+                style={{
+                  fontSize: '12px',
+                  color: '#b4ff04',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  fontWeight: 700
+                }}
+              >
+                <Upload size={13} />
+                {isUploadingImg ? '上傳中...' : '上傳新圖'}
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleUploadCustomImage} style={{ display: 'none' }} />
+              </label>
+            </div>
+
+            {imageUrl && (
+              <div style={{ marginBottom: '10px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #263042', maxHeight: '190px' }}>
+                <img src={imageUrl} alt="貼文配圖預覽" style={{ width: '100%', height: '190px', objectFit: 'cover', display: 'block' }} />
+              </div>
+            )}
+
+            {gymPhotosPool.length > 0 && (
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                {gymPhotosPool.slice(0, 6).map((src, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setImageUrl(src)}
+                    style={{
+                      padding: 0,
+                      width: '54px',
+                      height: '42px',
+                      borderRadius: '6px',
+                      overflow: 'hidden',
+                      cursor: 'pointer',
+                      border: imageUrl === src ? '2px solid #b4ff04' : '1px solid #263042',
+                      background: 'transparent'
+                    }}
+                  >
+                    <img src={src} alt={`圖 ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <input
+              type="text"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+              placeholder="貼上公開圖片網址 https://..."
+              style={{ ...inputStyle, fontSize: '12px' }}
+            />
+          </div>
+        </div>
+
+        {/* Right: Dual-Platform Editors & Publish */}
+        <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>2. 編輯預覽與發佈（IG ＋ Threads）</div>
+
+          {/* IG Caption */}
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#f472b6', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                <input type="checkbox" checked={postToIg} onChange={(e) => setPostToIg(e.target.checked)} />
+                Instagram 貼文文案（{igCaption.length} 字）
+              </label>
+              <button
+                type="button"
+                onClick={() => copyText('ig', igCaption)}
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+              >
+                {copiedField === 'ig' ? <Check size={13} color="#b4ff04" /> : <Copy size={13} />}
+                {copiedField === 'ig' ? '已複製' : '複製'}
+              </button>
+            </div>
+            <textarea
+              rows={8}
+              value={igCaption}
+              onChange={(e) => setIgCaption(e.target.value)}
+              placeholder="點左側「AI 一鍵生成」或直接輸入 Instagram 貼文內容..."
+              style={{ ...inputStyle, lineHeight: 1.6, resize: 'vertical' }}
+            />
+          </div>
+
+          {/* Threads Text */}
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                <input type="checkbox" checked={postToThreads} onChange={(e) => setPostToThreads(e.target.checked)} />
+                Threads（脆）貼文（
+                <span style={{ color: threadsText.length > 500 ? '#f87171' : '#94a3b8' }}>
+                  {threadsText.length} / 500
+                </span>
+                ）
+              </label>
+              <button
+                type="button"
+                onClick={() => copyText('threads', threadsText)}
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+              >
+                {copiedField === 'threads' ? <Check size={13} color="#b4ff04" /> : <Copy size={13} />}
+                {copiedField === 'threads' ? '已複製' : '複製'}
+              </button>
+            </div>
+            <textarea
+              rows={5}
+              value={threadsText}
+              onChange={(e) => setThreadsText(e.target.value)}
+              placeholder="點左側「AI 一鍵生成」或直接輸入 Threads 短文..."
+              style={{ ...inputStyle, lineHeight: 1.6, resize: 'vertical' }}
+            />
+          </div>
+
+          {/* Action Buttons */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid #1f2937', paddingTop: '14px' }}>
+            <button
+              type="button"
+              disabled={isPublishing || (!igCaption && !threadsText)}
+              onClick={handlePublishNow}
+              style={{
+                width: '100%',
+                padding: '12px',
+                borderRadius: '8px',
+                border: 'none',
+                background: '#22c55e',
+                color: '#052e16',
+                fontSize: '14px',
+                fontWeight: 900,
+                cursor: isPublishing || (!igCaption && !threadsText) ? 'not-allowed' : 'pointer',
+                opacity: isPublishing || (!igCaption && !threadsText) ? 0.55 : 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}
+            >
+              <Send size={15} />
+              {isPublishing ? '發佈中（Meta 處理圖片需約 5 秒）...' : '立即發佈到已勾選平台'}
+            </button>
+
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <input
+                type="datetime-local"
+                value={scheduledAt}
+                onChange={(e) => setScheduledAt(e.target.value)}
+                style={{ ...inputStyle, flex: 1, minWidth: '180px' }}
+              />
+              <button
+                type="button"
+                onClick={handleSchedulePost}
+                style={{
+                  padding: '10px 16px',
+                  borderRadius: '8px',
+                  border: '1px solid #334155',
+                  background: '#182030',
+                  color: '#f8fafc',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <Calendar size={14} color="#b4ff04" />
+                加入排程（每日 20:00 自動巡檢發佈）
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Scheduled & Published History */}
+      <div style={cardStyle}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+          <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Clock size={15} color="#b4ff04" />
+            排程佇列與發佈紀錄（{posts.length}）
+          </div>
+        </div>
+
+        {loadingPosts ? (
+          <div style={{ fontSize: '13px', color: '#64748b', padding: '12px 0' }}>載入紀錄中...</div>
+        ) : posts.length === 0 ? (
+          <div style={{ fontSize: '13px', color: '#64748b', padding: '12px 0' }}>
+            目前還沒有排程或發佈紀錄，點上方「AI 一鍵生成」建立第一篇品牌貼文吧！
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {posts.map((p) => (
+              <div
+                key={p.id}
+                style={{
+                  background: '#0a0d14',
+                  border: '1px solid #1f2937',
+                  borderRadius: '8px',
+                  padding: '12px 14px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '12px',
+                  flexWrap: 'wrap'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: '240px' }}>
+                  {p.image_url && (
+                    <img src={p.image_url} alt="" style={{ width: '52px', height: '52px', borderRadius: '6px', objectFit: 'cover', flexShrink: 0 }} />
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#f8fafc' }}>{p.title || '品牌貼文'}</span>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          background:
+                            p.status === 'published'
+                              ? 'rgba(34,197,94,0.15)'
+                              : p.status === 'failed'
+                                ? 'rgba(239,68,68,0.15)'
+                                : 'rgba(250,204,21,0.15)',
+                          color:
+                            p.status === 'published'
+                              ? '#86efac'
+                              : p.status === 'failed'
+                                ? '#fca5a5'
+                                : '#fde047'
+                        }}
+                      >
+                        {p.status === 'published' ? '已發佈' : p.status === 'failed' ? '發佈失敗' : '排程中'}
+                      </span>
+                      <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>
+                        {(p.platforms || []).join(' + ')}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '560px' }}>
+                      {p.threads_text || p.ig_caption}
+                    </div>
+                    {p.error_message && (
+                      <div style={{ fontSize: '11.5px', color: '#fca5a5', marginTop: '4px' }}>{p.error_message}</div>
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ fontSize: '11.5px', color: '#64748b' }}>
+                    {p.scheduled_at ? new Date(p.scheduled_at).toLocaleString('zh-TW') : (p.created_at ? new Date(p.created_at).toLocaleString('zh-TW') : '')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePost(p.id)}
+                    style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: '4px' }}
+                    title="刪除紀錄"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
