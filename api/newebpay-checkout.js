@@ -59,10 +59,6 @@ export default async function handler(req, res) {
       OrderComment: `${coachId || 'A1001'}|${plan.points}|${plan.amount}`,
       CREDIT: '1',
       VACC: '1',
-      APPLEPAY: '1',
-      ANDROIDPAY: '1',
-      SAMSUNGPAY: '1',
-      TAIWANPAY: '1',
     });
 
     const tradeInfoHex = encryptTradeInfo(params.toString(), hashKey, hashIV);
