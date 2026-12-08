@@ -52,6 +52,9 @@ export default function AdminSocialCenter({ applications = [] }) {
 
   // Draft content
   const [imageUrl, setImageUrl] = useState('');
+  const [customUploadedPhotos, setCustomUploadedPhotos] = useState([]);
+  const [orderedPhotos, setOrderedPhotos] = useState([]);
+  const dragThumbIdxRef = React.useRef(null);
   const [useIgPosterFrame, setUseIgPosterFrame] = useState(true);
   const [igCaption, setIgCaption] = useState('');
   const [threadsText, setThreadsText] = useState('');
@@ -69,6 +72,8 @@ export default function AdminSocialCenter({ applications = [] }) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isUploadingImg, setIsUploadingImg] = useState(false);
+  const [cropState, setCropState] = useState(null); // { dataUrl, fileName, zoom, offsetX, offsetY }
+  const cropDragRef = React.useRef(null);
   const [copiedField, setCopiedField] = useState('');
   const [feedback, setFeedback] = useState(null); // { type: 'success' | 'error' | 'info', text }
 
@@ -252,19 +257,69 @@ export default function AdminSocialCenter({ applications = [] }) {
     }
   };
 
-  const handleUploadCustomImage = async (e) => {
+  const handleUploadCustomImage = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (reader.result) {
+        setCropState({
+          dataUrl: reader.result,
+          fileName: file.name || 'upload.jpg',
+          zoom: 1,
+          offsetX: 0,
+          offsetY: 0
+        });
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleConfirmCropUpload = async () => {
+    if (!cropState?.dataUrl) return;
     setIsUploadingImg(true);
     try {
-      const url = await uploadGymImageToStorage(file, 'social', 1200, 0.85);
-      if (url) {
-        setImageUrl(url);
-        setFeedback({ type: 'success', text: '圖片已上傳至 Supabase Storage，可直接用於 IG / Threads 發佈！' });
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = cropState.dataUrl;
+      });
+
+      const W = 1080;
+      const H = 1350;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+
+      const baseScale = Math.min(W / img.width, H / img.height);
+      const scale = baseScale * (cropState.zoom || 1);
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+      const dx = (W - drawW) / 2 + (cropState.offsetX || 0) * (W / 320);
+      const dy = (H - drawH) / 2 + (cropState.offsetY || 0) * (H / 400);
+      ctx.drawImage(img, dx, dy, drawW, drawH);
+
+      const blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.92));
+      if (blob) {
+        const file = new File([blob], `crop-4x5-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        const url = await uploadGymImageToStorage(file, 'social', 1350, 0.92);
+        if (url) {
+          setImageUrl(url);
+          setUseIgPosterFrame(false);
+          setCustomUploadedPhotos((prev) => (prev.includes(url) ? prev : [...prev, url]));
+          setFeedback({ type: 'success', text: '✂️ 已裁切為 IG 4:5 比例並上傳至 Storage！' });
+        }
       }
+      setCropState(null);
+    } catch {
+      setFeedback({ type: 'error', text: '裁切上傳失敗，請換一張圖片再試。' });
     } finally {
       setIsUploadingImg(false);
-      e.target.value = '';
     }
   };
 
@@ -527,18 +582,26 @@ export default function AdminSocialCenter({ applications = [] }) {
   };
 
   const gymPhotosPool = useMemo(() => {
-    if (!selectedGym) return [];
     const list = [];
-    if (selectedGym.coverImage && selectedGym.coverImage.startsWith('http')) {
-      list.push(selectedGym.coverImage);
+    if (selectedGym) {
+      if (selectedGym.coverImage && selectedGym.coverImage.startsWith('http')) {
+        list.push(selectedGym.coverImage);
+      }
+      if (Array.isArray(selectedGym.photos)) {
+        selectedGym.photos.forEach((p) => {
+          if (typeof p === 'string' && p.startsWith('http') && !list.includes(p)) list.push(p);
+        });
+      }
     }
-    if (Array.isArray(selectedGym.photos)) {
-      selectedGym.photos.forEach((p) => {
-        if (typeof p === 'string' && p.startsWith('http') && !list.includes(p)) list.push(p);
-      });
-    }
+    customUploadedPhotos.forEach((p) => {
+      if (p && !list.includes(p)) list.push(p);
+    });
     return list;
-  }, [selectedGym]);
+  }, [selectedGym, customUploadedPhotos]);
+
+  useEffect(() => {
+    setOrderedPhotos(gymPhotosPool);
+  }, [gymPhotosPool]);
 
   const cardStyle = {
     background: '#111622',
@@ -888,26 +951,72 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
               </div>
             )}
 
-            {leftTab === 'gym' && gymPhotosPool.length > 0 && (
+            {leftTab === 'gym' && orderedPhotos.length > 0 && (
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
-                {gymPhotosPool.slice(0, 6).map((src, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => setImageUrl(src)}
+                {orderedPhotos.map((src, i) => (
+                  <div
+                    key={src + i}
+                    draggable
+                    onDragStart={() => {
+                      dragThumbIdxRef.current = i;
+                    }}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      const from = dragThumbIdxRef.current;
+                      dragThumbIdxRef.current = null;
+                      if (from === null || from === i) return;
+                      setOrderedPhotos((prev) => {
+                        const next = [...prev];
+                        const [moved] = next.splice(from, 1);
+                        next.splice(i, 0, moved);
+                        return next;
+                      });
+                    }}
                     style={{
-                      padding: 0,
+                      position: 'relative',
                       width: '54px',
                       height: '42px',
                       borderRadius: '6px',
                       overflow: 'hidden',
-                      cursor: 'pointer',
-                      border: imageUrl === src ? '2px solid #b4ff04' : '1px solid #263042',
-                      background: 'transparent'
+                      cursor: 'grab',
+                      border: imageUrl === src ? '2px solid #b4ff04' : '1px solid #263042'
                     }}
+                    onClick={() => {
+                      setImageUrl(src);
+                      setUseIgPosterFrame(!customUploadedPhotos.includes(src));
+                    }}
+                    title="點擊切換預覽，或拖曳調整順序"
                   >
-                    <img src={src} alt={`圖 ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  </button>
+                    <img src={src} alt={`圖 ${i + 1}`} draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }} />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOrderedPhotos((prev) => {
+                          const next = prev.filter((_, idx) => idx !== i);
+                          if (imageUrl === src) setImageUrl(next[0] || '');
+                          return next;
+                        });
+                        setCustomUploadedPhotos((prev) => prev.filter((p) => p !== src));
+                      }}
+                      style={{
+                        position: 'absolute',
+                        top: '1px',
+                        right: '1px',
+                        background: 'rgba(0,0,0,0.78)',
+                        border: 'none',
+                        color: '#f87171',
+                        fontSize: '10px',
+                        lineHeight: 1,
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        padding: '2px 4px'
+                      }}
+                      title="移除這張圖"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -1090,7 +1199,7 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
                 type="datetime-local"
                 value={scheduledAt}
                 onChange={(e) => setScheduledAt(e.target.value)}
-                style={{ ...inputStyle, flex: 1, minWidth: '180px' }}
+                style={{ ...inputStyle, flex: 1, minWidth: '180px', colorScheme: 'dark' }}
               />
               <button
                 type="button"
@@ -1269,9 +1378,21 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
                       >
                         {p.status === 'published' ? '已發佈' : p.status === 'failed' ? '發佈失敗' : '排程中'}
                       </span>
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>
-                        {p.scheduled_at ? new Date(p.scheduled_at).toLocaleString('zh-TW') : ''}
-                      </div>
+                      <input
+                        type="datetime-local"
+                        value={(() => {
+                          if (!p.scheduled_at) return '';
+                          const d = new Date(p.scheduled_at);
+                          if (Number.isNaN(d.getTime())) return '';
+                          const pad = (n) => String(n).padStart(2, '0');
+                          return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                        })()}
+                        onChange={(e) => {
+                          if (!e.target.value) return;
+                          handleUpdatePostField(p.id, 'scheduled_at', new Date(e.target.value).toISOString());
+                        }}
+                        style={{ ...inputStyle, fontSize: '11px', padding: '5px 6px', colorScheme: 'dark', marginTop: '4px' }}
+                      />
                       {p.error_message && (
                         <div style={{ fontSize: '11px', color: '#fca5a5', marginTop: '4px' }}>{p.error_message}</div>
                       )}
@@ -1314,6 +1435,100 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
           </div>
         )}
       </div>
+      {/* 4:5 IG Crop Modal */}
+      {cropState && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            background: 'rgba(0,0,0,0.82)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+        >
+          <div style={{ background: '#111622', border: '1px solid #263042', borderRadius: '12px', padding: '18px', width: '100%', maxWidth: '380px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: '#f8fafc' }}>
+              裁切 IG 4:5 比例（拖曳調整位置）
+            </div>
+            <div
+              onMouseDown={(e) => {
+                cropDragRef.current = { startX: e.clientX, startY: e.clientY, origX: cropState.offsetX, origY: cropState.offsetY };
+              }}
+              onMouseMove={(e) => {
+                if (!cropDragRef.current) return;
+                const dx = e.clientX - cropDragRef.current.startX;
+                const dy = e.clientY - cropDragRef.current.startY;
+                setCropState((prev) => prev ? { ...prev, offsetX: cropDragRef.current.origX + dx, offsetY: cropDragRef.current.origY + dy } : null);
+              }}
+              onMouseUp={() => { cropDragRef.current = null; }}
+              onMouseLeave={() => { cropDragRef.current = null; }}
+              style={{
+                width: '320px',
+                height: '400px',
+                margin: '0 auto',
+                borderRadius: '8px',
+                overflow: 'hidden',
+                border: '2px solid #b4ff04',
+                background: '#000000',
+                position: 'relative',
+                cursor: 'move',
+                userSelect: 'none'
+              }}
+            >
+              <img
+                src={cropState.dataUrl}
+                alt="裁切預覽"
+                draggable={false}
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  maxWidth: '100%',
+                  maxHeight: '100%',
+                  width: 'auto',
+                  height: 'auto',
+                  transform: `translate(calc(-50% + ${cropState.offsetX}px), calc(-50% + ${cropState.offsetY}px)) scale(${cropState.zoom})`,
+                  pointerEvents: 'none'
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span style={{ fontSize: '12px', color: '#94a3b8', whiteSpace: 'nowrap' }}>縮放 {cropState.zoom.toFixed(1)}x</span>
+              <input
+                type="range"
+                min="0.4"
+                max="3"
+                step="0.05"
+                value={cropState.zoom}
+                onChange={(e) => setCropState((prev) => prev ? { ...prev, zoom: Number(e.target.value) } : null)}
+                style={{ flex: 1, accentColor: '#b4ff04' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => setCropState(null)}
+                style={{ flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid #334155', background: '#182030', color: '#cbd5e1', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={isUploadingImg}
+                onClick={handleConfirmCropUpload}
+                style={{ flex: 1, padding: '10px', borderRadius: '8px', border: 'none', background: '#b4ff04', color: '#000000', fontSize: '13px', fontWeight: 900, cursor: isUploadingImg ? 'not-allowed' : 'pointer' }}
+              >
+                {isUploadingImg ? '上傳中...' : '確認裁切並上傳'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
