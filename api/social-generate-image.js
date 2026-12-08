@@ -48,9 +48,9 @@ export default async function handler(req, res) {
     // Fallback to Gemini native image generation
   }
 
-  // 2. Fallback: Gemini 2.0 Flash Image Generation
+  // 2. Fallback: Gemini 2.5 Flash Image Generation
   try {
-    const geminiImgUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp-image-generation:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const geminiImgUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
     const gemRes = await fetch(geminiImgUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
