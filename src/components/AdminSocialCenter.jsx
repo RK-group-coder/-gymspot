@@ -360,37 +360,68 @@ export default function AdminSocialCenter({ applications = [] }) {
     setIsPublishing(true);
     setFeedback(null);
     try {
+      // Process all photos in orderedPhotos: gym photos get 4:5 poster frame, custom uploaded photos stay as-is
       let finalImageUrl = imageUrl;
-      if (postToIg && useIgPosterFrame && imageUrl) {
-        try {
-          const posterFile = await generateIg45PosterFile({
-            imageUrl,
-            title: mode === 'gym_spotlight' && selectedGym ? selectedGym.name : '肌動組 GYMspot',
-            subtitle:
-              mode === 'gym_spotlight' && selectedGym
-                ? `${selectedGym.city || ''}${selectedGym.district || ''} · ${selectedGym.address || ''}`
-                : customTopic || '全台自由教練場租即時預約地圖',
-            priceText:
-              mode === 'gym_spotlight' && selectedGym
-                ? `NT$ ${selectedGym.hourlyRate || selectedGym.pricing?.hourlyRate || 200} / 小時`
-                : 'NT$ 150 起 / 小時'
-          });
-          if (posterFile) {
-            const uploadedPosterUrl = await uploadGymImageToStorage(posterFile, 'social-ig', 1350, 0.92);
-            if (uploadedPosterUrl && uploadedPosterUrl.startsWith('http')) {
-              finalImageUrl = uploadedPosterUrl;
+      let finalImageUrls = [];
+
+      if (postToIg && leftTab === 'gym' && orderedPhotos.length > 0) {
+        for (const photo of orderedPhotos.slice(0, 10)) {
+          const isCustom = customUploadedPhotos.includes(photo);
+          if (!isCustom && useIgPosterFrame) {
+            try {
+              const posterFile = await generateIg45PosterFile({
+                imageUrl: photo,
+                title: selectedGym ? selectedGym.name : '肌動組 GYMspot',
+                subtitle: selectedGym
+                  ? `${selectedGym.city || ''}${selectedGym.district || ''} · ${selectedGym.address || ''}`
+                  : customTopic || '全台自由教練場租即時預約地圖',
+                priceText: selectedGym
+                  ? `NT$ ${selectedGym.hourlyRate || selectedGym.pricing?.hourlyRate || 200} / 小時`
+                  : 'NT$ 150 起 / 小時'
+              });
+              if (posterFile) {
+                const uploadedUrl = await uploadGymImageToStorage(posterFile, 'social-ig', 1350, 0.92);
+                if (uploadedUrl && uploadedUrl.startsWith('http')) {
+                  finalImageUrls.push(uploadedUrl);
+                  continue;
+                }
+              }
+            } catch (err) {
+              console.warn('[GYMspot] 4:5 poster render fallback:', err);
             }
           }
-        } catch (err) {
-          console.warn('[GYMspot] 4:5 poster render fallback to original image:', err);
+          if (photo && photo.startsWith('http')) {
+            finalImageUrls.push(photo);
+          }
         }
+        finalImageUrl = finalImageUrls[0] || imageUrl;
+      } else {
+        if (postToIg && useIgPosterFrame && imageUrl) {
+          try {
+            const posterFile = await generateIg45PosterFile({
+              imageUrl,
+              title: mode === 'gym_spotlight' && selectedGym ? selectedGym.name : '肌動組 GYMspot',
+              subtitle:
+                mode === 'gym_spotlight' && selectedGym
+                  ? `${selectedGym.city || ''}${selectedGym.district || ''} · ${selectedGym.address || ''}`
+                  : customTopic || '全台自由教練場租即時預約地圖',
+              priceText:
+                mode === 'gym_spotlight' && selectedGym
+                  ? `NT$ ${selectedGym.hourlyRate || selectedGym.pricing?.hourlyRate || 200} / 小時`
+                  : 'NT$ 150 起 / 小時'
+            });
+            if (posterFile) {
+              const uploadedPosterUrl = await uploadGymImageToStorage(posterFile, 'social-ig', 1350, 0.92);
+              if (uploadedPosterUrl && uploadedPosterUrl.startsWith('http')) {
+                finalImageUrl = uploadedPosterUrl;
+              }
+            }
+          } catch (err) {
+            console.warn('[GYMspot] 4:5 poster render fallback to original image:', err);
+          }
+        }
+        finalImageUrls = finalImageUrl && finalImageUrl.startsWith('http') ? [finalImageUrl] : [];
       }
-
-      // Build full Carousel imageUrls list (1st image = 4:5 poster if enabled, followed by remaining orderedPhotos)
-      const restPhotos = (leftTab === 'gym' ? orderedPhotos : []).filter(
-        (u) => u && u.startsWith('http') && u !== imageUrl
-      );
-      const finalImageUrls = [finalImageUrl, ...restPhotos].filter((u) => u && u.startsWith('http')).slice(0, 10);
 
       const res = await fetch('/api/social-publish', {
         method: 'POST',
