@@ -31,7 +31,7 @@ export async function generateIg45PosterFile({
   title = '肌動組 GYMspot',
   subtitle = '全台場租健身房即時預約',
   priceText = 'NT$ 200 / 小時',
-  footerText = 'gymspot.space · 免綁長約 · 線上即時預約'
+  footerText = 'gymspot.space · 自由教練 · 線上即時預約'
 }) {
   const W = 1080;
   const H = 1350;
@@ -77,45 +77,30 @@ export async function generateIg45PosterFile({
   ctx.fillStyle = fade;
   ctx.fillRect(0, photoH - 220, W, 240);
 
-  // Top-left brand badge
-  ctx.save();
-  drawRoundedRect(ctx, 48, 44, 290, 58, 29);
-  ctx.fillStyle = 'rgba(9, 13, 20, 0.82)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(180, 255, 4, 0.65)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = '#b4ff04';
-  ctx.font = 'bold 26px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('GYMspot 肌動組', 78, 74);
-  ctx.restore();
-
-  // Price pill
+  // Title (left) & Price text (right-aligned, green text without box)
+  const titleY = 900;
   if (priceText) {
     ctx.save();
-    drawRoundedRect(ctx, 56, 825, 310, 64, 16);
     ctx.fillStyle = '#b4ff04';
-    ctx.fill();
-    ctx.fillStyle = '#05080d';
-    ctx.font = '900 32px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(priceText, 82, 858);
+    ctx.font = '900 38px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText(priceText, W - 56, titleY + 10);
     ctx.restore();
   }
 
-  // Title
   ctx.fillStyle = '#f8fafc';
-  ctx.font = '900 54px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+  ctx.font = '900 52px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  const cleanTitle = String(title || '').slice(0, 22);
-  ctx.fillText(cleanTitle, 56, 925, W - 112);
+  const cleanTitle = String(title || '').slice(0, 16);
+  ctx.fillText(cleanTitle, 56, titleY, W - 380);
 
   // Subtitle / Location
   ctx.fillStyle = '#cbd5e1';
   ctx.font = '600 32px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
   const cleanSub = String(subtitle || '').slice(0, 34);
-  ctx.fillText(cleanSub, 56, 1008, W - 112);
+  ctx.fillText(cleanSub, 56, 990, W - 112);
 
   // Divider line
   ctx.fillStyle = '#1e293b';

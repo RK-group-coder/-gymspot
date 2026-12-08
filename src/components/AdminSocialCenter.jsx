@@ -41,11 +41,14 @@ export default function AdminSocialCenter({ applications = [] }) {
   const [showSetupGuide, setShowSetupGuide] = useState(false);
 
   // Generator controls
-  const [mode, setMode] = useState('gym_spotlight'); // gym_spotlight | city_roundup | coach_tips | custom
+  const [leftTab, setLeftTab] = useState('gym'); // 'gym' | 'ai_image'
+  const [mode, setMode] = useState('gym_spotlight'); // gym_spotlight | custom
   const [selectedGymId, setSelectedGymId] = useState('');
   const [selectedCity, setSelectedCity] = useState('');
   const [tone, setTone] = useState('energetic'); // energetic | casual | professional
   const [customTopic, setCustomTopic] = useState('');
+  const [imagePrompt, setImagePrompt] = useState('');
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
 
   // Draft content
   const [imageUrl, setImageUrl] = useState('');
@@ -202,6 +205,49 @@ export default function AdminSocialCenter({ applications = [] }) {
       setFeedback({ type: 'info', text: '已先套用內建模板產生文案，可直接微調使用。' });
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleGenerateAiImage = async () => {
+    if (!imagePrompt.trim()) {
+      setFeedback({ type: 'error', text: '請先輸入圖片提示詞！' });
+      return;
+    }
+    setIsGeneratingImage(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/social-generate-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: imagePrompt })
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (!res.ok || !ct.includes('application/json')) {
+        const errData = ct.includes('application/json') ? await res.json().catch(() => ({})) : {};
+        setFeedback({
+          type: 'error',
+          text: errData?.error || '圖片生成失敗（請確認已部屬至 Vercel 並設定 GEMINI_API_KEY）。'
+        });
+        return;
+      }
+      const data = await res.json();
+      if (!data?.dataUrl) {
+        setFeedback({ type: 'error', text: 'AI 未回傳圖片，請換個提示詞再試一次。' });
+        return;
+      }
+
+      // Convert dataUrl to File and upload to Supabase Storage for public IG/Threads URL
+      const blobRes = await fetch(data.dataUrl);
+      const blob = await blobRes.blob();
+      const file = new File([blob], `ai-gen-${Date.now()}.png`, { type: blob.type || 'image/png' });
+      const publicUrl = await uploadGymImageToStorage(file, 'social-ai', 1350, 0.9);
+      setImageUrl(publicUrl || data.dataUrl);
+      setUseIgPosterFrame(false);
+      setFeedback({ type: 'success', text: '🎨 AI 4:5 圖片已生成並上傳至 Storage！' });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err?.message || 'AI 圖片生成發生錯誤' });
+    } finally {
+      setIsGeneratingImage(false);
     }
   };
 
@@ -550,97 +596,108 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
         <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>1. 選擇素材與 AI 造文</div>
 
-          {/* Gym Picker (optional) */}
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>
-              選擇合作場館（共 {approvedGyms.length} 間已上架，可選）
-            </label>
-            <select
-              value={selectedGym?.id || ''}
-              onChange={(e) => {
-                const val = e.target.value;
-                setSelectedGymId(val);
-                setMode(val ? 'gym_spotlight' : 'custom');
+          {/* 2-Mode Switcher: 場館介紹模式 vs AI 圖片生成模式 */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: '#0a0d14', padding: '4px', borderRadius: '10px', border: '1px solid #1f2937' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setLeftTab('gym');
+                setMode('gym_spotlight');
+                setUseIgPosterFrame(true);
+                if (selectedGym?.coverImage) setImageUrl(selectedGym.coverImage);
               }}
-              style={inputStyle}
+              style={{
+                padding: '9px 10px',
+                borderRadius: '7px',
+                border: 'none',
+                fontSize: '13px',
+                fontWeight: 800,
+                cursor: 'pointer',
+                background: leftTab === 'gym' ? '#1e293b' : 'transparent',
+                color: leftTab === 'gym' ? '#b4ff04' : '#94a3b8'
+              }}
             >
-              {approvedGyms.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.city}{g.district} — {g.name}（NT${g.hourlyRate || 200}/時）
-                </option>
-              ))}
-            </select>
+              🏋️ 場館介紹模式
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLeftTab('ai_image');
+                setMode('custom');
+                setUseIgPosterFrame(false);
+                if (imageUrl && gymPhotosPool.includes(imageUrl)) {
+                  setImageUrl('');
+                }
+              }}
+              style={{
+                padding: '9px 10px',
+                borderRadius: '7px',
+                border: 'none',
+                fontSize: '13px',
+                fontWeight: 800,
+                cursor: 'pointer',
+                background: leftTab === 'ai_image' ? '#1e293b' : 'transparent',
+                color: leftTab === 'ai_image' ? '#b4ff04' : '#94a3b8'
+              }}
+            >
+              🎨 AI 圖片生成模式
+            </button>
           </div>
 
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>
-              內容提示詞（自己輸入想強調的重點、優惠或語氣指令）
-            </label>
-            <textarea
-              rows={3}
-              value={customTopic}
-              onChange={(e) => setCustomTopic(e.target.value)}
-              placeholder="例如：強調這間離板橋捷運站走路 3 分鐘、器材很新、免收學員人頭清潔費..."
-              style={{ ...inputStyle, resize: 'vertical' }}
-            />
-          </div>
-
-          {/* Tone */}
-          <div>
-            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>語氣風格</label>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              {[
-                { id: 'energetic', label: '熱血有張力' },
-                { id: 'casual', label: '親切像朋友' },
-                { id: 'professional', label: '專業簡潔' }
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTone(t.id)}
-                  style={{
-                    flex: 1,
-                    padding: '7px 8px',
-                    borderRadius: '6px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    background: tone === t.id ? '#1e293b' : '#0a0d14',
-                    border: `1px solid ${tone === t.id ? '#94a3b8' : '#263042'}`,
-                    color: tone === t.id ? '#ffffff' : '#94a3b8'
-                  }}
-                >
-                  {t.label}
-                </button>
-              ))}
+          {leftTab === 'gym' ? (
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>
+                選擇合作場館（共 {approvedGyms.length} 間已上架）
+              </label>
+              <select
+                value={selectedGym?.id || ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedGymId(val);
+                  setMode(val ? 'gym_spotlight' : 'custom');
+                }}
+                style={inputStyle}
+              >
+                {approvedGyms.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.city}{g.district} — {g.name}（NT${g.hourlyRate || 200}/時）
+                  </option>
+                ))}
+              </select>
             </div>
-          </div>
-
-          {/* Generate Button */}
-          <button
-            type="button"
-            disabled={isGenerating}
-            onClick={handleGenerate}
-            style={{
-              width: '100%',
-              padding: '12px',
-              borderRadius: '8px',
-              border: 'none',
-              background: '#b4ff04',
-              color: '#000000',
-              fontSize: '14px',
-              fontWeight: 900,
-              cursor: isGenerating ? 'not-allowed' : 'pointer',
-              opacity: isGenerating ? 0.65 : 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px'
-            }}
-          >
-            <Sparkles size={16} />
-            {isGenerating ? 'AI 撰寫 IG ＋ Threads 文案中...' : 'AI 一鍵生成 IG ＋ Threads 文案'}
-          </button>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', fontWeight: 600 }}>
+                圖片提示詞（Gemini 將依 4:5 直式比例生成）
+              </label>
+              <textarea
+                rows={3}
+                value={imagePrompt}
+                onChange={(e) => setImagePrompt(e.target.value)}
+                placeholder="例如：一位台灣自由健身教練在深色系現代化健身房指導學生做槓鈴深蹲，電影感打光，寫實攝影風格"
+                style={{ ...inputStyle, resize: 'vertical' }}
+              />
+              <button
+                type="button"
+                disabled={isGeneratingImage}
+                onClick={handleGenerateAiImage}
+                style={{
+                  width: '100%',
+                  padding: '10px',
+                  borderRadius: '8px',
+                  border: '1px solid #b4ff04',
+                  background: 'rgba(180, 255, 4, 0.12)',
+                  color: '#b4ff04',
+                  fontSize: '13.5px',
+                  fontWeight: 800,
+                  cursor: isGeneratingImage ? 'not-allowed' : 'pointer',
+                  opacity: isGeneratingImage ? 0.65 : 1
+                }}
+              >
+                {isGeneratingImage ? '🎨 Gemini 繪圖生成中...' : '🎨 生成 4:5 AI 圖片'}
+              </button>
+            </div>
+          )}
 
           {/* Image Picker */}
           <div style={{ borderTop: '1px solid #1f2937', paddingTop: '14px' }}>
@@ -697,17 +754,16 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
                     <div style={{ position: 'relative', height: '64%', width: '100%', overflow: 'hidden' }}>
                       <img src={imageUrl} alt="貼文配圖預覽" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(9,13,20,0) 55%, rgba(9,13,20,1) 100%)' }} />
-                      <span style={{ position: 'absolute', top: '12px', left: '12px', background: 'rgba(9,13,20,0.85)', border: '1px solid rgba(180,255,4,0.65)', color: '#b4ff04', fontSize: '10.5px', fontWeight: 800, padding: '4px 10px', borderRadius: '999px' }}>
-                        GYMspot 肌動組
-                      </span>
                     </div>
                     <div style={{ flex: 1, padding: '6px 14px 12px 14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                       <div>
-                        <span style={{ display: 'inline-block', background: '#b4ff04', color: '#05080d', fontSize: '11.5px', fontWeight: 900, padding: '3px 10px', borderRadius: '6px', marginBottom: '8px' }}>
-                          {mode === 'gym_spotlight' && selectedGym ? `NT$ ${selectedGym.hourlyRate || 200} / 小時` : 'NT$ 150 起 / 小時'}
-                        </span>
-                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#f8fafc', lineHeight: 1.25, marginBottom: '4px' }}>
-                          {mode === 'gym_spotlight' && selectedGym ? selectedGym.name : '肌動組 GYMspot'}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', marginBottom: '6px' }}>
+                          <div style={{ fontSize: '16px', fontWeight: 900, color: '#f8fafc', lineHeight: 1.25 }}>
+                            {mode === 'gym_spotlight' && selectedGym ? selectedGym.name : '肌動組 GYMspot'}
+                          </div>
+                          <span style={{ color: '#b4ff04', fontSize: '12.5px', fontWeight: 900, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                            {mode === 'gym_spotlight' && selectedGym ? `NT$ ${selectedGym.hourlyRate || 200} / 小時` : 'NT$ 150 起 / 小時'}
+                          </span>
                         </div>
                         <div style={{ fontSize: '11.5px', color: '#cbd5e1', lineHeight: 1.35 }}>
                           {mode === 'gym_spotlight' && selectedGym
@@ -716,7 +772,7 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
                         </div>
                       </div>
                       <div style={{ borderTop: '1px solid #1e293b', paddingTop: '8px', fontSize: '10px', color: '#94a3b8' }}>
-                        gymspot.space · 免綁長約 · 線上即時預約
+                        gymspot.space · 自由教練 · 線上即時預約
                       </div>
                     </div>
                   </>
@@ -726,7 +782,7 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
               </div>
             )}
 
-            {gymPhotosPool.length > 0 && (
+            {leftTab === 'gym' && gymPhotosPool.length > 0 && (
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
                 {gymPhotosPool.slice(0, 6).map((src, i) => (
                   <button
@@ -760,9 +816,77 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
           </div>
         </div>
 
-        {/* Right: Dual-Platform Editors & Publish */}
+        {/* Right: AI Copywriter, Dual-Platform Editors & Publish */}
         <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>2. 編輯預覽與發佈（IG ＋ Threads）</div>
+          <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>2. 文案生成、編輯與發佈（IG ＋ Threads）</div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>
+              內容提示詞（自己輸入想強調的重點、優惠或語氣指令）
+            </label>
+            <textarea
+              rows={3}
+              value={customTopic}
+              onChange={(e) => setCustomTopic(e.target.value)}
+              placeholder="例如：強調這間離板橋捷運站走路 3 分鐘、器材很新、免收學員人頭清潔費..."
+              style={{ ...inputStyle, resize: 'vertical' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>語氣風格</label>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              {[
+                { id: 'energetic', label: '熱血有張力' },
+                { id: 'casual', label: '親切像朋友' },
+                { id: 'professional', label: '專業簡潔' }
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTone(t.id)}
+                  style={{
+                    flex: 1,
+                    padding: '7px 8px',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: tone === t.id ? '#1e293b' : '#0a0d14',
+                    border: `1px solid ${tone === t.id ? '#94a3b8' : '#263042'}`,
+                    color: tone === t.id ? '#ffffff' : '#94a3b8'
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={isGenerating}
+            onClick={handleGenerate}
+            style={{
+              width: '100%',
+              padding: '12px',
+              borderRadius: '8px',
+              border: 'none',
+              background: '#b4ff04',
+              color: '#000000',
+              fontSize: '14px',
+              fontWeight: 900,
+              cursor: isGenerating ? 'not-allowed' : 'pointer',
+              opacity: isGenerating ? 0.65 : 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px'
+            }}
+          >
+            <Sparkles size={16} />
+            {isGenerating ? 'AI 撰寫 IG ＋ Threads 文案中...' : 'AI 一鍵生成 IG ＋ Threads 文案'}
+          </button>
 
           {/* IG Caption */}
           <div>
