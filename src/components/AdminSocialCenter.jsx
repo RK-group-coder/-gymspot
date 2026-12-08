@@ -75,6 +75,7 @@ export default function AdminSocialCenter({ applications = [] }) {
   // Queue / History
   const [posts, setPosts] = useState([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
+  const dragPayloadRef = React.useRef(null);
 
   const selectedGym = useMemo(
     () => approvedGyms.find((g) => g.id === selectedGymId) || approvedGyms[0] || null,
@@ -410,6 +411,101 @@ export default function AdminSocialCenter({ applications = [] }) {
     });
   };
 
+  const handleUpdatePostField = async (id, field, value) => {
+    setPosts((prev) => {
+      const next = prev.map((p) => (p.id === id ? { ...p, [field]: value } : p));
+      try { localStorage.setItem(LOCAL_POSTS_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+    if (!String(id).startsWith('local-')) {
+      try {
+        await supabase.from('social_posts').update({ [field]: value }).eq('id', id);
+      } catch {}
+    }
+  };
+
+  const handleAddEmptyRow = async () => {
+    await savePostRecord({
+      title: '自訂排程貼文',
+      platforms: ['instagram', 'threads'],
+      image_url: '',
+      threads_image_url: '',
+      ig_caption: '',
+      threads_text: '',
+      status: 'scheduled',
+      scheduled_at: new Date(scheduledAt).toISOString()
+    });
+  };
+
+  const handleDropOnCell = (postId, targetField, e) => {
+    e.preventDefault();
+    try {
+      const raw = e.dataTransfer.getData('application/json') || e.dataTransfer.getData('text/plain');
+      const payload = raw ? JSON.parse(raw) : dragPayloadRef.current;
+      dragPayloadRef.current = null;
+      if (!payload) return;
+      if (payload.type === 'image' && (targetField === 'image_url' || targetField === 'threads_image_url')) {
+        handleUpdatePostField(postId, targetField, payload.value);
+      } else if (payload.type === 'igCaption' && targetField === 'ig_caption') {
+        handleUpdatePostField(postId, 'ig_caption', payload.value);
+      } else if (payload.type === 'threadsText' && targetField === 'threads_text') {
+        handleUpdatePostField(postId, 'threads_text', payload.value);
+      }
+    } catch {
+      if (dragPayloadRef.current) {
+        const payload = dragPayloadRef.current;
+        dragPayloadRef.current = null;
+        if (payload.type === 'image' && (targetField === 'image_url' || targetField === 'threads_image_url')) {
+          handleUpdatePostField(postId, targetField, payload.value);
+        }
+      }
+    }
+  };
+
+  const handlePublishRow = async (post) => {
+    const platforms = [];
+    if (post.ig_caption || post.image_url) platforms.push('instagram');
+    if (post.threads_text || post.threads_image_url) platforms.push('threads');
+    if (platforms.length === 0) return;
+
+    setIsPublishing(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/social-publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          platforms,
+          imageUrl: post.image_url || post.threads_image_url || '',
+          igCaption: post.ig_caption || '',
+          threadsText: post.threads_text || ''
+        })
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        setFeedback({ type: 'error', text: '請先部屬到 Vercel 並設定 IG / Threads Token 後再執行一鍵發佈。' });
+        return;
+      }
+      const data = await res.json();
+      const errors = Object.entries(data.results || {})
+        .filter(([, r]) => !r.ok)
+        .map(([k, r]) => `${k}: ${r.error}`)
+        .join('｜');
+
+      await handleUpdatePostField(post.id, 'status', data.ok ? 'published' : 'failed');
+      if (errors) await handleUpdatePostField(post.id, 'error_message', errors);
+
+      setFeedback({
+        type: data.ok ? 'success' : 'error',
+        text: data.ok ? '🚀 該列貼文已成功發佈！' : `發佈失敗：${errors || data.error}`
+      });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err?.message || '發佈連線失敗' });
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
   const handleDeletePost = async (id) => {
     setPosts((prev) => {
       const next = prev.filter((p) => p.id !== id);
@@ -735,6 +831,15 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
 
             {imageUrl && (
               <div
+                draggable
+                onDragStart={(e) => {
+                  const payload = { type: 'image', value: imageUrl };
+                  dragPayloadRef.current = payload;
+                  e.dataTransfer.effectAllowed = 'copy';
+                  e.dataTransfer.setData('text/plain', JSON.stringify(payload));
+                  e.dataTransfer.setData('application/json', JSON.stringify(payload));
+                }}
+                title="可拖曳此圖片到下方表格欄位"
                 style={{
                   margin: '0 auto 12px auto',
                   width: '100%',
@@ -746,13 +851,14 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
                   background: '#090d14',
                   position: 'relative',
                   display: 'flex',
-                  flexDirection: 'column'
+                  flexDirection: 'column',
+                  cursor: 'grab'
                 }}
               >
                 {useIgPosterFrame ? (
                   <>
                     <div style={{ position: 'relative', height: '64%', width: '100%', overflow: 'hidden' }}>
-                      <img src={imageUrl} alt="貼文配圖預覽" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                      <img src={imageUrl} alt="貼文配圖預覽" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }} />
                       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(9,13,20,0) 55%, rgba(9,13,20,1) 100%)' }} />
                     </div>
                     <div style={{ flex: 1, padding: '6px 14px 12px 14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -889,11 +995,16 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
           </button>
 
           {/* IG Caption */}
-          <div>
+          <div
+            draggable={Boolean(igCaption)}
+            onDragStart={(e) => {
+              e.dataTransfer.setData('application/json', JSON.stringify({ type: 'igCaption', value: igCaption }));
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#f472b6', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+              <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#f472b6', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'grab' }}>
                 <input type="checkbox" checked={postToIg} onChange={(e) => setPostToIg(e.target.checked)} />
-                Instagram 貼文文案（{igCaption.length} 字）
+                Instagram 貼文文案（{igCaption.length} 字 · 可拖曳進表格）
               </label>
               <button
                 type="button"
@@ -914,15 +1025,20 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
           </div>
 
           {/* Threads Text */}
-          <div>
+          <div
+            draggable={Boolean(threadsText)}
+            onDragStart={(e) => {
+              e.dataTransfer.setData('application/json', JSON.stringify({ type: 'threadsText', value: threadsText }));
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+              <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'grab' }}>
                 <input type="checkbox" checked={postToThreads} onChange={(e) => setPostToThreads(e.target.checked)} />
                 Threads（脆）貼文（
                 <span style={{ color: threadsText.length > 500 ? '#f87171' : '#94a3b8' }}>
                   {threadsText.length} / 500
                 </span>
-                ）
+                · 可拖曳進表格）
               </label>
               <button
                 type="button"
@@ -1002,51 +1118,141 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
         </div>
       </div>
 
-      {/* Scheduled & Published History */}
+      {/* Editable Drag-and-Drop Content Queue Table */}
       <div style={cardStyle}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
           <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Clock size={15} color="#b4ff04" />
-            排程佇列與發佈紀錄（{posts.length}）
+            排程佇列與發佈表格（{posts.length} 列 · 可直接拖曳上方圖片/文案進儲存格，或點擊文字即時編輯）
           </div>
+          <button
+            type="button"
+            onClick={handleAddEmptyRow}
+            style={{
+              padding: '7px 12px',
+              borderRadius: '6px',
+              border: '1px solid #b4ff04',
+              background: 'rgba(180, 255, 4, 0.12)',
+              color: '#b4ff04',
+              fontSize: '12.5px',
+              fontWeight: 800,
+              cursor: 'pointer'
+            }}
+          >
+            + 新增空白列
+          </button>
         </div>
 
         {loadingPosts ? (
           <div style={{ fontSize: '13px', color: '#64748b', padding: '12px 0' }}>載入紀錄中...</div>
         ) : posts.length === 0 ? (
           <div style={{ fontSize: '13px', color: '#64748b', padding: '12px 0' }}>
-            目前還沒有排程或發佈紀錄，點上方「AI 一鍵生成」建立第一篇品牌貼文吧！
+            目前還沒有排程列，點右上角「+ 新增空白列」或上方「加入排程」，即可開始拖曳編排貼文！
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {posts.map((p) => (
-              <div
-                key={p.id}
-                style={{
-                  background: '#0a0d14',
-                  border: '1px solid #1f2937',
-                  borderRadius: '8px',
-                  padding: '12px 14px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '12px',
-                  flexWrap: 'wrap'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: '240px' }}>
-                  {p.image_url && (
-                    <img src={p.image_url} alt="" style={{ width: '52px', height: '52px', borderRadius: '6px', objectFit: 'cover', flexShrink: 0 }} />
-                  )}
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#f8fafc' }}>{p.title || '品牌貼文'}</span>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '920px', fontSize: '12.5px' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid #263042', color: '#94a3b8', textAlign: 'left' }}>
+                  <th style={{ padding: '10px 8px', width: '110px' }}>IG 圖片</th>
+                  <th style={{ padding: '10px 8px', width: '28%' }}>IG 文案（可編輯）</th>
+                  <th style={{ padding: '10px 8px', width: '110px' }}>Threads 圖片</th>
+                  <th style={{ padding: '10px 8px', width: '26%' }}>Threads 文案（可編輯）</th>
+                  <th style={{ padding: '10px 8px', width: '150px' }}>排程與狀態</th>
+                  <th style={{ padding: '10px 8px', width: '90px', textAlign: 'right' }}>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {posts.map((p) => (
+                  <tr key={p.id} style={{ borderBottom: '1px solid #182030', verticalAlign: 'top' }}>
+                    {/* 1. IG Image */}
+                    <td
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => handleDropOnCell(p.id, 'image_url', e)}
+                      style={{ padding: '10px 8px' }}
+                    >
+                      <div style={{ width: '84px', height: '105px', borderRadius: '6px', border: '1px dashed #334155', background: '#0a0d14', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                        {p.image_url ? (
+                          <>
+                            <img src={p.image_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            <button
+                              type="button"
+                              onClick={() => handleUpdatePostField(p.id, 'image_url', '')}
+                              style={{ position: 'absolute', top: '2px', right: '2px', background: 'rgba(0,0,0,0.75)', border: 'none', color: '#f87171', fontSize: '10px', borderRadius: '4px', cursor: 'pointer', padding: '1px 4px' }}
+                            >
+                              ✕
+                            </button>
+                          </>
+                        ) : (
+                          <span style={{ fontSize: '10.5px', color: '#64748b', textAlign: 'center', padding: '4px' }}>拖曳圖片到此</span>
+                        )}
+                      </div>
+                    </td>
+
+                    {/* 2. IG Caption */}
+                    <td
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => handleDropOnCell(p.id, 'ig_caption', e)}
+                      style={{ padding: '10px 8px' }}
+                    >
+                      <textarea
+                        rows={4}
+                        value={p.ig_caption || ''}
+                        onChange={(e) => handleUpdatePostField(p.id, 'ig_caption', e.target.value)}
+                        placeholder="拖曳或輸入 IG 文案..."
+                        style={{ ...inputStyle, fontSize: '12px', padding: '8px', resize: 'vertical' }}
+                      />
+                    </td>
+
+                    {/* 3. Threads Image */}
+                    <td
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => handleDropOnCell(p.id, 'threads_image_url', e)}
+                      style={{ padding: '10px 8px' }}
+                    >
+                      <div style={{ width: '84px', height: '105px', borderRadius: '6px', border: '1px dashed #334155', background: '#0a0d14', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                        {p.threads_image_url ? (
+                          <>
+                            <img src={p.threads_image_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            <button
+                              type="button"
+                              onClick={() => handleUpdatePostField(p.id, 'threads_image_url', '')}
+                              style={{ position: 'absolute', top: '2px', right: '2px', background: 'rgba(0,0,0,0.75)', border: 'none', color: '#f87171', fontSize: '10px', borderRadius: '4px', cursor: 'pointer', padding: '1px 4px' }}
+                            >
+                              ✕
+                            </button>
+                          </>
+                        ) : (
+                          <span style={{ fontSize: '10.5px', color: '#64748b', textAlign: 'center', padding: '4px' }}>拖曳圖片（可留空）</span>
+                        )}
+                      </div>
+                    </td>
+
+                    {/* 4. Threads Text */}
+                    <td
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => handleDropOnCell(p.id, 'threads_text', e)}
+                      style={{ padding: '10px 8px' }}
+                    >
+                      <textarea
+                        rows={4}
+                        value={p.threads_text || ''}
+                        onChange={(e) => handleUpdatePostField(p.id, 'threads_text', e.target.value)}
+                        placeholder="拖曳或輸入 Threads 文案..."
+                        style={{ ...inputStyle, fontSize: '12px', padding: '8px', resize: 'vertical' }}
+                      />
+                    </td>
+
+                    {/* 5. Status & Schedule */}
+                    <td style={{ padding: '10px 8px' }}>
                       <span
                         style={{
+                          display: 'inline-block',
                           fontSize: '11px',
                           fontWeight: 700,
                           padding: '2px 8px',
                           borderRadius: '999px',
+                          marginBottom: '6px',
                           background:
                             p.status === 'published'
                               ? 'rgba(34,197,94,0.15)'
@@ -1063,34 +1269,48 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
                       >
                         {p.status === 'published' ? '已發佈' : p.status === 'failed' ? '發佈失敗' : '排程中'}
                       </span>
-                      <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>
-                        {(p.platforms || []).join(' + ')}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '12px', color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '560px' }}>
-                      {p.threads_text || p.ig_caption}
-                    </div>
-                    {p.error_message && (
-                      <div style={{ fontSize: '11.5px', color: '#fca5a5', marginTop: '4px' }}>{p.error_message}</div>
-                    )}
-                  </div>
-                </div>
+                      <div style={{ fontSize: '11px', color: '#64748b' }}>
+                        {p.scheduled_at ? new Date(p.scheduled_at).toLocaleString('zh-TW') : ''}
+                      </div>
+                      {p.error_message && (
+                        <div style={{ fontSize: '11px', color: '#fca5a5', marginTop: '4px' }}>{p.error_message}</div>
+                      )}
+                    </td>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ fontSize: '11.5px', color: '#64748b' }}>
-                    {p.scheduled_at ? new Date(p.scheduled_at).toLocaleString('zh-TW') : (p.created_at ? new Date(p.created_at).toLocaleString('zh-TW') : '')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleDeletePost(p.id)}
-                    style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: '4px' }}
-                    title="刪除紀錄"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              </div>
-            ))}
+                    {/* 6. Actions */}
+                    <td style={{ padding: '10px 8px', textAlign: 'right' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'flex-end' }}>
+                        <button
+                          type="button"
+                          disabled={isPublishing}
+                          onClick={() => handlePublishRow(p)}
+                          style={{
+                            padding: '5px 10px',
+                            borderRadius: '6px',
+                            border: 'none',
+                            background: '#22c55e',
+                            color: '#052e16',
+                            fontSize: '11.5px',
+                            fontWeight: 800,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          立即發佈
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePost(p.id)}
+                          style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: '4px' }}
+                          title="刪除此列"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
