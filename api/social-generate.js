@@ -50,13 +50,14 @@ ${list || '涵蓋台北、桃園、台中、彰化、台南、嘉義等全台精
 內容方向：${customTopic || '肌動組 GYMspot 全台場租健身房即時預約平台介紹'}`;
     }
 
+    const extraPrompt = String(customTopic || '').trim();
     const prompt = `你是台灣健身場租媒合平台「肌動組 GYMspot (gymspot.space)」的頂尖社群小編。
 請根據以下資訊，一次撰寫「Instagram 貼文」與「Threads 貼文」兩種完全不同風格的繁體中文（台灣用語）文案。
 
 語氣設定：${toneDesc}
 
 ${contextBlock}
-
+${extraPrompt ? `\n【使用者自訂內容提示詞（請務必優先採納並融入）】\n${extraPrompt}\n` : ''}
 平台核心賣點（自然融入，不要像機器人背稿）：
 - 全台自由教練場租地圖，價格透明（每小時 NT$150 起）、免綁長約
 - 線上直接看時段一鍵預約：gymspot.space

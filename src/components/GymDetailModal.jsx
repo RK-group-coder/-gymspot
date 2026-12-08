@@ -75,12 +75,8 @@ export default function GymDetailModal({
     setActiveTab(mode === 'booking' ? 'booking' : 'overview');
   }, [gym, mode]);
 
-  // 場館／器材照片（右側上傳的 4~10 張；若示範場館未設定 photos 則提供預設多張器材環境照）
-  const photos = gym
-    ? (Array.isArray(gym.photos) && gym.photos.length > 0
-        ? gym.photos
-        : FALLBACK_GALLERY_PHOTOS)
-    : [];
+  // 場館／器材照片（載入中或無照片時保持空白，不閃現測試圖）
+  const photos = gym && Array.isArray(gym.photos) ? gym.photos : [];
 
   useEffect(() => {
     if (lightboxIndex === null) return;

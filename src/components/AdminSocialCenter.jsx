@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { uploadGymImageToStorage } from '../lib/imageStorage';
+import { generateIg45PosterFile } from '../utils/igPosterGenerator';
 
 const LOCAL_POSTS_KEY = 'gymspot_social_posts_v1';
 
@@ -48,6 +49,7 @@ export default function AdminSocialCenter({ applications = [] }) {
 
   // Draft content
   const [imageUrl, setImageUrl] = useState('');
+  const [useIgPosterFrame, setUseIgPosterFrame] = useState(true);
   const [igCaption, setIgCaption] = useState('');
   const [threadsText, setThreadsText] = useState('');
   const [postToIg, setPostToIg] = useState(true);
@@ -257,12 +259,38 @@ export default function AdminSocialCenter({ applications = [] }) {
     setIsPublishing(true);
     setFeedback(null);
     try {
+      let finalImageUrl = imageUrl;
+      if (postToIg && useIgPosterFrame && imageUrl) {
+        try {
+          const posterFile = await generateIg45PosterFile({
+            imageUrl,
+            title: mode === 'gym_spotlight' && selectedGym ? selectedGym.name : '肌動組 GYMspot',
+            subtitle:
+              mode === 'gym_spotlight' && selectedGym
+                ? `${selectedGym.city || ''}${selectedGym.district || ''} · ${selectedGym.address || ''}`
+                : customTopic || '全台自由教練場租即時預約地圖',
+            priceText:
+              mode === 'gym_spotlight' && selectedGym
+                ? `NT$ ${selectedGym.hourlyRate || selectedGym.pricing?.hourlyRate || 200} / 小時`
+                : 'NT$ 150 起 / 小時'
+          });
+          if (posterFile) {
+            const uploadedPosterUrl = await uploadGymImageToStorage(posterFile, 'social-ig', 1350, 0.92);
+            if (uploadedPosterUrl && uploadedPosterUrl.startsWith('http')) {
+              finalImageUrl = uploadedPosterUrl;
+            }
+          }
+        } catch (err) {
+          console.warn('[GYMspot] 4:5 poster render fallback to original image:', err);
+        }
+      }
+
       const res = await fetch('/api/social-publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           platforms,
-          imageUrl,
+          imageUrl: finalImageUrl,
           igCaption,
           threadsText
         })
@@ -522,88 +550,40 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
         <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>1. 選擇素材與 AI 造文</div>
 
-          {/* Content Mode */}
+          {/* Gym Picker (optional) */}
           <div>
-            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>貼文類型</label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
-              {[
-                { id: 'gym_spotlight', label: '🏋️ 單一場館介紹' },
-                { id: 'city_roundup', label: '🗺️ 縣市場租懶人包' },
-                { id: 'coach_tips', label: '💡 自由教練乾貨' },
-                { id: 'custom', label: '✍️ 自訂主題' }
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMode(m.id)}
-                  style={{
-                    padding: '9px 10px',
-                    borderRadius: '8px',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    background: mode === m.id ? 'rgba(180, 255, 4, 0.12)' : '#0a0d14',
-                    border: `1px solid ${mode === m.id ? '#b4ff04' : '#263042'}`,
-                    color: mode === m.id ? '#b4ff04' : '#cbd5e1'
-                  }}
-                >
-                  {m.label}
-                </button>
+            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>
+              選擇合作場館（共 {approvedGyms.length} 間已上架，可選）
+            </label>
+            <select
+              value={selectedGym?.id || ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSelectedGymId(val);
+                setMode(val ? 'gym_spotlight' : 'custom');
+              }}
+              style={inputStyle}
+            >
+              {approvedGyms.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.city}{g.district} — {g.name}（NT${g.hourlyRate || 200}/時）
+                </option>
               ))}
-            </div>
+            </select>
           </div>
 
-          {/* Conditional Gym / City Picker */}
-          {mode === 'gym_spotlight' && (
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>
-                選擇合作場館（共 {approvedGyms.length} 間已上架）
-              </label>
-              <select
-                value={selectedGym?.id || ''}
-                onChange={(e) => setSelectedGymId(e.target.value)}
-                style={inputStyle}
-              >
-                {approvedGyms.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.city}{g.district} — {g.name}（NT${g.hourlyRate || 200}/時）
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {mode === 'city_roundup' && (
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>選擇縣市</label>
-              <select
-                value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-                style={inputStyle}
-              >
-                <option value="">全台精選場館</option>
-                {availableCities.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {(mode === 'coach_tips' || mode === 'custom') && (
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>
-                想發的主題或關鍵字
-              </label>
-              <textarea
-                rows={3}
-                value={customTopic}
-                onChange={(e) => setCustomTopic(e.target.value)}
-                placeholder="例如：自由教練週末在台北大安區怎麼快速找到免綁約場地？"
-                style={{ ...inputStyle, resize: 'vertical' }}
-              />
-            </div>
-          )}
+          <div>
+            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: 600 }}>
+              內容提示詞（自己輸入想強調的重點、優惠或語氣指令）
+            </label>
+            <textarea
+              rows={3}
+              value={customTopic}
+              onChange={(e) => setCustomTopic(e.target.value)}
+              placeholder="例如：強調這間離板橋捷運站走路 3 分鐘、器材很新、免收學員人頭清潔費..."
+              style={{ ...inputStyle, resize: 'vertical' }}
+            />
+          </div>
 
           {/* Tone */}
           <div>
@@ -664,31 +644,85 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
 
           {/* Image Picker */}
           <div style={{ borderTop: '1px solid #1f2937', paddingTop: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
               <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <ImageIcon size={14} color="#b4ff04" />
-                貼文配圖（IG 必填，Threads 可選）
+                IG 4:5 貼文預覽（1080×1350）
               </span>
-              <label
-                style={{
-                  fontSize: '12px',
-                  color: '#b4ff04',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  fontWeight: 700
-                }}
-              >
-                <Upload size={13} />
-                {isUploadingImg ? '上傳中...' : '上傳新圖'}
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleUploadCustomImage} style={{ display: 'none' }} />
-              </label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <label style={{ fontSize: '11.5px', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={useIgPosterFrame}
+                    onChange={(e) => setUseIgPosterFrame(e.target.checked)}
+                  />
+                  套用 4:5 海報框
+                </label>
+                <label
+                  style={{
+                    fontSize: '12px',
+                    color: '#b4ff04',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    fontWeight: 700
+                  }}
+                >
+                  <Upload size={13} />
+                  {isUploadingImg ? '上傳中...' : '上傳新圖'}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleUploadCustomImage} style={{ display: 'none' }} />
+                </label>
+              </div>
             </div>
 
             {imageUrl && (
-              <div style={{ marginBottom: '10px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #263042', maxHeight: '190px' }}>
-                <img src={imageUrl} alt="貼文配圖預覽" style={{ width: '100%', height: '190px', objectFit: 'cover', display: 'block' }} />
+              <div
+                style={{
+                  margin: '0 auto 12px auto',
+                  width: '100%',
+                  maxWidth: '300px',
+                  aspectRatio: '4 / 5',
+                  borderRadius: '10px',
+                  overflow: 'hidden',
+                  border: '1px solid #263042',
+                  background: '#090d14',
+                  position: 'relative',
+                  display: 'flex',
+                  flexDirection: 'column'
+                }}
+              >
+                {useIgPosterFrame ? (
+                  <>
+                    <div style={{ position: 'relative', height: '64%', width: '100%', overflow: 'hidden' }}>
+                      <img src={imageUrl} alt="貼文配圖預覽" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(9,13,20,0) 55%, rgba(9,13,20,1) 100%)' }} />
+                      <span style={{ position: 'absolute', top: '12px', left: '12px', background: 'rgba(9,13,20,0.85)', border: '1px solid rgba(180,255,4,0.65)', color: '#b4ff04', fontSize: '10.5px', fontWeight: 800, padding: '4px 10px', borderRadius: '999px' }}>
+                        GYMspot 肌動組
+                      </span>
+                    </div>
+                    <div style={{ flex: 1, padding: '6px 14px 12px 14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <div>
+                        <span style={{ display: 'inline-block', background: '#b4ff04', color: '#05080d', fontSize: '11.5px', fontWeight: 900, padding: '3px 10px', borderRadius: '6px', marginBottom: '8px' }}>
+                          {mode === 'gym_spotlight' && selectedGym ? `NT$ ${selectedGym.hourlyRate || 200} / 小時` : 'NT$ 150 起 / 小時'}
+                        </span>
+                        <div style={{ fontSize: '16px', fontWeight: 900, color: '#f8fafc', lineHeight: 1.25, marginBottom: '4px' }}>
+                          {mode === 'gym_spotlight' && selectedGym ? selectedGym.name : '肌動組 GYMspot'}
+                        </div>
+                        <div style={{ fontSize: '11.5px', color: '#cbd5e1', lineHeight: 1.35 }}>
+                          {mode === 'gym_spotlight' && selectedGym
+                            ? `${selectedGym.city || ''}${selectedGym.district || ''} · ${selectedGym.address || ''}`
+                            : (customTopic || '全台自由教練場租即時預約地圖')}
+                        </div>
+                      </div>
+                      <div style={{ borderTop: '1px solid #1e293b', paddingTop: '8px', fontSize: '10px', color: '#94a3b8' }}>
+                        gymspot.space · 免綁長約 · 線上即時預約
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <img src={imageUrl} alt="貼文配圖預覽" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                )}
               </div>
             )}
 
