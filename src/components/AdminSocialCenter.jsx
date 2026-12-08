@@ -60,12 +60,11 @@ export default function AdminSocialCenter({ applications = [] }) {
   const [threadsText, setThreadsText] = useState('');
   const [postToIg, setPostToIg] = useState(true);
   const [postToThreads, setPostToThreads] = useState(true);
-  const [scheduledAt, setScheduledAt] = useState(() => {
+  const [scheduledDate, setScheduledDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    d.setHours(20, 0, 0, 0);
     const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   });
 
   // UI states
@@ -455,13 +454,13 @@ export default function AdminSocialCenter({ applications = [] }) {
       ig_caption: igCaption,
       threads_text: threadsText,
       status: 'scheduled',
-      scheduled_at: new Date(scheduledAt).toISOString()
+      scheduled_at: new Date(`${scheduledDate}T19:00:00`).toISOString()
     });
 
     setFeedback({
       type: 'success',
       text: savedToDb
-        ? `🗓️ 已排程於 ${scheduledAt.replace('T', ' ')} 自動發佈！`
+        ? `🗓️ 已排程於 ${scheduledDate} 19:00 自動發佈！`
         : '🗓️ 已暫存於本機排程清單（執行下方 SQL 建立 social_posts 資料表後即可啟用雲端自動發佈）。'
     });
   };
@@ -488,7 +487,7 @@ export default function AdminSocialCenter({ applications = [] }) {
       ig_caption: '',
       threads_text: '',
       status: 'scheduled',
-      scheduled_at: new Date(scheduledAt).toISOString()
+      scheduled_at: new Date(`${scheduledDate}T19:00:00`).toISOString()
     });
   };
 
@@ -1196,10 +1195,10 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
 
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
               <input
-                type="datetime-local"
-                value={scheduledAt}
-                onChange={(e) => setScheduledAt(e.target.value)}
-                style={{ ...inputStyle, flex: 1, minWidth: '180px', colorScheme: 'dark' }}
+                type="date"
+                value={scheduledDate}
+                onChange={(e) => setScheduledDate(e.target.value)}
+                style={{ ...inputStyle, flex: 1, minWidth: '160px', colorScheme: 'dark' }}
               />
               <button
                 type="button"
@@ -1220,7 +1219,7 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
                 }}
               >
                 <Calendar size={14} color="#b4ff04" />
-                加入排程（每日 20:00 自動巡檢發佈）
+                加入排程（固定 19:00 自動發佈）
               </button>
             </div>
           </div>
@@ -1379,20 +1378,21 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
                         {p.status === 'published' ? '已發佈' : p.status === 'failed' ? '發佈失敗' : '排程中'}
                       </span>
                       <input
-                        type="datetime-local"
+                        type="date"
                         value={(() => {
                           if (!p.scheduled_at) return '';
                           const d = new Date(p.scheduled_at);
                           if (Number.isNaN(d.getTime())) return '';
                           const pad = (n) => String(n).padStart(2, '0');
-                          return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                          return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
                         })()}
                         onChange={(e) => {
                           if (!e.target.value) return;
-                          handleUpdatePostField(p.id, 'scheduled_at', new Date(e.target.value).toISOString());
+                          handleUpdatePostField(p.id, 'scheduled_at', new Date(`${e.target.value}T19:00:00`).toISOString());
                         }}
                         style={{ ...inputStyle, fontSize: '11px', padding: '5px 6px', colorScheme: 'dark', marginTop: '4px' }}
                       />
+                      <div style={{ fontSize: '10.5px', color: '#64748b', marginTop: '2px' }}>19:00 自動發佈</div>
                       {p.error_message && (
                         <div style={{ fontSize: '11px', color: '#fca5a5', marginTop: '4px' }}>{p.error_message}</div>
                       )}
