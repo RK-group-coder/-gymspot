@@ -77,30 +77,57 @@ export async function generateIg45PosterFile({
   ctx.fillStyle = fade;
   ctx.fillRect(0, photoH - 220, W, 240);
 
-  // Title (left) & Price text (right-aligned, green text without box)
-  const titleY = 900;
+  // Helper to wrap text cleanly into lines
+  const wrapTextLines = (text, maxWidth, maxLines = 2) => {
+    const words = String(text || '').split('');
+    const lines = [];
+    let current = '';
+    for (const ch of words) {
+      const test = current + ch;
+      if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+        lines.push(current);
+        current = ch;
+        if (lines.length >= maxLines) break;
+      } else {
+        current = test;
+      }
+    }
+    if (current && lines.length < maxLines) lines.push(current);
+    return lines;
+  };
+
+  // Title (left, wrapped) & Price text (right-aligned, green text without box)
+  const titleY = 895;
+  let priceWidth = 0;
   if (priceText) {
     ctx.save();
     ctx.fillStyle = '#b4ff04';
     ctx.font = '900 38px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
-    ctx.fillText(priceText, W - 56, titleY + 10);
+    priceWidth = ctx.measureText(priceText).width + 32;
+    ctx.fillText(priceText, W - 56, titleY + 6);
     ctx.restore();
   }
 
   ctx.fillStyle = '#f8fafc';
-  ctx.font = '900 52px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+  ctx.font = '900 50px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  const cleanTitle = String(title || '').slice(0, 16);
-  ctx.fillText(cleanTitle, 56, titleY, W - 380);
+  const titleMaxW = W - 112 - priceWidth;
+  const titleLines = wrapTextLines(title, titleMaxW, 2);
+  titleLines.forEach((line, idx) => {
+    ctx.fillText(line, 56, titleY + idx * 62);
+  });
 
-  // Subtitle / Location
+  // Subtitle / Location (wrapped)
+  const subY = titleY + titleLines.length * 62 + 16;
   ctx.fillStyle = '#cbd5e1';
   ctx.font = '600 32px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-  const cleanSub = String(subtitle || '').slice(0, 34);
-  ctx.fillText(cleanSub, 56, 990, W - 112);
+  const subLines = wrapTextLines(subtitle, W - 112, 2);
+  subLines.forEach((line, idx) => {
+    ctx.fillText(line, 56, subY + idx * 44);
+  });
 
   // Divider line
   ctx.fillStyle = '#1e293b';

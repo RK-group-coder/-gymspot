@@ -386,12 +386,19 @@ export default function AdminSocialCenter({ applications = [] }) {
         }
       }
 
+      // Build full Carousel imageUrls list (1st image = 4:5 poster if enabled, followed by remaining orderedPhotos)
+      const restPhotos = (leftTab === 'gym' ? orderedPhotos : []).filter(
+        (u) => u && u.startsWith('http') && u !== imageUrl
+      );
+      const finalImageUrls = [finalImageUrl, ...restPhotos].filter((u) => u && u.startsWith('http')).slice(0, 10);
+
       const res = await fetch('/api/social-publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           platforms,
           imageUrl: finalImageUrl,
+          imageUrls: finalImageUrls,
           igCaption,
           threadsText
         })

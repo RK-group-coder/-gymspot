@@ -1,6 +1,6 @@
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function publishToInstagram({ imageUrl, caption }) {
+export async function publishToInstagram({ imageUrl, imageUrls, caption }) {
   const igUserId = process.env.IG_USER_ID;
   const accessToken = process.env.IG_ACCESS_TOKEN || process.env.META_PAGE_ACCESS_TOKEN;
 
@@ -11,44 +11,94 @@ export async function publishToInstagram({ imageUrl, caption }) {
     };
   }
 
-  if (!imageUrl || !/^https?:\/\//i.test(imageUrl)) {
+  const urls = (Array.isArray(imageUrls) && imageUrls.length > 0 ? imageUrls : [imageUrl])
+    .filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u))
+    .slice(0, 10);
+
+  if (urls.length === 0) {
     return {
       ok: false,
       error: 'Instagram 貼文必須提供公開的 https:// 圖片網址'
     };
   }
 
-  // Step 1: Create media container
-  const createParams = new URLSearchParams({
-    image_url: imageUrl,
-    caption: caption || '',
-    access_token: accessToken
-  });
-  const createRes = await fetch(
-    `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media`,
-    { method: 'POST', body: createParams }
-  );
-  const createData = await createRes.json();
-  if (!createRes.ok || !createData?.id) {
-    return {
-      ok: false,
-      error: createData?.error?.message || `IG 建立貼文容器失敗 (${createRes.status})`
-    };
-  }
-
-  const creationId = createData.id;
-
-  // Step 2: Wait briefly for Meta to fetch & process the image
-  for (let i = 0; i < 6; i++) {
-    await sleep(2000);
-    const statusRes = await fetch(
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(creationId)}?fields=status_code&access_token=${encodeURIComponent(accessToken)}`
-    );
-    const statusData = await statusRes.json().catch(() => ({}));
-    if (statusData?.status_code === 'FINISHED') break;
-    if (statusData?.status_code === 'ERROR') {
-      return { ok: false, error: 'IG 圖片處理失敗，請確認圖片為公開 JPG/PNG/WebP' };
+  const waitContainer = async (id) => {
+    for (let i = 0; i < 6; i++) {
+      await sleep(2000);
+      const statusRes = await fetch(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(id)}?fields=status_code&access_token=${encodeURIComponent(accessToken)}`
+      );
+      const statusData = await statusRes.json().catch(() => ({}));
+      if (statusData?.status_code === 'FINISHED') return true;
+      if (statusData?.status_code === 'ERROR') return false;
     }
+    return true;
+  };
+
+  let creationId = '';
+
+  if (urls.length === 1) {
+    // Single image post
+    const createParams = new URLSearchParams({
+      image_url: urls[0],
+      caption: caption || '',
+      access_token: accessToken
+    });
+    const createRes = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media`,
+      { method: 'POST', body: createParams }
+    );
+    const createData = await createRes.json();
+    if (!createRes.ok || !createData?.id) {
+      return {
+        ok: false,
+        error: createData?.error?.message || `IG 建立貼文容器失敗 (${createRes.status})`
+      };
+    }
+    creationId = createData.id;
+    const ok = await waitContainer(creationId);
+    if (!ok) return { ok: false, error: 'IG 圖片處理失敗，請確認圖片為公開 JPG/PNG/WebP' };
+  } else {
+    // Multi-image Carousel post
+    const childIds = [];
+    for (const u of urls) {
+      const itemParams = new URLSearchParams({
+        image_url: u,
+        is_carousel_item: 'true',
+        access_token: accessToken
+      });
+      const itemRes = await fetch(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media`,
+        { method: 'POST', body: itemParams }
+      );
+      const itemData = await itemRes.json();
+      if (itemRes.ok && itemData?.id) {
+        childIds.push(itemData.id);
+      }
+    }
+    if (childIds.length === 0) {
+      return { ok: false, error: 'IG 輪播圖片建立失敗' };
+    }
+    await sleep(3000);
+    const carouselParams = new URLSearchParams({
+      media_type: 'CAROUSEL',
+      children: childIds.join(','),
+      caption: caption || '',
+      access_token: accessToken
+    });
+    const carouselRes = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media`,
+      { method: 'POST', body: carouselParams }
+    );
+    const carouselData = await carouselRes.json();
+    if (!carouselRes.ok || !carouselData?.id) {
+      return {
+        ok: false,
+        error: carouselData?.error?.message || `IG 輪播容器建立失敗 (${carouselRes.status})`
+      };
+    }
+    creationId = carouselData.id;
+    await waitContainer(creationId);
   }
 
   // Step 3: Publish media container
@@ -147,6 +197,7 @@ export default async function handler(req, res) {
     const {
       platforms = ['instagram', 'threads'],
       imageUrl = '',
+      imageUrls = [],
       igCaption = '',
       threadsText = ''
     } = req.body || {};
@@ -155,7 +206,7 @@ export default async function handler(req, res) {
     const targetList = Array.isArray(platforms) ? platforms : [];
 
     if (targetList.includes('instagram')) {
-      results.instagram = await publishToInstagram({ imageUrl, caption: igCaption });
+      results.instagram = await publishToInstagram({ imageUrl, imageUrls, caption: igCaption });
     }
     if (targetList.includes('threads')) {
       results.threads = await publishToThreads({ imageUrl, text: threadsText });
