@@ -29,13 +29,13 @@ export default function ProfileModal({ isOpen, onClose }) {
       try {
         const parsed = JSON.parse(saved);
         return {
-          coachId: (parsed.coachId === 'A001' || parsed.coachId === 'A0001') ? 'A1001' : (parsed.coachId || 'A1001'),
-          name: parsed.name || '林峻 (Alex Lin)',
+          coachId: parsed.coachId || '',
+          name: parsed.name || '',
           gender: parsed.gender || '男',
-          phone: parsed.phone ?? '0912-345-678',
-          email: parsed.email || 'alex.lin.fitness@gmail.com',
-          primaryAreas: parsed.primaryAreas || parsed.location || '台北大安 / 信義 / 板橋',
-          instagram: parsed.instagram ?? '@alex_coach_fit',
+          phone: parsed.phone || '',
+          email: parsed.email || '',
+          primaryAreas: parsed.primaryAreas || parsed.location || '',
+          instagram: parsed.instagram || '',
           certifications: Array.isArray(parsed.certifications) 
             ? parsed.certifications.map((item, idx) => {
                 if (typeof item === 'string') {
@@ -57,14 +57,14 @@ export default function ProfileModal({ isOpen, onClose }) {
       }
     }
     return {
-      coachId: 'A1001',
-      name: '林峻 (Alex Lin)',
+      coachId: '',
+      name: '',
       gender: '男',
-      phone: '0912-345-678',
-      email: 'alex.lin.fitness@gmail.com',
-      primaryAreas: '台北大安 / 信義 / 板橋',
-      instagram: '@alex_coach_fit',
-      certifications: defaultCerts
+      phone: '',
+      email: '',
+      primaryAreas: '',
+      instagram: '',
+      certifications: []
     };
   });
 
