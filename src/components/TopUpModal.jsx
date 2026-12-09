@@ -41,7 +41,7 @@ export const PLANS = [
   }
 ];
 
-export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
+export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms, isLoggedIn = true, onRequireAuth }) {
   const [selected, setSelected] = useState('p2');
   const [dragY, setDragY] = useState(0);
   const [touchStartY, setTouchStartY] = useState(null);
@@ -420,7 +420,13 @@ export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms }) {
               id="topup-confirm-btn"
               type="button"
               disabled={isProcessing}
-              onClick={handleNewebPayCheckout}
+              onClick={() => {
+                if (!isLoggedIn) {
+                  onRequireAuth?.();
+                  return;
+                }
+                handleNewebPayCheckout();
+              }}
               style={{
                 width: '100%',
                 height: '46px',
