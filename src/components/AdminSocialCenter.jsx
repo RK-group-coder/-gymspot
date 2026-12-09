@@ -451,12 +451,12 @@ export default function AdminSocialCenter({ applications = [] }) {
       await savePostRecord({
         title: selectedGym?.name || customTopic || mode,
         platforms,
-        image_url: imageUrl,
+        image_url: finalImageUrl,
         ig_caption: igCaption,
         threads_text: threadsText,
         status: data.ok ? 'published' : 'failed',
         published_at: data.ok ? new Date().toISOString() : null,
-        publish_result: data.results || {},
+        publish_result: { ...(data.results || {}), imageUrls: finalImageUrls },
         error_message: errors || null
       });
 
@@ -485,14 +485,16 @@ export default function AdminSocialCenter({ applications = [] }) {
       return;
     }
 
+    const allImages = (leftTab === 'gym' ? orderedPhotos : [imageUrl]).filter((u) => u && u.startsWith('http'));
     const savedToDb = await savePostRecord({
       title: mode === 'gym_spotlight' ? (selectedGym?.name || '場館介紹') : (customTopic || mode),
       platforms,
-      image_url: imageUrl,
+      image_url: allImages[0] || imageUrl,
       ig_caption: igCaption,
       threads_text: threadsText,
       status: 'scheduled',
-      scheduled_at: new Date(`${scheduledDate}T19:00:00`).toISOString()
+      scheduled_at: new Date(`${scheduledDate}T19:00:00`).toISOString(),
+      publish_result: { imageUrls: allImages }
     });
 
     setFeedback({
@@ -560,6 +562,10 @@ export default function AdminSocialCenter({ applications = [] }) {
     if (post.threads_text || post.threads_image_url) platforms.push('threads');
     if (platforms.length === 0) return;
 
+    const rowImages = Array.isArray(post.publish_result?.imageUrls) && post.publish_result.imageUrls.length > 0
+      ? post.publish_result.imageUrls
+      : (post.image_url ? [post.image_url] : []);
+
     setIsPublishing(true);
     setFeedback(null);
     try {
@@ -568,7 +574,8 @@ export default function AdminSocialCenter({ applications = [] }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           platforms,
-          imageUrl: post.image_url || post.threads_image_url || '',
+          imageUrl: rowImages[0] || post.image_url || '',
+          imageUrls: rowImages,
           igCaption: post.ig_caption || '',
           threadsText: post.threads_text || ''
         })
@@ -1300,39 +1307,39 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '920px', fontSize: '12.5px' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #263042', color: '#94a3b8', textAlign: 'left' }}>
-                  <th style={{ padding: '10px 8px', width: '110px' }}>IG 圖片</th>
+                  <th style={{ padding: '10px 8px', width: '190px' }}>貼文圖片（IG＋Threads 共用）</th>
                   <th style={{ padding: '10px 8px', width: '28%' }}>IG 文案（可編輯）</th>
-                  <th style={{ padding: '10px 8px', width: '110px' }}>Threads 圖片</th>
-                  <th style={{ padding: '10px 8px', width: '26%' }}>Threads 文案（可編輯）</th>
+                  <th style={{ padding: '10px 8px', width: '28%' }}>Threads 文案（可編輯）</th>
                   <th style={{ padding: '10px 8px', width: '150px' }}>排程與狀態</th>
                   <th style={{ padding: '10px 8px', width: '90px', textAlign: 'right' }}>操作</th>
                 </tr>
               </thead>
               <tbody>
-                {posts.map((p) => (
+                {posts.map((p) => {
+                  const rowImgs = Array.isArray(p.publish_result?.imageUrls) && p.publish_result.imageUrls.length > 0
+                    ? p.publish_result.imageUrls
+                    : (p.image_url ? [p.image_url] : []);
+                  return (
                   <tr key={p.id} style={{ borderBottom: '1px solid #182030', verticalAlign: 'top' }}>
-                    {/* 1. IG Image */}
+                    {/* 1. Shared Images */}
                     <td
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={(e) => handleDropOnCell(p.id, 'image_url', e)}
                       style={{ padding: '10px 8px' }}
                     >
-                      <div style={{ width: '84px', height: '105px', borderRadius: '6px', border: '1px dashed #334155', background: '#0a0d14', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                        {p.image_url ? (
-                          <>
-                            <img src={p.image_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            <button
-                              type="button"
-                              onClick={() => handleUpdatePostField(p.id, 'image_url', '')}
-                              style={{ position: 'absolute', top: '2px', right: '2px', background: 'rgba(0,0,0,0.75)', border: 'none', color: '#f87171', fontSize: '10px', borderRadius: '4px', cursor: 'pointer', padding: '1px 4px' }}
-                            >
-                              ✕
-                            </button>
-                          </>
-                        ) : (
-                          <span style={{ fontSize: '10.5px', color: '#64748b', textAlign: 'center', padding: '4px' }}>拖曳圖片到此</span>
-                        )}
-                      </div>
+                      {rowImgs.length > 0 ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                          {rowImgs.map((src, idx) => (
+                            <div key={idx} style={{ width: '54px', height: '67px', borderRadius: '5px', overflow: 'hidden', border: '1px solid #263042', background: '#0a0d14' }}>
+                              <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div style={{ width: '84px', height: '105px', borderRadius: '6px', border: '1px dashed #334155', background: '#0a0d14', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <span style={{ fontSize: '10.5px', color: '#64748b', textAlign: 'center', padding: '4px' }}>無圖片</span>
+                        </div>
+                      )}
                     </td>
 
                     {/* 2. IG Caption */}
@@ -1345,36 +1352,12 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
                         rows={4}
                         value={p.ig_caption || ''}
                         onChange={(e) => handleUpdatePostField(p.id, 'ig_caption', e.target.value)}
-                        placeholder="拖曳或輸入 IG 文案..."
+                        placeholder="輸入 IG 文案..."
                         style={{ ...inputStyle, fontSize: '12px', padding: '8px', resize: 'vertical' }}
                       />
                     </td>
 
-                    {/* 3. Threads Image */}
-                    <td
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => handleDropOnCell(p.id, 'threads_image_url', e)}
-                      style={{ padding: '10px 8px' }}
-                    >
-                      <div style={{ width: '84px', height: '105px', borderRadius: '6px', border: '1px dashed #334155', background: '#0a0d14', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                        {p.threads_image_url ? (
-                          <>
-                            <img src={p.threads_image_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            <button
-                              type="button"
-                              onClick={() => handleUpdatePostField(p.id, 'threads_image_url', '')}
-                              style={{ position: 'absolute', top: '2px', right: '2px', background: 'rgba(0,0,0,0.75)', border: 'none', color: '#f87171', fontSize: '10px', borderRadius: '4px', cursor: 'pointer', padding: '1px 4px' }}
-                            >
-                              ✕
-                            </button>
-                          </>
-                        ) : (
-                          <span style={{ fontSize: '10.5px', color: '#64748b', textAlign: 'center', padding: '4px' }}>拖曳圖片（可留空）</span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* 4. Threads Text */}
+                    {/* 3. Threads Text */}
                     <td
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={(e) => handleDropOnCell(p.id, 'threads_text', e)}
@@ -1384,7 +1367,7 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
                         rows={4}
                         value={p.threads_text || ''}
                         onChange={(e) => handleUpdatePostField(p.id, 'threads_text', e.target.value)}
-                        placeholder="拖曳或輸入 Threads 文案..."
+                        placeholder="輸入 Threads 文案..."
                         style={{ ...inputStyle, fontSize: '12px', padding: '8px', resize: 'vertical' }}
                       />
                     </td>
@@ -1467,7 +1450,8 @@ create policy "Allow all social_posts" on public.social_posts for all to public 
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
