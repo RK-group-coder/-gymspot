@@ -205,6 +205,7 @@ export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState('coach'); // 'coach' | 'venue'
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authNotice, setAuthNotice] = useState('');
   const [onboardingUser, setOnboardingUser] = useState(null);
 
   // Lightweight SPA path routing (supports direct URL e.g. /about)
@@ -387,10 +388,16 @@ export default function App() {
 
   const requireAuth = (action) => {
     if (!isLoggedIn) {
+      setAuthNotice('此功能需先登入才能使用');
       setIsAuthModalOpen(true);
       return;
     }
     action();
+  };
+
+  const openAuthWithNotice = () => {
+    setAuthNotice('此功能需先登入才能使用');
+    setIsAuthModalOpen(true);
   };
 
   const handleLogin = (userData) => {
@@ -698,13 +705,13 @@ export default function App() {
           isLoggedIn={isLoggedIn}
           userRole={userRole}
           onToggleLogin={handleToggleLogin}
-          onOpenAuth={() => setIsAuthModalOpen(true)}
+          onOpenAuth={() => { setAuthNotice(''); setIsAuthModalOpen(true); }}
         />
         {isTopUpOpen && (
           <TopUpModal
             points={points}
             isLoggedIn={isLoggedIn}
-            onRequireAuth={() => setIsAuthModalOpen(true)}
+            onRequireAuth={openAuthWithNotice}
             onClose={() => setIsTopUpOpen(false)}
             onOpenTerms={(targetPath = '/booking-terms') => {
               setIsTopUpOpen(false);
@@ -730,7 +737,8 @@ export default function App() {
         )}
         <AuthModal
           isOpen={isAuthModalOpen}
-          onClose={() => setIsAuthModalOpen(false)}
+          onClose={() => { setIsAuthModalOpen(false); setAuthNotice(''); }}
+          noticeMessage={authNotice}
           onLogin={handleLogin}
           onNavigateLegal={(path) => {
             setIsAuthModalOpen(false);
@@ -776,7 +784,7 @@ export default function App() {
           isLoggedIn={isLoggedIn}
           userRole={userRole}
           onToggleLogin={() => setIsLoggedIn(prev => !prev)}
-          onOpenAuth={() => setIsAuthModalOpen(true)}
+          onOpenAuth={() => { setAuthNotice(''); setIsAuthModalOpen(true); }}
         />
         <MyBookingsPage onBack={() => navigateTo('/')} />
       </div>
@@ -803,13 +811,13 @@ export default function App() {
           isLoggedIn={isLoggedIn}
           userRole={userRole}
           onToggleLogin={handleToggleLogin}
-          onOpenAuth={() => setIsAuthModalOpen(true)}
+          onOpenAuth={() => { setAuthNotice(''); setIsAuthModalOpen(true); }}
         />
         {isTopUpOpen && (
           <TopUpModal
             points={points}
             isLoggedIn={isLoggedIn}
-            onRequireAuth={() => setIsAuthModalOpen(true)}
+            onRequireAuth={openAuthWithNotice}
             onClose={() => setIsTopUpOpen(false)}
             onOpenTerms={(targetPath = '/booking-terms') => {
               setIsTopUpOpen(false);
@@ -841,7 +849,8 @@ export default function App() {
         />
         <AuthModal
           isOpen={isAuthModalOpen}
-          onClose={() => setIsAuthModalOpen(false)}
+          onClose={() => { setIsAuthModalOpen(false); setAuthNotice(''); }}
+          noticeMessage={authNotice}
           onLogin={handleLogin}
           onOpenVenueRegister={() => {
             setIsAuthModalOpen(false);
@@ -879,13 +888,13 @@ export default function App() {
           isLoggedIn={isLoggedIn}
           userRole={userRole}
           onToggleLogin={handleToggleLogin}
-          onOpenAuth={() => setIsAuthModalOpen(true)}
+          onOpenAuth={() => { setAuthNotice(''); setIsAuthModalOpen(true); }}
         />
         {isTopUpOpen && (
           <TopUpModal
             points={points}
             isLoggedIn={isLoggedIn}
-            onRequireAuth={() => setIsAuthModalOpen(true)}
+            onRequireAuth={openAuthWithNotice}
             onClose={() => setIsTopUpOpen(false)}
             onOpenTerms={(targetPath = '/booking-terms') => {
               setIsTopUpOpen(false);
@@ -916,7 +925,8 @@ export default function App() {
         />
         <AuthModal
           isOpen={isAuthModalOpen}
-          onClose={() => setIsAuthModalOpen(false)}
+          onClose={() => { setIsAuthModalOpen(false); setAuthNotice(''); }}
+          noticeMessage={authNotice}
           onLogin={handleLogin}
           onOpenVenueRegister={() => {
             setIsAuthModalOpen(false);
@@ -998,13 +1008,13 @@ export default function App() {
         isLoggedIn={isLoggedIn}
         userRole={userRole}
         onToggleLogin={handleToggleLogin}
-        onOpenAuth={() => setIsAuthModalOpen(true)}
+        onOpenAuth={() => { setAuthNotice(''); setIsAuthModalOpen(true); }}
       />
       {isTopUpOpen && (
         <TopUpModal
           points={points}
           isLoggedIn={isLoggedIn}
-          onRequireAuth={() => setIsAuthModalOpen(true)}
+          onRequireAuth={openAuthWithNotice}
           onClose={() => setIsTopUpOpen(false)}
           onOpenTerms={(targetPath = '/booking-terms') => {
             setIsTopUpOpen(false);
@@ -1172,7 +1182,7 @@ export default function App() {
           userLng={userLocation.lng}
           mode={detailModalMode}
           isLoggedIn={isLoggedIn}
-          onRequireAuth={() => setIsAuthModalOpen(true)}
+          onRequireAuth={openAuthWithNotice}
           onOpenBooking={(targetGym) => requireAuth(() => setBookingModalGym(targetGym))}
           onClose={() => setDetailModalGym(null)}
           userPoints={points}
