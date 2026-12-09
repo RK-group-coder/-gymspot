@@ -32,10 +32,10 @@ export default function ProfileModal({ isOpen, onClose }) {
           coachId: (parsed.coachId === 'A001' || parsed.coachId === 'A0001') ? 'A1001' : (parsed.coachId || 'A1001'),
           name: parsed.name || '林峻 (Alex Lin)',
           gender: parsed.gender || '男',
-          phone: parsed.phone || '0912-345-678',
+          phone: parsed.phone ?? '0912-345-678',
           email: parsed.email || 'alex.lin.fitness@gmail.com',
-          primaryAreas: parsed.primaryAreas || '台北大安 / 信義 / 板橋',
-          instagram: parsed.instagram || '@alex_coach_fit',
+          primaryAreas: parsed.primaryAreas || parsed.location || '台北大安 / 信義 / 板橋',
+          instagram: parsed.instagram ?? '@alex_coach_fit',
           certifications: Array.isArray(parsed.certifications) 
             ? parsed.certifications.map((item, idx) => {
                 if (typeof item === 'string') {
@@ -73,6 +73,32 @@ export default function ProfileModal({ isOpen, onClose }) {
   const [expandedCertId, setExpandedCertId] = useState(null);
 
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    try {
+      const saved = localStorage.getItem('gymspot_coach_profile');
+      if (!saved) return;
+      const parsed = JSON.parse(saved);
+      setCoachProfile((prev) => ({
+        ...prev,
+        coachId: parsed.coachId || prev.coachId,
+        name: parsed.name || prev.name,
+        gender: parsed.gender || prev.gender,
+        phone: parsed.phone ?? prev.phone,
+        email: parsed.email || prev.email,
+        primaryAreas: parsed.primaryAreas || parsed.location || prev.primaryAreas,
+        instagram: parsed.instagram ?? prev.instagram,
+        certifications: Array.isArray(parsed.certifications)
+          ? parsed.certifications.map((item, idx) =>
+              typeof item === 'string'
+                ? { id: `cert-${idx}`, name: item, category: '專業認證', org: '', status: '已填寫' }
+                : item
+            )
+          : prev.certifications
+      }));
+    } catch {}
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
