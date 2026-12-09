@@ -328,11 +328,24 @@ export default function App() {
       const meta = user.user_metadata || {};
       const realName = meta.full_name || meta.name || email.split('@')[0] || '';
       try {
-        const { data } = await supabase
+        const localSaved = localStorage.getItem('gymspot_coach_profile');
+        if (localSaved) {
+          const parsed = JSON.parse(localSaved);
+          if (parsed?.email === email && parsed?.phone && (parsed?.location || parsed?.primaryAreas)) {
+            setOnboardingUser(null);
+            return;
+          }
+        }
+      } catch {}
+
+      try {
+        const { data: rows } = await supabase
           .from('coach_members')
           .select('*')
           .eq('email', email)
-          .maybeSingle();
+          .order('created_at', { ascending: false })
+          .limit(1);
+        const data = Array.isArray(rows) ? rows[0] : null;
 
         if (data && data.phone && data.location) {
           localStorage.setItem('gymspot_coach_profile', JSON.stringify({
