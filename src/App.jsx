@@ -345,6 +345,14 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  const requireAuth = (action) => {
+    if (!isLoggedIn) {
+      setIsAuthModalOpen(true);
+      return;
+    }
+    action();
+  };
+
   const handleLogin = (userData) => {
     setIsLoggedIn(true);
     setUserRole('coach');
@@ -637,14 +645,14 @@ export default function App() {
         <Navbar
           hideRightControls={true}
           onNavigateHome={() => navigateTo('/')}
-          onOpenProfile={() => setIsProfileModalOpen(true)}
+          onOpenProfile={() => requireAuth(() => setIsProfileModalOpen(true))}
           onOpenTerms={() => navigateTo('/terms')}
           onOpenAntiFraud={() => navigateTo('/anti-fraud')}
           onOpenAbout={() => navigateTo('/about')}
           onOpenRegister={() => navigateTo('/partner')}
           onOpenAdmin={() => navigateTo('/admin')}
           onOpenTopUp={() => setIsTopUpOpen(true)}
-        onOpenMyBookings={() => navigateTo('/my-bookings')}
+        onOpenMyBookings={() => requireAuth(() => navigateTo('/my-bookings'))}
           currentPath={currentPath}
           points={points}
           isLoggedIn={isLoggedIn}
@@ -713,14 +721,14 @@ export default function App() {
       <div style={{ minHeight: '100vh', background: '#ffffff', display: 'flex', flexDirection: 'column' }}>
         <Navbar
           onNavigateHome={() => navigateTo('/')}
-          onOpenProfile={() => setIsProfileModalOpen(true)}
+          onOpenProfile={() => requireAuth(() => setIsProfileModalOpen(true))}
           onOpenTerms={() => navigateTo('/terms')}
           onOpenAntiFraud={() => navigateTo('/anti-fraud')}
           onOpenAbout={() => navigateTo('/about')}
           onOpenRegister={() => navigateTo('/partner')}
           onOpenAdmin={() => navigateTo('/admin')}
           onOpenTopUp={() => setIsTopUpOpen(true)}
-          onOpenMyBookings={() => navigateTo('/my-bookings')}
+          onOpenMyBookings={() => requireAuth(() => navigateTo('/my-bookings'))}
           currentPath={currentPath}
           points={points}
           isLoggedIn={isLoggedIn}
@@ -740,14 +748,14 @@ export default function App() {
         <Navbar
           hideRightControls={true}
           onNavigateHome={() => navigateTo('/')}
-          onOpenProfile={() => setIsProfileModalOpen(true)}
+          onOpenProfile={() => requireAuth(() => setIsProfileModalOpen(true))}
           onOpenTerms={() => navigateTo('/terms')}
           onOpenAntiFraud={() => navigateTo('/anti-fraud')}
           onOpenAbout={() => navigateTo('/about')}
           onOpenRegister={() => navigateTo('/partner')}
           onOpenAdmin={() => navigateTo('/admin')}
           onOpenTopUp={() => setIsTopUpOpen(true)}
-        onOpenMyBookings={() => navigateTo('/my-bookings')}
+        onOpenMyBookings={() => requireAuth(() => navigateTo('/my-bookings'))}
           currentPath="/about"
           points={points}
           isLoggedIn={isLoggedIn}
@@ -814,14 +822,14 @@ export default function App() {
         <Navbar
           hideRightControls={true}
           onNavigateHome={() => navigateTo('/')}
-          onOpenProfile={() => setIsProfileModalOpen(true)}
+          onOpenProfile={() => requireAuth(() => setIsProfileModalOpen(true))}
           onOpenTerms={() => navigateTo('/terms')}
           onOpenAntiFraud={() => navigateTo('/anti-fraud')}
           onOpenAbout={() => navigateTo('/about')}
           onOpenRegister={() => navigateTo('/partner')}
           onOpenAdmin={() => navigateTo('/admin')}
           onOpenTopUp={() => setIsTopUpOpen(true)}
-        onOpenMyBookings={() => navigateTo('/my-bookings')}
+        onOpenMyBookings={() => requireAuth(() => navigateTo('/my-bookings'))}
           currentPath="/partner"
           points={points}
           isLoggedIn={isLoggedIn}
@@ -902,14 +910,14 @@ export default function App() {
     <div style={{ height: '100vh', maxHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#000000', overflow: 'hidden' }}>
       {/* 1. Header Navbar */}
       <Navbar
-        onOpenProfile={() => setIsProfileModalOpen(true)}
+        onOpenProfile={() => requireAuth(() => setIsProfileModalOpen(true))}
         onOpenTerms={() => navigateTo('/terms')}
         onOpenAntiFraud={() => navigateTo('/anti-fraud')}
         onOpenAbout={() => navigateTo('/about')}
         onOpenRegister={() => navigateTo('/partner')}
         onOpenAdmin={() => navigateTo('/admin')}
         onOpenTopUp={() => setIsTopUpOpen(true)}
-        onOpenMyBookings={() => navigateTo('/my-bookings')}
+        onOpenMyBookings={() => requireAuth(() => navigateTo('/my-bookings'))}
         points={points}
         isLoggedIn={isLoggedIn}
         userRole={userRole}
@@ -1040,8 +1048,12 @@ export default function App() {
                   userLng={userLocation.lng}
                   isSelected={selectedGym && selectedGym.id === gym.id}
                   onSelect={() => setSelectedGym(gym)}
-                  onOpenBooking={(targetGym) => setBookingModalGym(targetGym)}
+                  onOpenBooking={(targetGym) => requireAuth(() => setBookingModalGym(targetGym))}
                   onOpenDetail={(targetGym, mode = 'view') => {
+                    if (mode === 'booking' && !isLoggedIn) {
+                      setIsAuthModalOpen(true);
+                      return;
+                    }
                     setDetailModalGym(targetGym);
                     setDetailModalMode(mode);
                   }}
@@ -1081,12 +1093,14 @@ export default function App() {
           userLat={userLocation.lat}
           userLng={userLocation.lng}
           mode={detailModalMode}
-          onOpenBooking={(targetGym) => setBookingModalGym(targetGym)}
+          isLoggedIn={isLoggedIn}
+          onRequireAuth={() => setIsAuthModalOpen(true)}
+          onOpenBooking={(targetGym) => requireAuth(() => setBookingModalGym(targetGym))}
           onClose={() => setDetailModalGym(null)}
           userPoints={points}
           onDeductPoints={(pts) => setPoints(p => Math.max(0, p - pts))}
           onOpenTopUp={() => setIsTopUpOpen(true)}
-        onOpenMyBookings={() => navigateTo('/my-bookings')}
+        onOpenMyBookings={() => requireAuth(() => navigateTo('/my-bookings'))}
           onBookingSuccess={() => {}}
         />
       )}
@@ -1100,7 +1114,7 @@ export default function App() {
           userPoints={points}
           onDeductPoints={(pts) => setPoints(p => Math.max(0, p - pts))}
           onOpenTopUp={() => setIsTopUpOpen(true)}
-        onOpenMyBookings={() => navigateTo('/my-bookings')}
+        onOpenMyBookings={() => requireAuth(() => navigateTo('/my-bookings'))}
           onBookingSuccess={() => {}}
         />
       )}

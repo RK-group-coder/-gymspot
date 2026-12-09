@@ -53,7 +53,9 @@ export default function GymDetailModal({
   userPoints,
   onDeductPoints,
   onOpenTopUp,
-  onBookingSuccess
+  onBookingSuccess,
+  isLoggedIn = true,
+  onRequireAuth
 }) {
   const [copied, setCopied] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -309,7 +311,13 @@ export default function GymDetailModal({
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setActiveTab(tab.key)}
+                onClick={() => {
+                  if (tab.key === 'booking' && !isLoggedIn) {
+                    onRequireAuth?.();
+                    return;
+                  }
+                  setActiveTab(tab.key);
+                }}
                 style={{
                   position: 'relative',
                   background: 'transparent',
@@ -514,7 +522,13 @@ export default function GymDetailModal({
                   >
                     <button
                       type="button"
-                      onClick={() => setActiveTab('booking')}
+                      onClick={() => {
+                      if (!isLoggedIn) {
+                        onRequireAuth?.();
+                        return;
+                      }
+                      setActiveTab('booking');
+                    }}
                       style={{
                         width: '100%',
                         height: isMobile ? '46px' : '48px',
