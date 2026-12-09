@@ -6,7 +6,8 @@ export default function AuthModal({
   isOpen, 
   onClose, 
   onLogin, 
-  onLoginAsCoach 
+  onLoginAsCoach,
+  noticeMessage = ''
 }) {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
@@ -194,6 +195,18 @@ export default function AuthModal({
           }}>
             Google 登入
           </h2>
+
+          {noticeMessage && (
+            <div style={{
+              color: '#facc15',
+              fontSize: '13px',
+              fontWeight: 700,
+              marginTop: '4px',
+              marginBottom: '6px'
+            }}>
+              {noticeMessage}
+            </div>
+          )}
 
           <p style={{
             margin: '8px 0 0',
