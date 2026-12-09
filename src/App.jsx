@@ -201,7 +201,7 @@ export default function App() {
   const [isProModalOpen, setIsProModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState('coach'); // 'coach' | 'venue'
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
