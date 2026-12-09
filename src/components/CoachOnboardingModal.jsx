@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
-import { ShieldCheck, CheckCircle2 } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { TAIWAN_DISTRICTS } from '../utils/geo';
 
 export default function CoachOnboardingModal({ isOpen, email = '', initialName = '', onComplete }) {
+  const cities = useMemo(() => Object.keys(TAIWAN_DISTRICTS || {}), []);
   const [name, setName] = useState(initialName || '');
   const [gender, setGender] = useState('男');
-  const [location, setLocation] = useState('');
+  const [city, setCity] = useState(() => cities[0] || '台北市');
+  const districts = useMemo(() => TAIWAN_DISTRICTS[city] || [], [city]);
+  const [district, setDistrict] = useState(() => (TAIWAN_DISTRICTS[cities[0] || '台北市'] || [])[0] || '大安區');
   const [phone, setPhone] = useState('');
   const [instagram, setInstagram] = useState('');
   const [certsText, setCertsText] = useState('');
@@ -16,7 +19,7 @@ export default function CoachOnboardingModal({ isOpen, email = '', initialName =
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (!name.trim() || !location.trim() || !phone.trim()) {
+    if (!name.trim() || !city || !district || !phone.trim()) {
       setError('請填寫所有必填欄位（真實姓名、常駐教學地點、聯絡電話）');
       return;
     }
@@ -31,7 +34,7 @@ export default function CoachOnboardingModal({ isOpen, email = '', initialName =
       await onComplete({
         name: name.trim(),
         gender,
-        location: location.trim(),
+        location: `${city}${district}`,
         phone: phone.trim(),
         email: email.trim(),
         instagram: instagram.trim(),
@@ -84,8 +87,8 @@ export default function CoachOnboardingModal({ isOpen, email = '', initialName =
           maxWidth: '460px',
           maxHeight: '90vh',
           overflowY: 'auto',
-          background: '#111622',
-          border: '1px solid #263042',
+          background: '#000000',
+          border: '1px solid #262626',
           borderRadius: '14px',
           padding: '22px',
           display: 'flex',
@@ -93,12 +96,9 @@ export default function CoachOnboardingModal({ isOpen, email = '', initialName =
           gap: '14px'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ShieldCheck size={22} color="#b4ff04" />
-          <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 900, color: '#f8fafc' }}>
-            歡迎加入 GYMspot｜完善教練資料
-          </h2>
-        </div>
+        <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 900, color: '#f8fafc' }}>
+          歡迎加入 GYMspot｜完善教練資料
+        </h2>
         <p style={{ margin: 0, fontSize: '12.5px', color: '#94a3b8', lineHeight: 1.5 }}>
           首次使用 Google 登入需填寫基本資料。未來預約場館時，系統將自動帶出您的資料給場館方確認。
         </p>
@@ -131,7 +131,31 @@ export default function CoachOnboardingModal({ isOpen, email = '', initialName =
 
         <div>
           <label style={labelStyle}>常駐教學地點 <span style={{ color: '#f87171' }}>*</span></label>
-          <input type="text" required value={location} onChange={(e) => setLocation(e.target.value)} placeholder="例如：台北大安 / 信義 / 板橋" style={inputStyle} />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <select
+              value={city}
+              onChange={(e) => {
+                const nextCity = e.target.value;
+                setCity(nextCity);
+                const list = TAIWAN_DISTRICTS[nextCity] || [];
+                setDistrict(list[0] || '');
+              }}
+              style={inputStyle}
+            >
+              {cities.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            <select
+              value={district}
+              onChange={(e) => setDistrict(e.target.value)}
+              style={inputStyle}
+            >
+              {districts.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div>
@@ -169,10 +193,10 @@ export default function CoachOnboardingModal({ isOpen, email = '', initialName =
             marginTop: '4px'
           }}
         >
-          <CheckCircle2 size={16} />
           {submitting ? '儲存資料中...' : '完成並開始使用'}
         </button>
       </form>
     </div>
   );
 }
+
