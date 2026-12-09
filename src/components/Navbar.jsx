@@ -363,6 +363,17 @@ export default function Navbar({
               >
                 <User size={18} color="#ffffff" />
                 <span style={{ flex: 1 }}>個人頁面</span>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: isLoggedIn ? '#b4ff04' : '#94a3b8' }}>
+                  {isLoggedIn
+                    ? (() => {
+                        try {
+                          return JSON.parse(localStorage.getItem('gymspot_coach_profile') || '{}')?.name || '已登入';
+                        } catch {
+                          return '已登入';
+                        }
+                      })()
+                    : '未登入'}
+                </span>
               </button>
 
               {/* Menu Item 3: 服務條款與隱私權 */}
