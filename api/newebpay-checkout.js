@@ -63,6 +63,7 @@ export default async function handler(req, res) {
       APPLEPAY: '1',
       ANDROIDPAY: '1',
       SAMSUNGPAY: '1',
+      TAIWANPAY: '1',
     });
 
     const tradeInfoHex = encryptTradeInfo(params.toString(), hashKey, hashIV);
