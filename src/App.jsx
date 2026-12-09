@@ -1236,7 +1236,8 @@ export default function App() {
       {/* Auth Modal (正常的登入/註冊) */}
       <AuthModal
         isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
+        onClose={() => { setIsAuthModalOpen(false); setAuthNotice(''); }}
+        noticeMessage={authNotice}
         onLogin={handleLogin}
         onOpenVenueRegister={() => {
           setIsAuthModalOpen(false);
