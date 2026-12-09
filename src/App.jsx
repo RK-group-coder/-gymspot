@@ -12,6 +12,7 @@ import ProfileModal from './components/ProfileModal';
 import TermsModal from './components/TermsModal';
 import TopUpModal from './components/TopUpModal';
 import AuthModal from './components/AuthModal';
+import CoachOnboardingModal from './components/CoachOnboardingModal';
 import { LegalDocumentPage, isLegalRoute } from './components/LegalPages';
 
 // Code-split heavy secondary pages so the main map page loads much faster
@@ -204,6 +205,7 @@ export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState('coach'); // 'coach' | 'venue'
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [onboardingUser, setOnboardingUser] = useState(null);
 
   // Lightweight SPA path routing (supports direct URL e.g. /about)
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
@@ -320,6 +322,39 @@ export default function App() {
       }
     });
 
+    const syncCoachMemberFromSupabase = async (user) => {
+      const email = user?.email;
+      if (!email) return;
+      const meta = user.user_metadata || {};
+      const realName = meta.full_name || meta.name || email.split('@')[0] || '';
+      try {
+        const { data } = await supabase
+          .from('coach_members')
+          .select('*')
+          .eq('email', email)
+          .maybeSingle();
+
+        if (data && data.phone && data.location) {
+          localStorage.setItem('gymspot_coach_profile', JSON.stringify({
+            coachId: data.coach_id,
+            name: data.name || realName,
+            gender: data.gender || '男',
+            location: data.location,
+            phone: data.phone,
+            email: data.email,
+            instagram: data.instagram || '',
+            certifications: Array.isArray(data.certifications) ? data.certifications : []
+          }));
+          if (typeof data.points === 'number') setPoints(data.points);
+          setOnboardingUser(null);
+        } else {
+          setOnboardingUser({ email, initialName: data?.name || realName });
+        }
+      } catch {
+        setOnboardingUser({ email, initialName: realName });
+      }
+    };
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session?.user) {
         setIsLoggedIn(true);
@@ -327,18 +362,10 @@ export default function App() {
         const realName = meta.full_name || meta.name || session.user.email?.split('@')[0] || 'Google 用戶';
         setToastMessage(`Google 驗證成功！歡迎回來，${realName}`);
         setTimeout(() => setToastMessage(null), 3500);
-
-        try {
-          const saved = localStorage.getItem('gymspot_coach_profile');
-          const current = saved ? JSON.parse(saved) : {};
-          localStorage.setItem('gymspot_coach_profile', JSON.stringify({
-            ...current,
-            name: realName,
-            email: session.user.email || current.email
-          }));
-        } catch (e) {}
+        syncCoachMemberFromSupabase(session.user);
       } else if (event === 'SIGNED_OUT') {
         setIsLoggedIn(false);
+        setOnboardingUser(null);
       }
     });
 
@@ -877,7 +904,37 @@ export default function App() {
             navigateTo('/partner');
           }}
         />
-        {toastMessage && (
+        <CoachOnboardingModal
+        isOpen={Boolean(onboardingUser)}
+        email={onboardingUser?.email || ''}
+        initialName={onboardingUser?.initialName || ''}
+        onComplete={async (profileData) => {
+          const coachId = `C${String(Date.now()).slice(-5)}`;
+          const payload = {
+            coach_id: coachId,
+            name: profileData.name,
+            gender: profileData.gender,
+            location: profileData.location,
+            phone: profileData.phone,
+            email: profileData.email,
+            instagram: profileData.instagram,
+            certifications: profileData.certifications,
+            points: 0,
+            used_points: 0,
+            transactions: []
+          };
+          await supabase.from('coach_members').upsert(payload, { onConflict: 'coach_id' });
+          localStorage.setItem('gymspot_coach_profile', JSON.stringify({
+            coachId,
+            ...profileData
+          }));
+          setPoints(0);
+          setOnboardingUser(null);
+          setToastMessage(`歡迎加入 GYMspot，${profileData.name}！`);
+          setTimeout(() => setToastMessage(null), 3500);
+        }}
+      />
+      {toastMessage && (
           <div 
             id="toast-notification"
             style={{
@@ -1157,6 +1214,36 @@ export default function App() {
       />
 
       {/* Toast Notification */}
+      <CoachOnboardingModal
+        isOpen={Boolean(onboardingUser)}
+        email={onboardingUser?.email || ''}
+        initialName={onboardingUser?.initialName || ''}
+        onComplete={async (profileData) => {
+          const coachId = `C${String(Date.now()).slice(-5)}`;
+          const payload = {
+            coach_id: coachId,
+            name: profileData.name,
+            gender: profileData.gender,
+            location: profileData.location,
+            phone: profileData.phone,
+            email: profileData.email,
+            instagram: profileData.instagram,
+            certifications: profileData.certifications,
+            points: 0,
+            used_points: 0,
+            transactions: []
+          };
+          await supabase.from('coach_members').upsert(payload, { onConflict: 'coach_id' });
+          localStorage.setItem('gymspot_coach_profile', JSON.stringify({
+            coachId,
+            ...profileData
+          }));
+          setPoints(0);
+          setOnboardingUser(null);
+          setToastMessage(`歡迎加入 GYMspot，${profileData.name}！`);
+          setTimeout(() => setToastMessage(null), 3500);
+        }}
+      />
       {toastMessage && (
         <div 
           id="toast-notification"
