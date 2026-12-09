@@ -703,6 +703,8 @@ export default function App() {
         {isTopUpOpen && (
           <TopUpModal
             points={points}
+            isLoggedIn={isLoggedIn}
+            onRequireAuth={() => setIsAuthModalOpen(true)}
             onClose={() => setIsTopUpOpen(false)}
             onOpenTerms={(targetPath = '/booking-terms') => {
               setIsTopUpOpen(false);
@@ -806,6 +808,8 @@ export default function App() {
         {isTopUpOpen && (
           <TopUpModal
             points={points}
+            isLoggedIn={isLoggedIn}
+            onRequireAuth={() => setIsAuthModalOpen(true)}
             onClose={() => setIsTopUpOpen(false)}
             onOpenTerms={(targetPath = '/booking-terms') => {
               setIsTopUpOpen(false);
@@ -880,6 +884,8 @@ export default function App() {
         {isTopUpOpen && (
           <TopUpModal
             points={points}
+            isLoggedIn={isLoggedIn}
+            onRequireAuth={() => setIsAuthModalOpen(true)}
             onClose={() => setIsTopUpOpen(false)}
             onOpenTerms={(targetPath = '/booking-terms') => {
               setIsTopUpOpen(false);
