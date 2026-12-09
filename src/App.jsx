@@ -1139,7 +1139,7 @@ export default function App() {
                   onOpenBooking={(targetGym) => requireAuth(() => setBookingModalGym(targetGym))}
                   onOpenDetail={(targetGym, mode = 'view') => {
                     if (mode === 'booking' && !isLoggedIn) {
-                      setIsAuthModalOpen(true);
+                      openAuthWithNotice();
                       return;
                     }
                     setDetailModalGym(targetGym);
