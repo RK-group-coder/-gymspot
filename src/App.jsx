@@ -165,9 +165,23 @@ export default function App() {
   const [isLocating, setIsLocating] = useState(false);
   const [selectedPresetLocId, setSelectedPresetLocId] = useState('loc-tp-daan');
 
-  // Filters State (Two-tier City and District)
-  const [activeCity, setActiveCity] = useState('全部縣市');
-  const [activeDistrict, setActiveDistrict] = useState('全部行政區');
+  // Filters State (Two-tier City and District, supports SEO deep-links ?city=...&district=...)
+  const [activeCity, setActiveCity] = useState(() => {
+    try {
+      const c = new URLSearchParams(window.location.search).get('city');
+      return c || '全部縣市';
+    } catch {
+      return '全部縣市';
+    }
+  });
+  const [activeDistrict, setActiveDistrict] = useState(() => {
+    try {
+      const d = new URLSearchParams(window.location.search).get('district');
+      return d || '全部行政區';
+    } catch {
+      return '全部行政區';
+    }
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [focusTarget, setFocusTarget] = useState(null);
   const [sortBy, setSortBy] = useState('distance');
@@ -176,6 +190,23 @@ export default function App() {
   const [selectedGym, setSelectedGym] = useState(null);
   const [detailModalGym, setDetailModalGym] = useState(null);
   const [detailModalMode, setDetailModalMode] = useState('view');
+  const deepLinkGymHandledRef = useRef(false);
+
+  // Auto-open specific gym from SEO deep-link (/?gym=...)
+  useEffect(() => {
+    if (deepLinkGymHandledRef.current || gyms.length === 0) return;
+    try {
+      const targetId = new URLSearchParams(window.location.search).get('gym');
+      if (!targetId) return;
+      const found = gyms.find((g) => String(g.id) === String(targetId));
+      if (found) {
+        deepLinkGymHandledRef.current = true;
+        setSelectedGym(found);
+        setDetailModalGym(found);
+        setDetailModalMode('view');
+      }
+    } catch {}
+  }, [gyms]);
 
   // Lazy-load full gallery photos only when user opens a gym's detail modal
   useEffect(() => {

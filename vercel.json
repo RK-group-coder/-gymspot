@@ -34,6 +34,22 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/area/:city",
+      "destination": "/api/seo-page?type=city&city=:city"
+    },
+    {
+      "source": "/area/:city/:district",
+      "destination": "/api/seo-page?type=district&city=:city&district=:district"
+    },
+    {
+      "source": "/gym/:id",
+      "destination": "/api/seo-page?type=gym&id=:id"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

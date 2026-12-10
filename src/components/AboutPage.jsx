@@ -274,7 +274,43 @@ export default function AboutPage({ gymCount = 15, onNavigateHome, onOpenRegiste
           </div>
         </section>
 
-        <div style={{ height: '40px' }} />
+        {/* 全台各縣市場租健身房導覽（SEO 內部連結網） */}
+        <section style={{ maxWidth: '1080px', margin: '0 auto 36px', padding: '0 24px', textAlign: 'center' }}>
+          <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#f8fafc', marginBottom: '14px' }}>
+            全台各縣市自由教練場租健身房導覽
+          </h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px' }}>
+            {[
+              ['taipei', '台北場租健身房'], ['new-taipei', '新北場租健身房'], ['taoyuan', '桃園場租健身房'],
+              ['hsinchu-city', '新竹市場租健身房'], ['hsinchu-county', '新竹縣場租健身房'], ['keelung', '基隆場租健身房'],
+              ['yilan', '宜蘭場租健身房'], ['miaoli', '苗栗場租健身房'], ['taichung', '台中場租健身房'],
+              ['changhua', '彰化場租健身房'], ['nantou', '南投場租健身房'], ['yunlin', '雲林場租健身房'],
+              ['chiayi-city', '嘉義市場租健身房'], ['chiayi-county', '嘉義縣場租健身房'], ['tainan', '台南場租健身房'],
+              ['kaohsiung', '高雄場租健身房'], ['pingtung', '屏東場租健身房'], ['hualien', '花蓮場租健身房'],
+              ['taitung', '台東場租健身房'], ['penghu', '澎湖場租健身房'], ['kinmen', '金門場租健身房'],
+              ['lienchiang', '馬祖場租健身房']
+            ].map(([slug, label]) => (
+              <a
+                key={slug}
+                href={`/area/${slug}`}
+                style={{
+                  fontSize: '12.5px',
+                  color: '#cbd5e1',
+                  background: '#0b0f17',
+                  border: '1px solid #1f2937',
+                  borderRadius: '999px',
+                  padding: '6px 13px',
+                  textDecoration: 'none',
+                  fontWeight: 600
+                }}
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <div style={{ height: '24px' }} />
       </main>
 
       {/* 3. Footer (Multi-Column Horizontal Layout with Stacked Policies) */}

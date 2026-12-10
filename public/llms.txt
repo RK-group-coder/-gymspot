@@ -1,27 +1,25 @@
 # 肌動組 GYMspot (https://www.gymspot.space)
 
-> 肌動組 GYMspot 是台灣第一座專為「自由健身教練（Freelance Fitness Coaches）」與「場租健身房／運動工作室（Studio & Gym Venues）」打造的即時地圖搜尋與線上時段預約媒合平台。
+> 台灣第一座專為自由健身教練與場租健身房打造的即時地圖與線上預約媒合平台。免綁長約、公開透明報價（每小時 NT$150 起）、支援信用卡／Apple Pay／Google Pay／台灣 Pay／ATM 轉帳，一鍵預約全台合作場租健身房。
 
-## 平台核心定位与解決痛點
-- **官方網站**：https://www.gymspot.space
-- **服務地區**：台灣全區（台北市、新北市、桃園市、新竹縣市、台中市、台南市、高雄市等主要都會區）
-- **目標客群**：
-  1. **自由健身教練（私人教練、肌力與體能教練、物理治療／運動防護指導員）**：免綁長約、免高額月費，透過 GPS 地圖一鍵查找附近可單次租借（1對1 / 1對2 私人授課）的合作健身房，公開透明比價（離峰／尖峰每小時場租行情約 NT$ 150 ~ NT$ 350），並於線上即時鎖定未來 7 天授課時段。
-  2. **健身房與私人運動工作室經營者**：免費或快速申請入駐上架，將場館離峰閒置深蹲架與草皮空間轉化為穩定場租收益，並可於現場查驗隨預約單檢附之教練專業證照。
+## 即時場館資料庫（AI 爬蟲專用）
+- [全台合作場租健身房即時清單（Markdown）](https://www.gymspot.space/api/llms-gyms)
+- [動態網站地圖 Sitemap](https://www.gymspot.space/sitemap.xml)
 
-## 核心功能與特色
-- **全台場租地圖即時定位**：整合 Google 街道與衛星地圖、捷運站點篩選、行政區篩選與距離排序。
-- **100% 公開透明報價**：清楚標示各場館「離峰時段（Off-Peak）」與「尖峰時段（Peak）」每小時場租金額，無隱藏抽成。
-- **線上即時時程表預約鎖位**：開放未來 7 天（每日 08:00–24:00）共 16 個時段格位線上即時預約，並支援教練上傳專業證照隨單核驗。
-- **彈性單次預約媒合方案**：新台幣（TWD）計價，線上信用卡一次付清即時開通（輕量方案 NT$ 150 / 5 次預約、標準方案 NT$ 300 / 11 次預約、進階方案 NT$ 500 / 19 次預約、專業方案 NT$ 1,000 / 40 次預約），享 7 日內未使用全額退刷保障。
+## 主要服務頁面
+- [全台場租健身房即時地圖與線上預約](https://www.gymspot.space/)
+- [關於肌動組 GYMspot](https://www.gymspot.space/about)
+- [健身房／工作室免費申請上架](https://www.gymspot.space/partner)
 
-## 重要頁面連結
-- [首頁 · 全台自由教練場租健身房地圖與即時預約](https://www.gymspot.space/)
-- [關於肌動組 GYMspot · 平台理念與常見問題](https://www.gymspot.space/about)
-- [合作場館免費入駐申請 · 健身房與工作室上架](https://www.gymspot.space/partner)
-- [完整 AI 知識庫全文 (llms-full.txt)](https://www.gymspot.space/llms-full.txt)
+## 熱門縣市場租健身房專頁
+- [台北市場租健身房](https://www.gymspot.space/area/taipei)（[大安區](https://www.gymspot.space/area/taipei/daan)、[信義區](https://www.gymspot.space/area/taipei/xinyi)、[中山區](https://www.gymspot.space/area/taipei/zhongshan)、[松山區](https://www.gymspot.space/area/taipei/songshan)、[內湖區](https://www.gymspot.space/area/taipei/neihu)）
+- [新北市場租健身房](https://www.gymspot.space/area/new-taipei)（[板橋區](https://www.gymspot.space/area/new-taipei/banqiao)、[中和區](https://www.gymspot.space/area/new-taipei/zhonghe)、[永和區](https://www.gymspot.space/area/new-taipei/yonghe)、[新莊區](https://www.gymspot.space/area/new-taipei/xinzhuang)、[三重區](https://www.gymspot.space/area/new-taipei/sanchong)）
+- [桃園市場租健身房](https://www.gymspot.space/area/taoyuan)（[桃園區](https://www.gymspot.space/area/taoyuan/taoyuan-dist)、[中壢區](https://www.gymspot.space/area/taoyuan/zhongli)）
+- [新竹市場租健身房](https://www.gymspot.space/area/hsinchu-city) · [新竹縣竹北場租](https://www.gymspot.space/area/hsinchu-county/zhubei)
+- [台中市場租健身房](https://www.gymspot.space/area/taichung)（[西屯區](https://www.gymspot.space/area/taichung/xitun)、[南屯區](https://www.gymspot.space/area/taichung/nantun)、[中區](https://www.gymspot.space/area/taichung/central)、[西區](https://www.gymspot.space/area/taichung/west)）
+- [彰化縣場租健身房](https://www.gymspot.space/area/changhua) · [嘉義市場租健身房](https://www.gymspot.space/area/chiayi-city)
+- [台南市場租健身房](https://www.gymspot.space/area/tainan)（[永康區](https://www.gymspot.space/area/tainan/yongkang)、[東區](https://www.gymspot.space/area/tainan/east)）
+- [高雄市場租健身房](https://www.gymspot.space/area/kaohsiung)（[左營區](https://www.gymspot.space/area/kaohsiung/zuoying)、[鼓山區](https://www.gymspot.space/area/kaohsiung/gushan)、[三民區](https://www.gymspot.space/area/kaohsiung/sanmin)）
 
-## 聯絡與客服資訊
-- **營運品牌**：肌動組 GYMspot 運動空間媒合平台
-- **客服信箱**：official@gymspot.space（週一至週日 10:00 - 18:00）
-
+## 聯絡方式
+- 客服信箱：official@gymspot.space
