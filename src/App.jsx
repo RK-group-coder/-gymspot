@@ -242,18 +242,34 @@ export default function App() {
 
   // Lightweight SPA path routing (supports direct URL e.g. /about)
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
+  const [legalFromPartner, setLegalFromPartner] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('from') === 'partner';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(window.location.pathname);
+      try {
+        setLegalFromPartner(new URLSearchParams(window.location.search).get('from') === 'partner');
+      } catch {
+        setLegalFromPartner(false);
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const navigateTo = (path) => {
-    window.history.pushState({}, '', path);
-    setCurrentPath(path);
+  const navigateTo = (path, { fromPartner = false } = {}) => {
+    const cleanPath = (path || '/').split('?')[0];
+    const keepPartnerMode = fromPartner && isLegalRoute(cleanPath);
+    const nextUrl = keepPartnerMode ? `${cleanPath}?from=partner` : path;
+    window.history.pushState({}, '', nextUrl);
+    setCurrentPath(cleanPath);
+    setLegalFromPartner(keepPartnerMode);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const SHEET_SNAPS = [0.11, 0.38, 0.90];
@@ -732,13 +748,16 @@ export default function App() {
 
   // Full-page Legal Routes (/terms, /privacy, /booking-terms, /refund-policy, /coach-terms, /venue-terms, /anti-fraud)
   if (isLegalRoute(currentPath)) {
+    const backToPartner = () => navigateTo('/partner');
     return (
       <div style={{ minHeight: '100vh', background: '#ffffff', display: 'flex', flexDirection: 'column' }}>
         <Navbar
-          onNavigateHome={() => navigateTo('/')}
+          hideRightControls={legalFromPartner}
+          rightBackButton={legalFromPartner ? { label: '返回', onClick: backToPartner } : null}
+          onNavigateHome={legalFromPartner ? backToPartner : () => navigateTo('/')}
           onOpenProfile={() => requireAuth(() => setIsProfileModalOpen(true))}
-          onOpenTerms={() => navigateTo('/terms')}
-          onOpenAntiFraud={() => navigateTo('/anti-fraud')}
+          onOpenTerms={() => navigateTo('/terms', { fromPartner: legalFromPartner })}
+          onOpenAntiFraud={() => navigateTo('/anti-fraud', { fromPartner: legalFromPartner })}
           onOpenAbout={() => navigateTo('/about')}
           onOpenRegister={() => navigateTo('/partner')}
           onOpenAdmin={() => navigateTo('/admin')}
@@ -770,8 +789,8 @@ export default function App() {
         )}
         <LegalDocumentPage
           currentPath={currentPath}
-          onNavigateHome={() => navigateTo('/')}
-          onNavigate={(path) => navigateTo(path)}
+          onNavigateHome={legalFromPartner ? backToPartner : () => navigateTo('/')}
+          onNavigate={(path) => navigateTo(path, { fromPartner: legalFromPartner && isLegalRoute(path) })}
         />
         {isProfileModalOpen && (
           <ProfileModal
@@ -917,10 +936,10 @@ export default function App() {
       <div style={{ minHeight: '100vh', background: '#000000', display: 'flex', flexDirection: 'column' }}>
         <Navbar
           hideRightControls={true}
-          onNavigateHome={() => navigateTo('/')}
+          onNavigateHome={() => navigateTo('/partner')}
           onOpenProfile={() => requireAuth(() => setIsProfileModalOpen(true))}
-          onOpenTerms={() => navigateTo('/terms')}
-          onOpenAntiFraud={() => navigateTo('/anti-fraud')}
+          onOpenTerms={() => navigateTo('/terms', { fromPartner: true })}
+          onOpenAntiFraud={() => navigateTo('/anti-fraud', { fromPartner: true })}
           onOpenAbout={() => navigateTo('/about')}
           onOpenRegister={() => navigateTo('/partner')}
           onOpenAdmin={() => navigateTo('/admin')}
@@ -941,7 +960,7 @@ export default function App() {
             onClose={() => setIsTopUpOpen(false)}
             onOpenTerms={(targetPath = '/booking-terms') => {
               setIsTopUpOpen(false);
-              navigateTo(targetPath);
+              navigateTo(targetPath, { fromPartner: true });
             }}
             onTopUp={(pts, price) => {
               setPoints(p => p + pts);
@@ -951,9 +970,9 @@ export default function App() {
           />
         )}
         <GymRegisterPage
-          onNavigateHome={() => navigateTo('/')}
-          onOpenTerms={(targetPath = '/terms') => navigateTo(targetPath)}
-          onOpenAntiFraud={() => navigateTo('/anti-fraud')}
+          onNavigateHome={() => navigateTo('/partner')}
+          onOpenTerms={(targetPath = '/terms') => navigateTo(targetPath, { fromPartner: true })}
+          onOpenAntiFraud={() => navigateTo('/anti-fraud', { fromPartner: true })}
           onRegisterSuccess={handleRegisterSuccess}
         />
         {isProfileModalOpen && (

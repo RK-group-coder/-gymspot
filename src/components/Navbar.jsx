@@ -14,7 +14,8 @@ import {
   Coins,
   Info,
   MapPin,
-  CalendarCheck
+  CalendarCheck,
+  ArrowLeft
 } from 'lucide-react';
 import AntiFraudModal from './AntiFraudModal';
 
@@ -33,6 +34,7 @@ export default function Navbar({
   isLoggedIn = true, 
   userRole = 'coach',
   hideRightControls = false,
+  rightBackButton = null,
   onToggleLogin,
   onOpenAuth
 }) {
@@ -118,7 +120,38 @@ export default function Navbar({
         />
       </div>
 
-      {/* 2. Right: Points + Hamburger Button (三條線) & Dropdown Menu */}
+      {/* 2. Right: Optional Back Button OR Points + Hamburger Button (三條線) & Dropdown Menu */}
+      {rightBackButton ? (
+        <button
+          type="button"
+          onClick={rightBackButton.onClick}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '8px 16px',
+            borderRadius: '10px',
+            background: 'rgba(255, 255, 255, 0.08)',
+            border: '1px solid #334155',
+            color: '#ffffff',
+            fontWeight: 800,
+            fontSize: '13.5px',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease'
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.borderColor = '#b4ff04';
+            e.currentTarget.style.color = '#b4ff04';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.borderColor = '#334155';
+            e.currentTarget.style.color = '#ffffff';
+          }}
+        >
+          <ArrowLeft size={16} />
+          <span>{rightBackButton.label || '返回'}</span>
+        </button>
+      ) : (
       <div style={{ display: hideRightControls ? 'none' : 'flex', alignItems: 'center', gap: '12px' }}>
       <div
         id="navbar-points-badge"
@@ -166,6 +199,7 @@ export default function Navbar({
         </button>
       </div>
       </div>
+      )}
     </header>
 
       {/* 3. Full Right-Side Slide-out Drawer (Rendered outside <header> so backdrop-filter doesn't trap fixed positioning over the header) */}
