@@ -32,6 +32,7 @@ import { isCoordValidForCity, getCachedGeocode, getCityCenter, geocodeTaiwanAddr
 import { INITIAL_GYMS, PRESET_LOCATIONS } from './data/mockGyms';
 import { calculateDistanceKm, getCurrentPositionAsync } from './utils/geo';
 import { getApprovedGyms } from './utils/adminStorage';
+import { trackGaEvent } from './utils/analytics';
 import { 
   MapPin, 
   Map as MapIcon, 
@@ -1136,11 +1137,31 @@ export default function App() {
                   userLng={userLocation.lng}
                   isSelected={selectedGym && selectedGym.id === gym.id}
                   onSelect={() => setSelectedGym(gym)}
-                  onOpenBooking={(targetGym) => requireAuth(() => setBookingModalGym(targetGym))}
+                  onOpenBooking={(targetGym) => {
+                    trackGaEvent('click_gym_booking', {
+                      gym_id: targetGym?.id || '',
+                      gym_name: targetGym?.name || '',
+                      city: targetGym?.city || ''
+                    });
+                    requireAuth(() => setBookingModalGym(targetGym));
+                  }}
                   onOpenDetail={(targetGym, mode = 'view') => {
-                    if (mode === 'booking' && !isLoggedIn) {
-                      openAuthWithNotice();
-                      return;
+                    if (mode === 'booking') {
+                      trackGaEvent('click_gym_booking', {
+                        gym_id: targetGym?.id || '',
+                        gym_name: targetGym?.name || '',
+                        city: targetGym?.city || ''
+                      });
+                      if (!isLoggedIn) {
+                        openAuthWithNotice();
+                        return;
+                      }
+                    } else {
+                      trackGaEvent('view_gym_detail', {
+                        gym_id: targetGym?.id || '',
+                        gym_name: targetGym?.name || '',
+                        city: targetGym?.city || ''
+                      });
                     }
                     setDetailModalGym(targetGym);
                     setDetailModalMode(mode);
