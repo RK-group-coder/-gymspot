@@ -138,8 +138,12 @@ export default function GymBookingModal({
   // 目前選取的日期物件
   const activeDayObj = days.find(d => d.dateStr === selectedDateStr) || days[0];
 
-  // 判斷某日某時段場館是否開放
+  // 判斷某日某時段場館是否開放（優先使用即時從 Supabase 抓取的最新每週排表）
   const isSlotAvailableAt = (dayKey, hour) => {
+    const liveWeekly = liveRemoteOverride?.weeklySchedule;
+    if (liveWeekly && Object.keys(liveWeekly).length > 0) {
+      return !!liveWeekly[`${dayKey}-${hour}`];
+    }
     if (!hasCustomSchedule) {
       if (dayKey === 7 && hour === 23) return false; // 週日 23:00 店家常態未開放示範
       return true;
