@@ -589,6 +589,24 @@ export default function ProfileModal({ isOpen, onClose }) {
 
               {/* 證照清單（跟隨整個頁面一起滑動，點擊展開完整名稱，不顯示日期） */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {coachProfile.certifications.length === 0 && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: '#f8fafc',
+                      border: '1px solid #e5e7eb',
+                      borderRadius: '10px',
+                      padding: '16px',
+                      color: '#64748b',
+                      fontSize: '13.5px',
+                      fontWeight: 600
+                    }}
+                  >
+                    尚未填寫證照
+                  </div>
+                )}
                 {coachProfile.certifications.map((cert) => {
                   const isExpanded = expandedCertId === cert.id;
                   return (
