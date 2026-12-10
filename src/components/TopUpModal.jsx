@@ -56,6 +56,20 @@ export default function TopUpModal({ points, onClose, onTopUp, onOpenTerms, isLo
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState('');
 
+  // Reset processing state when returning via browser Back button (bfcache)
+  React.useEffect(() => {
+    const resetProcessing = () => setIsProcessing(false);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') setIsProcessing(false);
+    };
+    window.addEventListener('pageshow', resetProcessing);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('pageshow', resetProcessing);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
   const plan = PLANS.find((p) => p.id === selected) || PLANS[1];
 
   const handleNewebPayCheckout = async () => {
