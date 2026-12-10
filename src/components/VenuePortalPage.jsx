@@ -1272,6 +1272,8 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                         borderRadius: '6px',
                         padding: '4px 10px',
                         fontSize: '12px',
+                        color: '#ffffff',
+                        fontWeight: 700,
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '6px'
