@@ -82,9 +82,25 @@ export default function MyBookingsPage({ onBack }) {
         map.set(b.bookingId, existing ? { ...existing, ...b } : b);
       });
 
-      const list = Array.from(map.values()).sort(
-        (a, b) => (b.createdTimestamp || 0) - (a.createdTimestamp || 0)
-      );
+      // Strictly filter bookings to only the currently logged-in coach (by email or coachId)
+      let myEmail = '';
+      let myCoachId = '';
+      try {
+        const savedProfile = JSON.parse(localStorage.getItem('gymspot_coach_profile') || '{}');
+        myEmail = String(savedProfile.email || '').trim().toLowerCase();
+        myCoachId = String(savedProfile.coachId || '').trim();
+      } catch {}
+
+      const list = Array.from(map.values())
+        .filter((b) => {
+          if (!myEmail && !myCoachId) return false;
+          const bEmail = String(b.coachEmail || b.email || '').trim().toLowerCase();
+          const bCoachId = String(b.coachId || '').trim();
+          if (myEmail && bEmail && bEmail === myEmail) return true;
+          if (myCoachId && bCoachId && bCoachId === myCoachId) return true;
+          return false;
+        })
+        .sort((a, b) => (b.createdTimestamp || 0) - (a.createdTimestamp || 0));
       const currentNow = Date.now();
       let changed = false;
 
