@@ -91,6 +91,17 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   const [authError, setAuthError] = useState('');
 
   const [activeTab, setActiveTab] = useState('bookings'); // 'bookings' | 'schedule' | 'settings'
+
+  const handleSwitchTab = (nextTab) => {
+    if (nextTab === activeTab) return;
+    if (isEditingProfile || isEditingDefaultSchedule) {
+      const ok = window.confirm('您有尚未儲存的變更，確定要離開目前區塊嗎？\n（若未點擊儲存，本次修改將不會保留）');
+      if (!ok) return;
+      setIsEditingProfile(false);
+      setIsEditingDefaultSchedule(false);
+    }
+    setActiveTab(nextTab);
+  };
   const [isMobileView, setIsMobileView] = useState(() => {
     if (typeof window === 'undefined') return false;
     const ua = navigator.userAgent || '';
@@ -355,6 +366,16 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   };
 
   const [isEditingDefaultSchedule, setIsEditingDefaultSchedule] = useState(false);
+
+  useEffect(() => {
+    if (!isEditingProfile && !isEditingDefaultSchedule) return;
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isEditingProfile, isEditingDefaultSchedule]);
   const [activeSlotAction, setActiveSlotAction] = useState(null);
   const [hasUnsavedSchedule, setHasUnsavedSchedule] = useState(false);
   const [scheduleSavedMsg, setScheduleSavedMsg] = useState(false);
@@ -807,7 +828,7 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setActiveTab(tab.key)}
+                onClick={() => handleSwitchTab(tab.key)}
                 style={{
                   background: 'transparent',
                   border: 'none',
