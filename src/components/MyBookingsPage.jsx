@@ -94,8 +94,8 @@ export default function MyBookingsPage({ onBack }) {
       const list = Array.from(map.values())
         .filter((b) => {
           if (!myEmail && !myCoachId) return false;
-          const bEmail = String(b.coachEmail || b.email || '').trim().toLowerCase();
-          const bCoachId = String(b.coachId || '').trim();
+          const bEmail = String(b.coach?.email || b.coachEmail || b.email || '').trim().toLowerCase();
+          const bCoachId = String(b.coach?.coachId || b.coachId || '').trim();
           if (myEmail && bEmail && bEmail === myEmail) return true;
           if (myCoachId && bCoachId && bCoachId === myCoachId) return true;
           return false;
