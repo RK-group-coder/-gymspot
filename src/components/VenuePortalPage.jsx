@@ -366,16 +366,6 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   };
 
   const [isEditingDefaultSchedule, setIsEditingDefaultSchedule] = useState(false);
-
-  useEffect(() => {
-    if (!isEditingProfile && !isEditingDefaultSchedule) return;
-    const handleBeforeUnload = (e) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isEditingProfile, isEditingDefaultSchedule]);
   const [activeSlotAction, setActiveSlotAction] = useState(null);
   const [hasUnsavedSchedule, setHasUnsavedSchedule] = useState(false);
   const [scheduleSavedMsg, setScheduleSavedMsg] = useState(false);
@@ -526,6 +516,16 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
   }));
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
   const [isEditingProfile, setIsEditingProfile] = useState(false);
+
+  useEffect(() => {
+    if (!isEditingProfile && !isEditingDefaultSchedule) return;
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isEditingProfile, isEditingDefaultSchedule]);
 
   useEffect(() => {
     if (!venue) return;
