@@ -135,6 +135,65 @@ export default async function handler(req, res) {
   const { type = 'city', city: citySlug = '', district: distSlug = '', id: gymId = '' } = req.query || {};
   const allGyms = await fetchApprovedGymsForSeo();
 
+  // =====================================================================
+  // 0a. Dynamic XML Sitemap: /sitemap.xml -> /api/seo-page?type=sitemap
+  // =====================================================================
+  if (type === 'sitemap') {
+    const today = new Date().toISOString().slice(0, 10);
+    const urls = [
+      { loc: `${SITE_ORIGIN}/`, priority: '1.0', changefreq: 'daily' },
+      { loc: `${SITE_ORIGIN}/about`, priority: '0.8', changefreq: 'weekly' },
+      { loc: `${SITE_ORIGIN}/partner`, priority: '0.8', changefreq: 'weekly' },
+      { loc: `${SITE_ORIGIN}/api/llms-gyms`, priority: '0.7', changefreq: 'daily' }
+    ];
+    for (const c of TAIWAN_SEO_CITIES) {
+      urls.push({ loc: `${SITE_ORIGIN}/area/${c.slug}`, priority: '0.9', changefreq: 'daily' });
+      for (const d of c.districts || []) {
+        urls.push({ loc: `${SITE_ORIGIN}/area/${c.slug}/${d.slug}`, priority: '0.8', changefreq: 'weekly' });
+      }
+    }
+    for (const g of allGyms) {
+      if (g?.id) {
+        urls.push({ loc: `${SITE_ORIGIN}/gym/${encodeURIComponent(g.id)}`, priority: '0.85', changefreq: 'daily' });
+      }
+    }
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+      .map(
+        (u) => `  <url>\n    <loc>${u.loc}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
+      )
+      .join('\n')}\n</urlset>`;
+    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    return res.status(200).send(xml);
+  }
+
+  // =====================================================================
+  // 0b. AI-readable Markdown Gyms List: /api/llms-gyms
+  // =====================================================================
+  if (type === 'llms') {
+    const lines = [
+      '# 肌動組 GYMspot｜全台合作場租健身房即時清單',
+      '',
+      `> 來源：${SITE_ORIGIN}/`,
+      `目前上架場館總數：${allGyms.length} 間`,
+      ''
+    ];
+    for (const g of allGyms) {
+      lines.push(`## ${g.name}（${g.city || ''}${g.district || ''}）`);
+      lines.push(`- 地區：${g.city || ''} ${g.district || ''}`);
+      lines.push(`- 地址：${g.address || '詳見官網地圖'}`);
+      lines.push(`- 場租報價：NT$ ${g.hourly_rate || 200} / 小時（公開透明、免綁長約）`);
+      if (g.gym_intro) {
+        lines.push(`- 場館特色：${String(g.gym_intro).replace(/\s+/g, ' ').slice(0, 180)}`);
+      }
+      lines.push(`- 專屬介紹頁：${SITE_ORIGIN}/gym/${encodeURIComponent(g.id)}`);
+      lines.push('');
+    }
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=1800');
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    return res.status(200).send(lines.join('\n'));
+  }
+
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
 
@@ -394,3 +453,4 @@ export default async function handler(req, res) {
 
   return res.status(200).end(renderShell({ title, description, canonicalUrl, jsonLd, bodyHtml }));
 }
+

@@ -35,7 +35,11 @@
   "rewrites": [
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "destination": "/api/seo-page?type=sitemap"
+    },
+    {
+      "source": "/api/llms-gyms",
+      "destination": "/api/seo-page?type=llms"
     },
     {
       "source": "/area/:city",
