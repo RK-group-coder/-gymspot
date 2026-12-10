@@ -284,12 +284,15 @@ export default function GymBookingModal({
 
     // 1.5 關鍵限制：帳號需至少填寫 1 項專業證照，否則自動阻擋預約
     if (getStoredCoachCerts().length < 1) {
-      alert(
+      const goProfile = window.confirm(
         `【尚未填寫專業證照，無法預約時段】\n\n` +
         `預約時段前，您的帳號需至少填寫 1 項專業證照。\n` +
-        `請先至「個人頁面」編輯個人資料並新增證照後，再進行預約。\n\n` +
+        `是否立即前往「個人頁面」填寫證照？\n\n` +
         `提醒：本平台不審核證照，於場館授課時，場館有權要求教練出示證照，請自行攜帶備查。`
       );
+      if (goProfile) {
+        window.dispatchEvent(new CustomEvent('gymspot:open-profile'));
+      }
       return;
     }
 
@@ -336,7 +339,10 @@ export default function GymBookingModal({
     }
 
     if (getStoredCoachCerts().length < 1) {
-      alert('【尚未填寫專業證照，無法預約】\n\n請先至「個人頁面」新增至少 1 項專業證照後，再送出預約。');
+      const goProfile = window.confirm('【尚未填寫專業證照，無法預約】\n\n是否立即前往「個人頁面」新增至少 1 項專業證照？');
+      if (goProfile) {
+        window.dispatchEvent(new CustomEvent('gymspot:open-profile'));
+      }
       return;
     }
 

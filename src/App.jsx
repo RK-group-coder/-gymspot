@@ -420,6 +420,17 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Allow any modal (e.g. missing-cert warning in GymBookingModal) to jump straight to ProfileModal
+  useEffect(() => {
+    const handleOpenProfileEvent = () => {
+      setBookingModalGym(null);
+      setDetailModalGym(null);
+      setIsProfileModalOpen(true);
+    };
+    window.addEventListener('gymspot:open-profile', handleOpenProfileEvent);
+    return () => window.removeEventListener('gymspot:open-profile', handleOpenProfileEvent);
+  }, []);
+
   const requireAuth = (action) => {
     if (!isLoggedIn) {
       setAuthNotice('此功能需先登入才能使用');
