@@ -338,35 +338,19 @@ export default function App() {
 
   // Supabase Google Auth Session Listener
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        setIsLoggedIn(true);
-        const meta = session.user.user_metadata || {};
-        const realName = meta.full_name || meta.name || session.user.email?.split('@')[0] || 'Alex Lin';
-        try {
-          const saved = localStorage.getItem('gymspot_coach_profile');
-          const current = saved ? JSON.parse(saved) : {};
-          localStorage.setItem('gymspot_coach_profile', JSON.stringify({
-            ...current,
-            name: realName,
-            email: session.user.email || current.email
-          }));
-        } catch (e) {}
-      }
-    });
-
     const syncCoachMemberFromSupabase = async (user) => {
       const email = user?.email;
       if (!email) return;
       const meta = user.user_metadata || {};
       const realName = meta.full_name || meta.name || email.split('@')[0] || '';
+      let hasLocalProfile = false;
       try {
         const localSaved = localStorage.getItem('gymspot_coach_profile');
         if (localSaved) {
           const parsed = JSON.parse(localSaved);
           if (parsed?.email === email && parsed?.phone && (parsed?.location || parsed?.primaryAreas)) {
+            hasLocalProfile = true;
             setOnboardingUser(null);
-            return;
           }
         }
       } catch {}
@@ -380,26 +364,44 @@ export default function App() {
           .limit(1);
         const data = Array.isArray(rows) ? rows[0] : null;
 
-        if (data && data.phone && data.location) {
-          localStorage.setItem('gymspot_coach_profile', JSON.stringify({
-            coachId: data.coach_id,
-            name: data.name || realName,
-            gender: data.gender || '男',
-            location: data.location,
-            phone: data.phone,
-            email: data.email,
-            instagram: data.instagram || '',
-            certifications: Array.isArray(data.certifications) ? data.certifications : []
-          }));
-          if (typeof data.points === 'number') setPoints(data.points);
-          setOnboardingUser(null);
-        } else {
+        if (data) {
+          // Always sync authoritative points from Supabase so manual admin top-ups take effect immediately
+          if (typeof data.points === 'number') {
+            setPoints(data.points);
+          }
+          const areaVal = data.primary_areas || data.location || '';
+          if (data.phone && areaVal) {
+            localStorage.setItem('gymspot_coach_profile', JSON.stringify({
+              coachId: data.coach_id,
+              name: data.name || realName,
+              gender: data.gender || '男',
+              location: areaVal,
+              primaryAreas: areaVal,
+              phone: data.phone,
+              email: data.email,
+              instagram: data.instagram || '',
+              certifications: Array.isArray(data.certifications) ? data.certifications : []
+            }));
+            setOnboardingUser(null);
+            return;
+          }
+        }
+        if (!hasLocalProfile) {
           setOnboardingUser({ email, initialName: data?.name || realName });
         }
       } catch {
-        setOnboardingUser({ email, initialName: realName });
+        if (!hasLocalProfile) {
+          setOnboardingUser({ email, initialName: realName });
+        }
       }
     };
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        setIsLoggedIn(true);
+        syncCoachMemberFromSupabase(session.user);
+      }
+    });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session?.user) {
@@ -975,14 +977,12 @@ export default function App() {
             coach_id: coachId,
             name: profileData.name,
             gender: profileData.gender,
-            location: profileData.location,
+            primary_areas: profileData.location,
             phone: profileData.phone,
             email: profileData.email,
             instagram: profileData.instagram,
             certifications: profileData.certifications,
-            points: 0,
-            used_points: 0,
-            transactions: []
+            points: 0
           };
           await supabase.from('coach_members').upsert(payload, { onConflict: 'coach_id' });
           localStorage.setItem('gymspot_coach_profile', JSON.stringify({
@@ -1238,7 +1238,18 @@ export default function App() {
           onOpenBooking={(targetGym) => requireAuth(() => setBookingModalGym(targetGym))}
           onClose={() => setDetailModalGym(null)}
           userPoints={points}
-          onDeductPoints={(pts) => setPoints(p => Math.max(0, p - pts))}
+          onDeductPoints={(pts) => {
+            setPoints((p) => {
+              const nextPts = Math.max(0, p - pts);
+              try {
+                const email = JSON.parse(localStorage.getItem('gymspot_coach_profile') || '{}')?.email;
+                if (email) {
+                  supabase.from('coach_members').update({ points: nextPts }).eq('email', email).then(() => {});
+                }
+              } catch {}
+              return nextPts;
+            });
+          }}
           onOpenTopUp={() => setIsTopUpOpen(true)}
         onOpenMyBookings={() => requireAuth(() => navigateTo('/my-bookings'))}
           onBookingSuccess={() => {}}
@@ -1252,7 +1263,18 @@ export default function App() {
           isOpen={Boolean(bookingModalGym)}
           onClose={() => setBookingModalGym(null)}
           userPoints={points}
-          onDeductPoints={(pts) => setPoints(p => Math.max(0, p - pts))}
+          onDeductPoints={(pts) => {
+            setPoints((p) => {
+              const nextPts = Math.max(0, p - pts);
+              try {
+                const email = JSON.parse(localStorage.getItem('gymspot_coach_profile') || '{}')?.email;
+                if (email) {
+                  supabase.from('coach_members').update({ points: nextPts }).eq('email', email).then(() => {});
+                }
+              } catch {}
+              return nextPts;
+            });
+          }}
           onOpenTopUp={() => setIsTopUpOpen(true)}
         onOpenMyBookings={() => requireAuth(() => navigateTo('/my-bookings'))}
           onBookingSuccess={() => {}}
@@ -1308,14 +1330,12 @@ export default function App() {
             coach_id: coachId,
             name: profileData.name,
             gender: profileData.gender,
-            location: profileData.location,
+            primary_areas: profileData.location,
             phone: profileData.phone,
             email: profileData.email,
             instagram: profileData.instagram,
             certifications: profileData.certifications,
-            points: 0,
-            used_points: 0,
-            transactions: []
+            points: 0
           };
           await supabase.from('coach_members').upsert(payload, { onConflict: 'coach_id' });
           localStorage.setItem('gymspot_coach_profile', JSON.stringify({
