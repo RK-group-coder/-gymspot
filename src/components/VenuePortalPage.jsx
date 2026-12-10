@@ -1362,11 +1362,26 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   };
                 });
 
+                const normalizeBookingDate = (raw) => {
+                  const s = String(raw || '').trim();
+                  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+                  const m = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+                  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+                  return s;
+                };
+
                 const bookedSet = new Set();
                 (bookings || []).forEach((b) => {
-                  if (b.status === 'cancelled') return;
-                  if (b.date && b.hour !== undefined) bookedSet.add(`${b.date}-${Number(b.hour)}`);
-                  if (b.bookingDate && b.startHour !== undefined) bookedSet.add(`${b.bookingDate}-${Number(b.startHour)}`);
+                  if (b.status !== 'approved' && b.status !== 'confirmed') return;
+                  const normDate = normalizeBookingDate(b.dateStr || b.date || b.bookingDate);
+                  if (normDate && Array.isArray(b.slots)) {
+                    b.slots.forEach((slot) => {
+                      const m = String(slot || '').match(/^(\d{1,2})/);
+                      if (m) bookedSet.add(`${normDate}-${Number(m[1])}`);
+                    });
+                  }
+                  if (b.date && b.hour !== undefined) bookedSet.add(`${normalizeBookingDate(b.date)}-${Number(b.hour)}`);
+                  if (b.bookingDate && b.startHour !== undefined) bookedSet.add(`${normalizeBookingDate(b.bookingDate)}-${Number(b.startHour)}`);
                 });
 
                 return (
@@ -1473,11 +1488,26 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
                   };
                 });
 
+                const normalizeBookingDate = (raw) => {
+                  const s = String(raw || '').trim();
+                  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+                  const m = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+                  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+                  return s;
+                };
+
                 const bookedSet = new Set();
                 (bookings || []).forEach((b) => {
-                  if (b.status === 'cancelled') return;
-                  if (b.date && b.hour !== undefined) bookedSet.add(`${b.date}-${Number(b.hour)}`);
-                  if (b.bookingDate && b.startHour !== undefined) bookedSet.add(`${b.bookingDate}-${Number(b.startHour)}`);
+                  if (b.status !== 'approved' && b.status !== 'confirmed') return;
+                  const normDate = normalizeBookingDate(b.dateStr || b.date || b.bookingDate);
+                  if (normDate && Array.isArray(b.slots)) {
+                    b.slots.forEach((slot) => {
+                      const m = String(slot || '').match(/^(\d{1,2})/);
+                      if (m) bookedSet.add(`${normDate}-${Number(m[1])}`);
+                    });
+                  }
+                  if (b.date && b.hour !== undefined) bookedSet.add(`${normalizeBookingDate(b.date)}-${Number(b.hour)}`);
+                  if (b.bookingDate && b.startHour !== undefined) bookedSet.add(`${normalizeBookingDate(b.bookingDate)}-${Number(b.startHour)}`);
                 });
 
                 return (

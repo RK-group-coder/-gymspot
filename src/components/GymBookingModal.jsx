@@ -25,8 +25,8 @@ import {
   Eye
 } from 'lucide-react';
 import { getStoredCoachCerts } from '../utils/certUtils';
-import { addVenueBooking, getVenueScheduleOverride } from '../utils/venuePortalStore';
-import { addVenueBookingToSupabase } from '../lib/supabaseService';
+import { addVenueBooking, getVenueScheduleOverride, getVenueBookings } from '../utils/venuePortalStore';
+import { addVenueBookingToSupabase, fetchVenueBookingsFromSupabase } from '../lib/supabaseService';
 
 // 每天 8:00 到 24:00，一小時一格，總共 16 格 (做成 4x4 的格子)
 const TIME_SLOTS = Array.from({ length: 16 }, (_, i) => {
@@ -147,8 +147,49 @@ export default function GymBookingModal({
     return !!schedule[`${dayKey}-${hour}`];
   };
 
-  // 判斷是否被其他教練約走 (已滿)
+  // 判斷是否被其他教練約走 (從 Supabase + 本地即時抓已同意的預約)
+  const [liveOccupiedSet, setLiveOccupiedSet] = useState(() => new Set());
+
+  useEffect(() => {
+    if (!gym?.id) return;
+    let cancelled = false;
+
+    const normalizeBookingDate = (raw) => {
+      const s = String(raw || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+      if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      return s;
+    };
+
+    const loadOccupied = async () => {
+      const localList = (getVenueBookings() || []).filter((b) => String(b.gymId) === String(gym.id));
+      const remoteList = (await fetchVenueBookingsFromSupabase(gym.id)) || [];
+      const map = new Map();
+      localList.forEach((b) => map.set(b.bookingId, b));
+      remoteList.forEach((b) => map.set(b.bookingId, { ...(map.get(b.bookingId) || {}), ...b }));
+
+      const nextSet = new Set();
+      map.forEach((b) => {
+        if (b.status !== 'approved' && b.status !== 'confirmed') return;
+        const normDate = normalizeBookingDate(b.dateStr || b.date || b.bookingDate);
+        if (normDate && Array.isArray(b.slots)) {
+          b.slots.forEach((slot) => {
+            const m = String(slot || '').match(/^(\d{1,2})/);
+            if (m) nextSet.add(`${normDate}-${Number(m[1])}`);
+          });
+        }
+      });
+      if (!cancelled) setLiveOccupiedSet(nextSet);
+    };
+
+    loadOccupied();
+    return () => { cancelled = true; };
+  }, [gym?.id]);
+
+  // 判斷是否被其他教練約走 (已被預約)
   const isSlotOccupied = (dayKey, hour, dateStr) => {
+    if (liveOccupiedSet.has(`${dateStr}-${hour}`)) return true;
     if (gym.occupiedSchedule) return !!gym.occupiedSchedule[`${dayKey}-${hour}`];
     if (gym.bookedSlots) return gym.bookedSlots.includes(`${dateStr}-${hour}`);
     return false;
@@ -218,13 +259,13 @@ export default function GymBookingModal({
       };
     }
 
-    // 4. 被其他教練約走 (已滿，灰底)
+    // 4. 被其他教練約走 (已被預約，灰底)
     if (isSlotOccupied(dayKey, hour, dateStr)) {
       return {
         type: 'occupied',
-        label: '已滿',
+        label: '已被預約',
         canClick: false,
-        tooltip: '此時段已被其他教練預約（已滿）'
+        tooltip: '此時段已被其他教練預約'
       };
     }
 
