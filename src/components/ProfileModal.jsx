@@ -102,6 +102,15 @@ export default function ProfileModal({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
+  const handleAttemptClose = () => {
+    if (isEditing) {
+      const ok = window.confirm('您有尚未儲存的變更，確定要離開嗎？\n（若未點擊「儲存變更」，本次修改將不會保留）');
+      if (!ok) return;
+      setIsEditing(false);
+    }
+    onClose?.();
+  };
+
   // Add certification（僅填寫文字，不上傳照片）
   const handleAddCertification = () => {
     if (!newCertName.trim()) {
@@ -229,7 +238,7 @@ export default function ProfileModal({ isOpen, onClose }) {
 
             {/* Right: Close Button */}
             <button
-              onClick={onClose}
+              onClick={handleAttemptClose}
               style={{
                 background: 'rgba(0, 0, 0, 0.55)',
                 border: '1px solid rgba(255, 255, 255, 0.2)',
