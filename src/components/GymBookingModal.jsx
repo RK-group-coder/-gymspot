@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { getStoredCoachCerts } from '../utils/certUtils';
 import { addVenueBooking, getVenueScheduleOverride, getVenueBookings } from '../utils/venuePortalStore';
-import { addVenueBookingToSupabase, fetchVenueBookingsFromSupabase } from '../lib/supabaseService';
+import { addVenueBookingToSupabase, fetchVenueBookingsFromSupabase, fetchGymByIdFromSupabase } from '../lib/supabaseService';
 
 // 每天 8:00 到 24:00，一小時一格，總共 16 格 (做成 4x4 的格子)
 const TIME_SLOTS = Array.from({ length: 16 }, (_, i) => {
@@ -147,8 +147,9 @@ export default function GymBookingModal({
     return !!schedule[`${dayKey}-${hour}`];
   };
 
-  // 判斷是否被其他教練約走 (從 Supabase + 本地即時抓已同意的預約)
+  // 判斷是否被其他教練約走 (從 Supabase + 本地即時抓已同意的預約，以及最新公休/關閉時段)
   const [liveOccupiedSet, setLiveOccupiedSet] = useState(() => new Set());
+  const [liveRemoteOverride, setLiveRemoteOverride] = useState(() => gym?.availableSchedule?.__override || null);
 
   useEffect(() => {
     if (!gym?.id) return;
@@ -163,11 +164,17 @@ export default function GymBookingModal({
     };
 
     const loadOccupied = async () => {
+      const [remoteList, freshGym] = await Promise.all([
+        fetchVenueBookingsFromSupabase(gym.id),
+        fetchGymByIdFromSupabase(gym.id)
+      ]);
+      if (!cancelled && freshGym?.availableSchedule?.__override) {
+        setLiveRemoteOverride(freshGym.availableSchedule.__override);
+      }
       const localList = (getVenueBookings() || []).filter((b) => String(b.gymId) === String(gym.id));
-      const remoteList = (await fetchVenueBookingsFromSupabase(gym.id)) || [];
       const map = new Map();
       localList.forEach((b) => map.set(b.bookingId, b));
-      remoteList.forEach((b) => map.set(b.bookingId, { ...(map.get(b.bookingId) || {}), ...b }));
+      (remoteList || []).forEach((b) => map.set(b.bookingId, { ...(map.get(b.bookingId) || {}), ...b }));
 
       const nextSet = new Set();
       map.forEach((b) => {
@@ -195,10 +202,18 @@ export default function GymBookingModal({
     return false;
   };
 
+  // 判斷店家是否設定特定日期整天公休
+  const isDateClosedHoliday = (dateStr) => {
+    const localClosed = Array.isArray(venueOverride.closedDates) ? venueOverride.closedDates : [];
+    const remoteClosed = Array.isArray(liveRemoteOverride?.closedDates) ? liveRemoteOverride.closedDates : [];
+    return localClosed.includes(dateStr) || remoteClosed.includes(dateStr);
+  };
+
   // 判斷店家是否因應現場情況手動暫時關閉 / 特定日期公休 / 單時段劃除
   const isSlotTempClosed = (dayKey, hour, dateStr) => {
-    if ((Array.isArray(venueOverride.closedDates) ? venueOverride.closedDates : []).includes(dateStr)) return true;
+    if (isDateClosedHoliday(dateStr)) return true;
     if ((Array.isArray(venueOverride.closedSlots) ? venueOverride.closedSlots : []).includes(`${dateStr}-${hour}`)) return true;
+    if ((Array.isArray(liveRemoteOverride?.closedSlots) ? liveRemoteOverride.closedSlots : []).includes(`${dateStr}-${hour}`)) return true;
     if (gym.tempClosedSchedule) return !!gym.tempClosedSchedule[`${dayKey}-${hour}`];
     if (gym.tempClosedSlots) return gym.tempClosedSlots.includes(`${dateStr}-${hour}`);
     return false;
@@ -249,13 +264,14 @@ export default function GymBookingModal({
       };
     }
 
-    // 3. 店家因應情況手動暫時關閉 (設備保養或場地調配，灰底)
+    // 3. 店家因應情況手動暫時關閉 / 公休日 (灰底)
     if (isSlotTempClosed(dayKey, hour, dateStr)) {
+      const isHoliday = isDateClosedHoliday(dateStr);
       return {
         type: 'temp_closed',
-        label: '暫時關閉',
+        label: isHoliday ? '公休日' : '暫時關閉',
         canClick: false,
-        tooltip: '店家因應情況手動暫時關閉此時段（設備維護或場地調配）'
+        tooltip: isHoliday ? '店家當日公休，暫停開放預約' : '店家因應情況手動暫時關閉此時段（設備維護或場地調配）'
       };
     }
 

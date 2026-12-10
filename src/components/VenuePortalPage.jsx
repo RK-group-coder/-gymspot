@@ -391,8 +391,15 @@ export default function VenuePortalPage({ venueId, gyms = [], onNavigateHome }) 
 
   const handleAddClosedDate = () => {
     if (!holidayDateInput) return;
+    const normalizeDate = (raw) => {
+      const s = String(raw || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+      if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      return s;
+    };
     const hasConfirmedBooking = (bookings || []).some((b) => {
-      const bDate = b.date || b.bookingDate;
+      const bDate = normalizeDate(b.dateStr || b.date || b.bookingDate);
       return bDate === holidayDateInput && (b.status === 'confirmed' || b.status === 'approved');
     });
     if (hasConfirmedBooking) {
