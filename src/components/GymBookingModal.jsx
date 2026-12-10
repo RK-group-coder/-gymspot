@@ -957,7 +957,7 @@ export default function GymBookingModal({
                 cardBg = embedded ? '#161616' : '#121824';
                 cardBorder = embedded ? '1px solid #262626' : '1px solid #1e293b';
                 timeColor = '#64748b';
-                statusColor = '#64748b';
+                statusColor = slotState.type === 'occupied' ? '#ef4444' : '#64748b';
                 cursor = 'not-allowed';
                 boxShadow = 'none';
               } else {
