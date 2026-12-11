@@ -145,6 +145,7 @@ export default function ProfileModal({ isOpen, onClose }) {
     setIsEditing(false);
     try {
       localStorage.setItem('gymspot_coach_profile', JSON.stringify(coachProfile));
+      window.dispatchEvent(new CustomEvent('gymspot:profile-updated', { detail: coachProfile }));
       const pts = Number(localStorage.getItem('gymspot_points') ?? 300);
       upsertCoachMemberToSupabase(coachProfile, pts);
     } catch (e) {

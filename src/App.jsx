@@ -28,7 +28,7 @@ import {
   fetchGymPhotosByIdFromSupabase,
   updateGymCoordsInSupabase
 } from './lib/supabaseService';
-import { isCoordValidForCity, getCachedGeocode, getCityCenter, geocodeTaiwanAddress } from './utils/geocode';
+import { CITY_COORDS, normalizeCityName, isCoordValidForCity, getCachedGeocode, getCityCenter, geocodeTaiwanAddress } from './utils/geocode';
 import { INITIAL_GYMS, PRESET_LOCATIONS } from './data/mockGyms';
 import { calculateDistanceKm, getCurrentPositionAsync } from './utils/geo';
 import { getApprovedGyms } from './utils/adminStorage';
@@ -239,6 +239,16 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState('');
   const [onboardingUser, setOnboardingUser] = useState(null);
+  const [coachArea, setCoachArea] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('gymspot_coach_profile') || '{}');
+      return saved?.location || saved?.primaryAreas || '';
+    } catch {
+      return '';
+    }
+  });
+  // 每次重新載入頁面產生新的隨機排序種子（未登入且未開定位時使用）
+  const [sessionRandomSalt] = useState(() => Math.floor(Math.random() * 1000000000));
 
   // Lightweight SPA path routing (supports direct URL e.g. /about)
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
@@ -366,6 +376,7 @@ export default function App() {
           const parsed = JSON.parse(localSaved);
           if (parsed?.email === email && parsed?.phone && (parsed?.location || parsed?.primaryAreas)) {
             hasLocalProfile = true;
+            setCoachArea(parsed.location || parsed.primaryAreas || '');
             setOnboardingUser(null);
           }
         }
@@ -398,6 +409,7 @@ export default function App() {
               instagram: data.instagram || '',
               certifications: Array.isArray(data.certifications) ? data.certifications : []
             }));
+            setCoachArea(areaVal);
             setOnboardingUser(null);
             return;
           }
@@ -430,6 +442,7 @@ export default function App() {
       } else if (event === 'SIGNED_OUT') {
         setIsLoggedIn(false);
         setOnboardingUser(null);
+        setCoachArea('');
       }
     });
 
@@ -443,8 +456,18 @@ export default function App() {
       setDetailModalGym(null);
       setIsProfileModalOpen(true);
     };
+    const handleProfileUpdated = (e) => {
+      const detail = e?.detail;
+      if (detail) {
+        setCoachArea(detail.location || detail.primaryAreas || '');
+      }
+    };
     window.addEventListener('gymspot:open-profile', handleOpenProfileEvent);
-    return () => window.removeEventListener('gymspot:open-profile', handleOpenProfileEvent);
+    window.addEventListener('gymspot:profile-updated', handleProfileUpdated);
+    return () => {
+      window.removeEventListener('gymspot:open-profile', handleOpenProfileEvent);
+      window.removeEventListener('gymspot:profile-updated', handleProfileUpdated);
+    };
   }, []);
 
   const requireAuth = (action) => {
@@ -701,9 +724,63 @@ export default function App() {
     }
 
     // 4. Sorting
+    // 優先序：
+    // (1) 有開啟 GPS 定位：依即時定位由近到遠排序
+    // (2) 已登入且有設定常駐區域：依教練常駐縣市/行政區最近的場館由近到遠排序
+    // (3) 未登入（或未設定常駐區域）且未開定位：每次進站隨機推薦排序
+    const getStableRandomRank = (id) => {
+      const str = `${sessionRandomSalt}:${id || ''}`;
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0);
+    };
+
+    let coachHomeCity = '';
+    let coachHomeDistrict = '';
+    let coachHomeCoords = null;
+    if (!hasRealLocation && isLoggedIn && coachArea) {
+      const normalizedArea = String(coachArea).replace(/臺/g, '台').trim();
+      const matchedCity = Object.keys(CITY_COORDS).find((c) => normalizedArea.includes(c));
+      if (matchedCity) {
+        coachHomeCity = matchedCity;
+        const districts = TAIWAN_DISTRICTS[matchedCity] || [];
+        coachHomeDistrict = districts.find((d) => normalizedArea.includes(d)) || '';
+        const districtGyms = gyms.filter(
+          (g) => normalizeCityName(g.city) === matchedCity && coachHomeDistrict && g.district === coachHomeDistrict && Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lng))
+        );
+        if (districtGyms.length > 0) {
+          coachHomeCoords = {
+            lat: districtGyms.reduce((s, g) => s + Number(g.lat), 0) / districtGyms.length,
+            lng: districtGyms.reduce((s, g) => s + Number(g.lng), 0) / districtGyms.length
+          };
+        } else {
+          coachHomeCoords = getCachedGeocode('', matchedCity, coachHomeDistrict) || getCityCenter(matchedCity);
+        }
+      }
+    }
+
     list.sort((a, b) => {
       if (sortBy === 'distance') {
-        return (a.distanceKm || 0) - (b.distanceKm || 0);
+        // 1. 有開 GPS 定位：依即時定位由近到遠
+        if (hasRealLocation) {
+          return (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity);
+        }
+        // 2. 已登入且有設定常駐區域：同區優先 -> 同縣市 -> 依常駐區座標由近到遠
+        if (coachHomeCoords) {
+          const aCity = normalizeCityName(a.city);
+          const bCity = normalizeCityName(b.city);
+          const aTier = aCity === coachHomeCity ? (coachHomeDistrict && a.district === coachHomeDistrict ? 0 : 1) : 2;
+          const bTier = bCity === coachHomeCity ? (coachHomeDistrict && b.district === coachHomeDistrict ? 0 : 1) : 2;
+          if (aTier !== bTier) return aTier - bTier;
+          const distA = calculateDistanceKm(coachHomeCoords.lat, coachHomeCoords.lng, a.lat, a.lng);
+          const distB = calculateDistanceKm(coachHomeCoords.lat, coachHomeCoords.lng, b.lat, b.lng);
+          return distA - distB;
+        }
+        // 3. 未登入且未開定位：隨機排序
+        return getStableRandomRank(a.id) - getStableRandomRank(b.id);
       }
       if (sortBy === 'price_low') {
         return (a.pricing.offPeakPerHour || 0) - (b.pricing.offPeakPerHour || 0);
@@ -733,7 +810,7 @@ export default function App() {
     }
 
     return list;
-  }, [gyms, userLocation, hasRealLocation, activeCity, activeDistrict, searchQuery, sortBy, selectedGym]);
+  }, [gyms, userLocation, hasRealLocation, isLoggedIn, coachArea, sessionRandomSalt, activeCity, activeDistrict, searchQuery, sortBy, selectedGym]);
 
   const verifiedCount = useMemo(() => gyms.filter(g => g.isVerified).length, [gyms]);
 
@@ -1017,6 +1094,7 @@ export default function App() {
             coachId,
             ...profileData
           }));
+          setCoachArea(profileData.location || '');
           setPoints(0);
           setOnboardingUser(null);
           setToastMessage(`歡迎加入 GYMspot，${profileData.name}！`);
@@ -1370,6 +1448,7 @@ export default function App() {
             coachId,
             ...profileData
           }));
+          setCoachArea(profileData.location || '');
           setPoints(0);
           setOnboardingUser(null);
           setToastMessage(`歡迎加入 GYMspot，${profileData.name}！`);
