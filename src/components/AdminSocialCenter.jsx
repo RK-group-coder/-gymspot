@@ -557,14 +557,18 @@ export default function AdminSocialCenter({ applications = [] }) {
   };
 
   const handlePublishRow = async (post) => {
-    const platforms = [];
-    if (post.ig_caption || post.image_url) platforms.push('instagram');
-    if (post.threads_text || post.threads_image_url) platforms.push('threads');
-    if (platforms.length === 0) return;
-
     const rowImages = Array.isArray(post.publish_result?.imageUrls) && post.publish_result.imageUrls.length > 0
       ? post.publish_result.imageUrls
       : (post.image_url ? [post.image_url] : []);
+
+    const hasIgText = Boolean((post.ig_caption || '').trim());
+    const hasThreadsText = Boolean((post.threads_text || '').trim());
+    const hasImages = rowImages.length > 0;
+
+    const platforms = [];
+    if (hasIgText || (hasImages && !hasThreadsText)) platforms.push('instagram');
+    if (hasThreadsText) platforms.push('threads');
+    if (platforms.length === 0) return;
 
     setIsPublishing(true);
     setFeedback(null);

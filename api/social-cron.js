@@ -38,18 +38,32 @@ export default async function handler(req, res) {
 
     const summary = [];
     for (const post of duePosts) {
-      const platforms = Array.isArray(post.platforms) ? post.platforms : ['instagram', 'threads'];
+      const rowImages = Array.isArray(post.publish_result?.imageUrls) && post.publish_result.imageUrls.length > 0
+        ? post.publish_result.imageUrls
+        : (post.image_url ? [post.image_url] : []);
+      const hasIgText = Boolean((post.ig_caption || '').trim());
+      const hasThreadsText = Boolean((post.threads_text || '').trim());
+      const hasImages = rowImages.length > 0;
+
+      // 依實際填寫內容決定要發佈的平台，避免純 Threads 文字貼文誤觸 IG 沒圖報錯
+      const platforms = [];
+      if (hasIgText || (hasImages && !hasThreadsText)) platforms.push('instagram');
+      if (hasThreadsText) platforms.push('threads');
+      if (platforms.length === 0) continue;
+
       const results = {};
 
       if (platforms.includes('instagram')) {
         results.instagram = await publishToInstagram({
-          imageUrl: post.image_url,
+          imageUrl: rowImages[0] || post.image_url,
+          imageUrls: rowImages,
           caption: post.ig_caption
         });
       }
       if (platforms.includes('threads')) {
         results.threads = await publishToThreads({
-          imageUrl: post.image_url,
+          imageUrl: rowImages[0] || post.image_url,
+          imageUrls: rowImages,
           text: post.threads_text
         });
       }
@@ -68,9 +82,10 @@ export default async function handler(req, res) {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
+          platforms,
           status: allOk ? 'published' : 'failed',
           published_at: allOk ? new Date().toISOString() : null,
-          publish_result: results,
+          publish_result: { ...results, imageUrls: rowImages },
           error_message: errors || null
         })
       });
