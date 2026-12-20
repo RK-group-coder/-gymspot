@@ -1131,18 +1131,18 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                 {/* Section Header */}
                 <div style={{ marginBottom: '18px' }}>
                   <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
-                    {isExposure ? '2. 場租報價與外部跳轉網址' : '2. 小時制場租費用與每週開放時段'}
+                    {isExposure ? '2. 外部跳轉網址' : '2. 小時制場租費用與每週開放時段'}
                   </h3>
                   <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
                     {isExposure
-                      ? '填寫教練點擊「前往聯繫」後要跳轉的官方網址（LINE / IG / 官網 / 預約表單）；場租價格為選填，留空將顯示「依場館公告」'
+                      ? '填寫教練點擊「前往聯繫」後要跳轉的官方網址（LINE / IG / 官網 / 預約表單）'
                       : '設定統一小時制場租收費（統一價錢收費，不做多堂優惠，僅開放教練進行 1 對 1 課程），並在下方時間表格勾選可以場租的時段'}
                   </div>
                 </div>
 
                 {/* Pricing & External URL Inputs */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: isExposure ? '0' : '22px' }}>
-                  {isExposure && (
+                  {isExposure ? (
                     <div>
                       <label style={{ display: 'block', fontSize: '13px', color: '#b4ff04', marginBottom: '6px', fontWeight: 800 }}>
                         跳轉網址（官方 LINE / IG / 官網 / 預約表單） <span style={{ color: '#ef4444' }}>*</span>
@@ -1150,7 +1150,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                       <input
                         type="text"
                         name="externalUrl"
-                        required={isExposure}
+                        required
                         value={formData.externalUrl}
                         onChange={handleChange}
                         placeholder="例如：https://lin.ee/xxxx 或 https://www.instagram.com/..."
@@ -1168,42 +1168,39 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                         onBlur={(e) => e.target.style.borderColor = 'rgba(180, 255, 4, 0.45)'}
                       />
                     </div>
-                  )}
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '13px', color: isExposure ? '#cbd5e1' : '#b4ff04', marginBottom: '6px', fontWeight: 800 }}>
-                      小時制場租費用 (NT$) {!isExposure && <span style={{ color: '#ef4444' }}>*</span>}
-                      {isExposure && <span style={{ color: '#64748b', fontWeight: 500, fontSize: '12px' }}>（選填）</span>}
-                    </label>
-                    <input
-                      type="number"
-                      name="hourlyRate"
-                      required={!isExposure}
-                      min={isExposure ? '0' : '50'}
-                      max="5000"
-                      value={formData.hourlyRate ?? ''}
-                      onChange={handleChange}
-                      placeholder={isExposure ? '選填（例如：250；留空顯示依場館公告）' : '統一價錢收費，不做多堂優惠，僅限 1 對 1 課程（例如：200）'}
-                      style={{
-                        width: '100%',
-                        background: '#121927',
-                        border: '1px solid #243248',
-                        borderRadius: '10px',
-                        padding: '11px 14px',
-                        color: '#fff',
-                        fontSize: '16px',
-                        fontWeight: 800,
-                        outline: 'none'
-                      }}
-                      onFocus={(e) => e.target.style.borderColor = '#b4ff04'}
-                      onBlur={(e) => e.target.style.borderColor = '#243248'}
-                    />
-                    {!isExposure && (
+                  ) : (
+                    <div>
+                      <label style={{ display: 'block', fontSize: '13px', color: '#b4ff04', marginBottom: '6px', fontWeight: 800 }}>
+                        小時制場租費用 (NT$) <span style={{ color: '#ef4444' }}>*</span>
+                      </label>
+                      <input
+                        type="number"
+                        name="hourlyRate"
+                        required
+                        min="50"
+                        max="5000"
+                        value={formData.hourlyRate ?? ''}
+                        onChange={handleChange}
+                        placeholder="統一價錢收費，不做多堂優惠，僅限 1 對 1 課程（例如：200）"
+                        style={{
+                          width: '100%',
+                          background: '#121927',
+                          border: '1px solid #243248',
+                          borderRadius: '10px',
+                          padding: '11px 14px',
+                          color: '#fff',
+                          fontSize: '16px',
+                          fontWeight: 800,
+                          outline: 'none'
+                        }}
+                        onFocus={(e) => e.target.style.borderColor = '#b4ff04'}
+                        onBlur={(e) => e.target.style.borderColor = '#243248'}
+                      />
                       <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '6px', fontWeight: 600 }}>
                         統一價錢收費，不做多堂優惠（每小時一格計費，僅開放教練做 1 對 1 課程）
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* SCHEDULE TABLE SECTION: 僅「預約系統合作場館」顯示 */}
@@ -1582,7 +1579,8 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                 );
               })}
 
-              {/* SECTION 5: 場館聯繫管道 */}
+              {/* SECTION 5: 場館聯繫管道（純曝光模式不顯示） */}
+              {!isExposure && (
               <div style={{
                 background: '#0a0f1a',
                 padding: '24px',
@@ -1591,24 +1589,22 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
               }}>
                 <div style={{ marginBottom: '18px' }}>
                   <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
-                    {isExposure ? '4. 負責人聯繫方式（選填，僅供審核通知）' : '5. 場館聯繫管道'}
+                    5. 場館聯繫管道
                   </h3>
                   <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '6px', lineHeight: 1.6 }}>
-                    {isExposure
-                      ? '純曝光場館無須填寫也可送出；若您希望審核通過後收到上架通知信，歡迎留下 Email。此處資料不會公開於前台。'
-                      : '此處填寫之電話、Gmail 不會顯示於前台；Gmail 用於自動發送教練預約通知，電話用於在遇到教練問題時，需確認情況屬實、聯絡場館或是有相關權利的聯絡人。'}
+                    此處填寫之電話、Gmail 不會顯示於前台；Gmail 用於自動發送教練預約通知，電話用於在遇到教練問題時，需確認情況屬實、聯絡場館或是有相關權利的聯絡人。
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '13px', color: '#cbd5e1', marginBottom: '6px', fontWeight: 600 }}>
-                      場館聯繫電話 {!isExposure && <span style={{ color: '#ef4444' }}>*</span>}
+                      場館聯繫電話 <span style={{ color: '#ef4444' }}>*</span>
                     </label>
                     <input
                       type="text"
                       name="phone"
-                      required={!isExposure}
+                      required
                       placeholder="例如：02-2775-8899"
                       value={formData.phone}
                       onChange={handleChange}
@@ -1629,15 +1625,15 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
 
                   <div>
                     <label style={{ display: 'block', fontSize: '13px', color: '#cbd5e1', marginBottom: '6px', fontWeight: 600 }}>
-                      {isExposure ? '通知信箱（選填）' : '場租專用 Gmail'} {!isExposure && <span style={{ color: '#ef4444' }}>*</span>}
+                      場租專用 Gmail <span style={{ color: '#ef4444' }}>*</span>
                     </label>
                     <input
                       type="email"
                       name="email"
-                      required={!isExposure}
+                      required
                       placeholder="例如：gymspot.tw@gmail.com"
-                      pattern={isExposure ? undefined : '[A-Za-z0-9._%+\\-]+@gmail\\.com'}
-                      title={isExposure ? '請輸入電子信箱' : '請輸入 Gmail 信箱 (@gmail.com)'}
+                      pattern="[A-Za-z0-9._%+\-]+@gmail\.com"
+                      title="請輸入 Gmail 信箱 (@gmail.com)"
                       value={formData.email}
                       onChange={handleChange}
                       style={{
@@ -1656,6 +1652,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                   </div>
                 </div>
               </div>
+              )}
 
               {/* SECTION 6: 提供場館照片及器材照片 */}
               <div style={{
@@ -1675,7 +1672,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
-                        {isExposure ? '5. 場館封面照（與選填實景照）' : '6. 首頁圖與場館／器材照片'}
+                        {isExposure ? '4. 場館封面照（與選填實景照）' : '6. 首頁圖與場館／器材照片'}
                       </h3>
                       <span style={{
                         fontSize: '12px',
@@ -2283,7 +2280,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
-                        {isExposure ? '6. 合作條款' : '7. 合作條款'}
+                        {isExposure ? '5. 合作條款' : '7. 合作條款'}
                       </h3>
                       <span style={{
                         fontSize: '12px',
