@@ -545,8 +545,13 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
         agreedTermsAt: agreedTermsTimestamp
       };
 
-      // 同步寫入 Supabase gym_applications 資料表
-      submitGymApplicationToSupabase({ ...newGym, status: 'pending' });
+      // 同步寫入 Supabase gym_applications 資料表（等待雲端寫入完成）
+      const savedRemote = await submitGymApplicationToSupabase({ ...newGym, status: 'pending' });
+      if (!savedRemote) {
+        setIsSubmitting(false);
+        alert('雲端資料庫寫入失敗，請檢查網路連線後再試一次！');
+        return;
+      }
 
       // Confetti burst
       confetti({
@@ -580,8 +585,8 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
         verifiedDoc: formData.verifiedDoc,
         coverImage: newGym.coverImage,
         photos: newGym.photos,
-        openSlotsCount: selectedSlotsCount,
-        availableSchedule: schedule,
+        openSlotsCount: newGym.openSlotsCount,
+        availableSchedule: newGym.availableSchedule,
         agreedTerms: true,
         agreedTermsAt: agreedTermsTimestamp,
         status: 'pending',
