@@ -11,8 +11,7 @@ import {
   Image as ImageIcon,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
-  Zap
+  ExternalLink
 } from 'lucide-react';
 import { buildGoogleMapsRouteUrl, formatDistance } from '../utils/geo';
 import { trackGaEvent } from '../utils/analytics';
@@ -245,23 +244,6 @@ export default function GymDetailModal({
             gap: '12px'
           }}>
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-              <div style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '4px 11px',
-                borderRadius: '9999px',
-                fontSize: '11.5px',
-                fontWeight: 800,
-                marginBottom: '8px',
-                backdropFilter: 'blur(8px)',
-                background: isExposure ? 'rgba(15, 23, 42, 0.84)' : 'rgba(10, 20, 4, 0.86)',
-                border: isExposure ? '1px solid rgba(203, 213, 225, 0.45)' : '1px solid rgba(180, 255, 4, 0.65)',
-                color: isExposure ? '#e2e8f0' : '#b4ff04'
-              }}>
-                {!isExposure && <Zap size={12} fill="#b4ff04" color="#b4ff04" />}
-                <span>{isExposure ? '場租場館' : '預約系統合作場館'}</span>
-              </div>
               <h2 style={{
                 fontSize: isMobile ? '20px' : 'clamp(22px, 3.5vw, 28px)',
                 fontWeight: 900,

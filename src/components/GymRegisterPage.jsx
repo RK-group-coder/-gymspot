@@ -2141,15 +2141,6 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                             </div>
                           )}
                           <div style={{
-                            position: 'absolute', top: '8px', left: '8px',
-                            background: isExposure ? 'rgba(15, 23, 42, 0.86)' : 'rgba(10, 20, 4, 0.88)',
-                            border: isExposure ? '1px solid rgba(203, 213, 225, 0.45)' : '1px solid rgba(180, 255, 4, 0.65)',
-                            borderRadius: '999px', padding: '2px 8px', fontSize: '10px',
-                            color: isExposure ? '#e2e8f0' : '#b4ff04', fontWeight: 800
-                          }}>
-                            {isExposure ? '場租場館' : '⚡ 預約系統合作場館'}
-                          </div>
-                          <div style={{
                             position: 'absolute', bottom: '8px', right: '8px',
                             background: 'rgba(10, 15, 26, 0.85)', border: '1px solid #243248',
                             borderRadius: '999px', padding: '3px 8px', fontSize: '10.5px', color: '#e2e8f0', fontWeight: 700

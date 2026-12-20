@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useCallback } from 'react';
-import { MapPin, Zap, Layers } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 
 function buildWatermarkGradients(leftPct, rightPct) {
   const feather = 6;
@@ -125,11 +125,11 @@ export default function CoachMapFilter({
       >
         GYMspot
       </div>
-      {/* 模式切換：全部場館 vs 僅預約系統合作場館 */}
+      {/* 模式切換：全部場館 vs 僅合作場館 */}
       {onVenueModeChange && (
         <div style={{
           display: 'grid',
-          gridTemplateColumns: '1fr 1.25fr',
+          gridTemplateColumns: '1fr 1fr',
           gap: '6px',
           background: 'rgba(15, 15, 15, 0.92)',
           padding: '4px',
@@ -145,20 +145,18 @@ export default function CoachMapFilter({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '5px',
               padding: '7px 10px',
               borderRadius: '8px',
               border: venueMode === 'all' ? '1px solid rgba(255, 255, 255, 0.35)' : '1px solid transparent',
               background: venueMode === 'all' ? '#1e293b' : 'transparent',
               color: venueMode === 'all' ? '#ffffff' : '#94a3b8',
-              fontSize: '12px',
+              fontSize: '12.5px',
               fontWeight: venueMode === 'all' ? 800 : 600,
               cursor: 'pointer',
               transition: 'all 0.15s ease',
               whiteSpace: 'nowrap'
             }}
           >
-            <Layers size={13} />
             <span>全部場館 ({allCount})</span>
           </button>
           <button
@@ -168,13 +166,12 @@ export default function CoachMapFilter({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '5px',
               padding: '7px 10px',
               borderRadius: '8px',
               border: venueMode === 'booking_partner' ? '1px solid #b4ff04' : '1px solid transparent',
               background: venueMode === 'booking_partner' ? 'rgba(180, 255, 4, 0.16)' : 'transparent',
               color: venueMode === 'booking_partner' ? '#b4ff04' : '#94a3b8',
-              fontSize: '12px',
+              fontSize: '12.5px',
               fontWeight: venueMode === 'booking_partner' ? 900 : 600,
               cursor: 'pointer',
               transition: 'all 0.15s ease',
@@ -182,8 +179,7 @@ export default function CoachMapFilter({
               whiteSpace: 'nowrap'
             }}
           >
-            <Zap size={13} fill={venueMode === 'booking_partner' ? '#b4ff04' : 'none'} />
-            <span>僅預約系統合作 ({bookingPartnerCount})</span>
+            <span>僅合作場館 ({bookingPartnerCount})</span>
           </button>
         </div>
       )}

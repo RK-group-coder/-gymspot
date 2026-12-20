@@ -215,7 +215,7 @@ export default function LeafletMap({
         container.style.cssText = 'width: 245px; padding: 14px; font-family: system-ui, sans-serif;';
         const tierBadgeHtml = isExposure
           ? `<span style="display:inline-block;font-size:10.5px;font-weight:800;color:#cbd5e1;background:rgba(148,163,184,0.18);border:1px solid rgba(203,213,225,0.35);padding:2px 8px;border-radius:999px;margin-bottom:6px;">場租場館</span>`
-          : `<span style="display:inline-block;font-size:10.5px;font-weight:900;color:#b4ff04;background:rgba(180,255,4,0.12);border:1px solid rgba(180,255,4,0.45);padding:2px 8px;border-radius:999px;margin-bottom:6px;">⚡ 預約系統合作場館</span>`;
+          : `<span style="display:inline-block;font-size:10.5px;font-weight:900;color:#b4ff04;background:rgba(180,255,4,0.12);border:1px solid rgba(180,255,4,0.45);padding:2px 8px;border-radius:999px;margin-bottom:6px;">合作場館</span>`;
         const priceBoxValueHtml = hasPrice
           ? `<div style="display: flex; align-items: baseline; gap: 2px;">
                <span style="font-size: 18px; font-weight: 900; color: ${isExposure ? '#f8fafc' : '#b4ff04'};">$${rawRate}</span>

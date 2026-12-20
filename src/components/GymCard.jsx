@@ -3,8 +3,7 @@ import {
   Navigation, 
   Calendar,
   Eye,
-  ExternalLink,
-  Zap
+  ExternalLink
 } from 'lucide-react';
 import { formatDistance, buildGoogleMapsRouteUrl, buildGoogleMapsPlaceUrl } from '../utils/geo';
 import { trackGaEvent } from '../utils/analytics';
@@ -81,29 +80,6 @@ export default function GymCard({
           inset: 0,
           background: 'linear-gradient(180deg, rgba(0,0,0,0.1) 40%, rgba(0, 0, 0,0.95) 100%)'
         }} />
-        {/* 場館類型徽章 */}
-        <div style={{
-          position: 'absolute',
-          top: '10px',
-          left: '10px',
-          zIndex: 2,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '4px',
-          padding: '4px 10px',
-          borderRadius: '9999px',
-          fontSize: '11px',
-          fontWeight: 800,
-          letterSpacing: '0.02em',
-          backdropFilter: 'blur(8px)',
-          background: isExposure ? 'rgba(15, 23, 42, 0.84)' : 'rgba(10, 20, 4, 0.86)',
-          border: isExposure ? '1px solid rgba(203, 213, 225, 0.45)' : '1px solid rgba(180, 255, 4, 0.65)',
-          color: isExposure ? '#e2e8f0' : '#b4ff04',
-          boxShadow: isExposure ? '0 2px 8px rgba(0,0,0,0.45)' : '0 0 12px rgba(180, 255, 4, 0.25)'
-        }}>
-          {!isExposure && <Zap size={11} fill="#b4ff04" color="#b4ff04" />}
-          <span>{isExposure ? '場租場館' : '預約系統合作場館'}</span>
-        </div>
       </div>
 
       {/* Card Body */}
