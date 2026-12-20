@@ -185,17 +185,19 @@ export default function LeafletMap({
     // Add or update markers
     gyms.forEach((gym) => {
       const isSelected = selectedGym && selectedGym.id === gym.id;
-      const hourlyRate = gym.pricing?.hourlyRate || gym.pricing?.offPeakPerHour || 200;
-      const priceText = `$${hourlyRate}`;
-      const bubbleClass = `pin-bubble ${isSelected ? 'active' : ''}`;
+      const isExposure = gym.listingType === 'exposure';
+      const rawRate = Number(gym.pricing?.hourlyRate ?? gym.hourlyRate ?? 0);
+      const hasPrice = Number.isFinite(rawRate) && rawRate > 0;
+      const priceText = hasPrice ? `$${rawRate}/h` : (isExposure ? '場租' : '$200/h');
+      const bubbleClass = `pin-bubble ${isExposure ? 'exposure' : ''} ${isSelected ? 'active' : ''}`.trim();
 
       const displayPinName = (gym.shortName || gym.name || '').trim();
       const iconHtml = `
-        <div class="${bubbleClass}" title="${gym.name} (${priceText}/h)">
+        <div class="${bubbleClass}" title="${gym.name} (${hasPrice ? `$${rawRate}/h` : '依場館公告'})">
           <span class="pin-dot"></span>
           <span class="pin-gym-name">${displayPinName}</span>
           <span class="pin-divider"></span>
-          <span class="pin-price-badge">${priceText}/h</span>
+          <span class="pin-price-badge">${priceText}</span>
           <div class="pin-tail"></div>
         </div>
       `;
@@ -211,24 +213,31 @@ export default function LeafletMap({
       const createPopupElement = () => {
         const container = document.createElement('div');
         container.style.cssText = 'width: 245px; padding: 14px; font-family: system-ui, sans-serif;';
+        const tierBadgeHtml = isExposure
+          ? `<span style="display:inline-block;font-size:10.5px;font-weight:800;color:#cbd5e1;background:rgba(148,163,184,0.18);border:1px solid rgba(203,213,225,0.35);padding:2px 8px;border-radius:999px;margin-bottom:6px;">場租場館</span>`
+          : `<span style="display:inline-block;font-size:10.5px;font-weight:900;color:#b4ff04;background:rgba(180,255,4,0.12);border:1px solid rgba(180,255,4,0.45);padding:2px 8px;border-radius:999px;margin-bottom:6px;">⚡ 預約系統合作場館</span>`;
+        const priceBoxValueHtml = hasPrice
+          ? `<div style="display: flex; align-items: baseline; gap: 2px;">
+               <span style="font-size: 18px; font-weight: 900; color: ${isExposure ? '#f8fafc' : '#b4ff04'};">$${rawRate}</span>
+               <span style="font-size: 12px; color: #94a3b8; font-weight: 700;">/小時</span>
+             </div>`
+          : `<span style="font-size: 13px; font-weight: 800; color: #cbd5e1;">依場館公告</span>`;
         container.innerHTML = `
-          <div style="font-size: 12px; color: #b4ff04; font-weight: 900; margin-bottom: 3px;">
+          ${tierBadgeHtml}
+          <div style="font-size: 12px; color: ${isExposure ? '#cbd5e1' : '#b4ff04'}; font-weight: 900; margin-bottom: 3px;">
             ${gym.city} · ${gym.district}
           </div>
           <div style="font-size: 15px; font-weight: 800; color: #f8fafc; margin-bottom: 10px; line-height: 1.3;">
             ${gym.name}
           </div>
-          <div style="display: flex; justify-content: space-between; align-items: baseline; background: #0a0a0a; padding: 9px 12px; border-radius: 8px; margin-bottom: 12px; border: 1px solid rgba(255, 255, 255, 0.75);">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; background: #0a0a0a; padding: 9px 12px; border-radius: 8px; margin-bottom: 12px; border: 1px solid ${isExposure ? 'rgba(148, 163, 184, 0.35)' : 'rgba(255, 255, 255, 0.75)'};">
             <span style="font-size: 12px; color: #94a3b8; font-weight: 600;">小時制場租</span>
-            <div style="display: flex; align-items: baseline; gap: 2px;">
-              <span style="font-size: 18px; font-weight: 900; color: #b4ff04;">$${hourlyRate}</span>
-              <span style="font-size: 12px; color: #94a3b8; font-weight: 700;">/小時</span>
-            </div>
+            ${priceBoxValueHtml}
           </div>
           <button type="button" class="popup-view-gym-btn" style="
             width: 100%;
             text-align: center;
-            background: #b4ff04;
+            background: ${isExposure ? '#f8fafc' : '#b4ff04'};
             color: #0a1402;
             border: none;
             padding: 8px 10px;
@@ -256,15 +265,16 @@ export default function LeafletMap({
         return container;
       };
 
+      const zOffset = isSelected ? 1000 : (isExposure ? 0 : 15);
       if (markersRef.current[gym.id]) {
         markersRef.current[gym.id].setIcon(customIcon);
         markersRef.current[gym.id].setLatLng([gym.lat, gym.lng]);
-        markersRef.current[gym.id].setZIndexOffset(isSelected ? 1000 : 0);
+        markersRef.current[gym.id].setZIndexOffset(zOffset);
         markersRef.current[gym.id].setPopupContent(createPopupElement());
       } else {
         const marker = L.marker([gym.lat, gym.lng], { 
           icon: customIcon,
-          zIndexOffset: isSelected ? 1000 : 0 
+          zIndexOffset: zOffset 
         }).addTo(map);
 
         marker.on('click', () => {

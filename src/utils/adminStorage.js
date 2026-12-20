@@ -157,9 +157,18 @@ export function getApprovedGyms() {
 function addApprovedGymFromApp(app) {
   try {
     const currentGyms = getApprovedGyms();
+    const listingType = app.listingType === 'exposure' || app.availableSchedule?._listingType === 'exposure'
+      ? 'exposure'
+      : 'booking_partner';
+    const externalUrl = (app.externalUrl || app.availableSchedule?._externalUrl || '').trim();
+    const rateNum = Number(app.hourlyRate);
+    const safeRate = Number.isFinite(rateNum) && rateNum > 0 ? rateNum : (listingType === 'exposure' ? 0 : 200);
     const formattedGym = {
       id: app.id,
+      listingType,
+      externalUrl,
       name: app.name,
+      shortName: app.shortName || app.brand || app.name,
       brand: app.brand || app.name,
       city: app.city,
       district: app.district,
@@ -188,9 +197,9 @@ function addApprovedGymFromApp(app) {
       coverImage: app.coverImage || (app.photos && app.photos[0]),
       photos: app.photos || [],
       pricing: {
-        hourlyRate: app.hourlyRate || 200,
-        offPeakPerHour: app.hourlyRate || 200,
-        peakPerHour: app.hourlyRate || 200,
+        hourlyRate: safeRate,
+        offPeakPerHour: safeRate,
+        peakPerHour: safeRate,
         studentCleanFee: Number(app.studentCleanFee) || 0,
         cleanFeeDesc: app.cleanFeeDesc || '免收學員人頭清潔費',
         peakHoursRange: '全時段開放',

@@ -36,10 +36,17 @@ export default async function handler(req, res) {
         rawCover.startsWith('http://') ||
         rawCover.startsWith('/');
       const isLegacyBase64 = rawCover.startsWith('data:image/');
+      const sched = r.available_schedule && typeof r.available_schedule === 'object' ? r.available_schedule : {};
+      const listingType = sched._listingType === 'exposure' ? 'exposure' : 'booking_partner';
+      const externalUrl = typeof sched._externalUrl === 'string' ? sched._externalUrl.trim() : '';
+      const rateNum = Number(r.hourly_rate);
+      const safeRate = Number.isFinite(rateNum) && rateNum > 0 ? rateNum : (listingType === 'exposure' ? 0 : 200);
 
       return {
         id: r.id,
         status: r.status,
+        listingType,
+        externalUrl,
         name: r.name,
         shortName: r.short_name || r.name,
         brand: r.short_name || r.name,
@@ -50,18 +57,18 @@ export default async function handler(req, res) {
         lng: r.lng ?? null,
         phone: r.phone,
         email: r.email,
-        hourlyRate: r.hourly_rate,
+        hourlyRate: safeRate,
         pricing: {
-          hourlyRate: r.hourly_rate,
-          offPeakPerHour: r.hourly_rate,
-          peakPerHour: r.hourly_rate
+          hourlyRate: safeRate,
+          offPeakPerHour: safeRate,
+          peakPerHour: safeRate
         },
         gymIntro: r.gym_intro,
         coachIntro: r.coach_intro,
         coverImage: isFastUrl ? rawCover : '',
         _needsCover: isLegacyBase64,
         photos: [],
-        availableSchedule: r.available_schedule || {}
+        availableSchedule: sched
       };
     });
 

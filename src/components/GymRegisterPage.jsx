@@ -21,7 +21,8 @@ import {
   AlertCircle,
   FileText,
   ChevronDown,
-  X
+  X,
+  Zap
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { submitGymApplicationToSupabase } from '../lib/supabaseService';
@@ -91,6 +92,9 @@ const VERIFY_CHANNELS = [
 ];
 
 export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAntiFraud, onRegisterSuccess }) {
+  const [listingType, setListingType] = useState('exposure'); // 'exposure' (純曝光場租場館) | 'booking_partner' (預約系統合作場館)
+  const isExposure = listingType === 'exposure';
+
   const [formData, setFormData] = useState({
     name: '',
     shortName: '',
@@ -99,6 +103,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
     address: '',
     phone: '',
     email: '',
+    externalUrl: '',
     verifyChannel: 'ig',
     igHandle: '',
     officialLine: '',
@@ -106,7 +111,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
     gymIntro: '',
     coachIntro: '',
     coverImage: 'https://images.unsplash.com/photo-1540497077202-7c8a3999166f?q=80&w=900&auto=format&fit=crop',
-    hourlyRate: 200,
+    hourlyRate: '',
     studentCleanFee: 0,
     cleanFeeDesc: '免收學員人頭清潔費',
     certRequired: '需具備合格國際體適能證照 (ACE / NASM / ACSM / NSCA)',
@@ -439,11 +444,15 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (isExposure && !formData.externalUrl.trim()) {
+      alert('請填寫場館「外部跳轉網址」（例如官方 LINE、IG、官網或預約表單連結）');
+      return;
+    }
     if (!coverPhoto) {
       alert('請上傳「首頁圖」（顯示於首頁場館卡片的封面圖）');
       return;
     }
-    if (venuePhotos.length < 4) {
+    if (!isExposure && venuePhotos.length < 4) {
       alert(`請至少上傳 4 張場館／器材照片（目前已選取 ${venuePhotos.length} 張，還差 ${4 - venuePhotos.length} 張）`);
       return;
     }
@@ -452,15 +461,18 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
       return;
     }
     if (!isAgreedTerms) {
-      alert('請先點擊第 7 點「查閱合作條款」，滾動至最下方並按下「我已詳閱並同意」後方可提交！');
+      alert('請先點擊「查閱合作條款」，滾動至最下方並按下「我已詳閱並同意」後方可提交！');
       return;
     }
     setIsSubmitting(true);
 
     setTimeout(async () => {
       const coords = await geocodeAddress(formData.address, formData.city, formData.district);
-      const hourlyPrice = Number(formData.hourlyRate) || 200;
-      const coachIntroText = formData.coachIntro?.trim() || '無特殊介紹';
+      const rawRate = Number(formData.hourlyRate);
+      const hourlyPrice = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : (isExposure ? 0 : 200);
+      const rawExtUrl = (formData.externalUrl || '').trim();
+      const normalizedExternalUrl = rawExtUrl && !/^https?:\/\//i.test(rawExtUrl) ? `https://${rawExtUrl}` : rawExtUrl;
+      const coachIntroText = isExposure ? '' : (formData.coachIntro?.trim() || '無特殊介紹');
       const gymIntroText = formData.gymIntro?.trim() || '無場館介紹';
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
       const arr = new Uint8Array(12);
@@ -468,6 +480,8 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
       const rand12 = Array.from(arr, (b) => chars[b % chars.length]).join('');
       const newGym = {
         id: `gym-${rand12}`,
+        listingType,
+        externalUrl: isExposure ? normalizedExternalUrl : '',
         name: formData.name || '新進駐場租健身房',
         shortName: (formData.shortName || formData.name || '新進駐場館').trim(),
         brand: formData.name,
@@ -479,8 +493,8 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
         lng: coords.lng,
         rating: 5.0,
         reviewCount: 1,
-        phone: formData.phone || '02-8888-9999',
-        email: formData.email,
+        phone: formData.phone || '',
+        email: formData.email || '',
         lineId: formData.officialLine || '',
         igHandle: formData.igHandle || '',
         fbPageUrl: formData.fbPageUrl || '',
@@ -494,12 +508,14 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
           peakPerHour: hourlyPrice,
           studentCleanFee: Number(formData.studentCleanFee) || 0,
           cleanFeeDesc: formData.cleanFeeDesc,
-          peakHoursRange: '依週時段表格勾選開放',
+          peakHoursRange: isExposure ? '依場館官方公告' : '依週時段表格勾選開放',
           offPeakHoursRange: '全時段小時制場租',
           packageDeals: []
         },
-        availableSchedule: schedule,
-        openSlotsCount: selectedSlotsCount,
+        availableSchedule: isExposure
+          ? { _listingType: 'exposure', _externalUrl: normalizedExternalUrl }
+          : { ...schedule, _listingType: 'booking_partner' },
+        openSlotsCount: isExposure ? 0 : selectedSlotsCount,
         equipment: {
           squatRacksCount: 4,
           turfZone: true,
@@ -542,6 +558,8 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
       // 儲存至管理員審核隊列 (Pending Application Queue)
       const newApp = {
         id: newGym.id,
+        listingType,
+        externalUrl: newGym.externalUrl,
         name: newGym.name,
         shortName: newGym.shortName,
         brand: newGym.brand,
@@ -841,6 +859,81 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
             boxShadow: '0 20px 45px rgba(0, 0, 0, 0.6)'
           }}>
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '26px' }}>
+
+              {/* SECTION 0: 合作上架模式二選一（純曝光快速上架 vs 預約系統合作場館） */}
+              <div style={{
+                background: '#0a0f1a',
+                padding: '24px',
+                borderRadius: '16px',
+                border: '1px solid rgba(180, 255, 4, 0.35)'
+              }}>
+                <div style={{ marginBottom: '14px' }}>
+                  <h3 style={{ fontSize: '16px', fontWeight: 900, color: '#f8fafc', margin: 0 }}>
+                    選擇您的上架合作模式
+                  </h3>
+                  <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '4px' }}>
+                    可依場館營運習慣自由選擇，上架後隨時都可以聯繫我們切換模式
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setListingType('exposure')}
+                    style={{
+                      textAlign: 'left',
+                      padding: '16px 18px',
+                      borderRadius: '14px',
+                      cursor: 'pointer',
+                      background: isExposure ? 'rgba(248, 250, 252, 0.08)' : '#0f1625',
+                      border: isExposure ? '2px solid #f8fafc' : '1px solid #1e293b',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
+                      <span style={{ fontSize: '15px', fontWeight: 900, color: '#f8fafc' }}>場租場館（純曝光）</span>
+                      <span style={{
+                        fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px',
+                        background: 'rgba(180, 255, 4, 0.15)', color: '#b4ff04', border: '1px solid rgba(180, 255, 4, 0.4)'
+                      }}>
+                        1 分鐘快速完成
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '12.5px', color: '#cbd5e1', lineHeight: 1.6 }}>
+                      沿用您原本的 LINE／IG／表單預約方式！只需上傳<strong> 1 張封面照、介紹文與跳轉網址</strong>，免填排班表，直接獲得地圖＋SEO／GEO 曝光。
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setListingType('booking_partner')}
+                    style={{
+                      textAlign: 'left',
+                      padding: '16px 18px',
+                      borderRadius: '14px',
+                      cursor: 'pointer',
+                      background: !isExposure ? 'rgba(180, 255, 4, 0.1)' : '#0f1625',
+                      border: !isExposure ? '2px solid #b4ff04' : '1px solid #1e293b',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
+                      <span style={{ fontSize: '15px', fontWeight: 900, color: !isExposure ? '#b4ff04' : '#f8fafc', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <Zap size={14} fill={!isExposure ? '#b4ff04' : 'none'} />
+                        預約系統合作場館
+                      </span>
+                      <span style={{
+                        fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px',
+                        background: 'rgba(180, 255, 4, 0.18)', color: '#b4ff04'
+                      }}>
+                        完整線上預約系統
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '12.5px', color: '#cbd5e1', lineHeight: 1.6 }}>
+                      享有免費專屬管理後台、每週排班表、自動通知審核與地圖<strong>螢光綠醒目合作標籤</strong>，並列入「僅預約系統合作」專屬篩選。
+                    </div>
+                  </button>
+                </div>
+              </div>
               
               {/* SECTION 1: 基本資料與地址 */}
               <div style={{
@@ -1028,7 +1121,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                 </div>
               </div>
 
-              {/* SECTION 2: 小時制場租費用與每週開放時段 */}
+              {/* SECTION 2: 小時制場租費用與外部跳轉網址 / 每週開放時段 */}
               <div style={{
                 background: '#0a0f1a',
                 padding: '24px',
@@ -1038,28 +1131,59 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                 {/* Section Header */}
                 <div style={{ marginBottom: '18px' }}>
                   <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
-                    2. 小時制場租費用與每週開放時段
+                    {isExposure ? '2. 場租報價與外部跳轉網址' : '2. 小時制場租費用與每週開放時段'}
                   </h3>
                   <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
-                    設定統一小時制場租收費（統一價錢收費，不做多堂優惠，僅開放教練進行 1 對 1 課程），並在下方時間表格勾選可以場租的時段
+                    {isExposure
+                      ? '填寫教練點擊「前往聯繫」後要跳轉的官方網址（LINE / IG / 官網 / 預約表單）；場租價格為選填，留空將顯示「依場館公告」'
+                      : '設定統一小時制場租收費（統一價錢收費，不做多堂優惠，僅開放教練進行 1 對 1 課程），並在下方時間表格勾選可以場租的時段'}
                   </div>
                 </div>
 
-                {/* Pricing Inputs */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: '22px' }}>
+                {/* Pricing & External URL Inputs */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: isExposure ? '0' : '22px' }}>
+                  {isExposure && (
+                    <div>
+                      <label style={{ display: 'block', fontSize: '13px', color: '#b4ff04', marginBottom: '6px', fontWeight: 800 }}>
+                        跳轉網址（官方 LINE / IG / 官網 / 預約表單） <span style={{ color: '#ef4444' }}>*</span>
+                      </label>
+                      <input
+                        type="text"
+                        name="externalUrl"
+                        required={isExposure}
+                        value={formData.externalUrl}
+                        onChange={handleChange}
+                        placeholder="例如：https://lin.ee/xxxx 或 https://www.instagram.com/..."
+                        style={{
+                          width: '100%',
+                          background: '#121927',
+                          border: '1px solid rgba(180, 255, 4, 0.45)',
+                          borderRadius: '10px',
+                          padding: '11px 14px',
+                          color: '#fff',
+                          fontSize: '14px',
+                          outline: 'none'
+                        }}
+                        onFocus={(e) => e.target.style.borderColor = '#b4ff04'}
+                        onBlur={(e) => e.target.style.borderColor = 'rgba(180, 255, 4, 0.45)'}
+                      />
+                    </div>
+                  )}
+
                   <div>
-                    <label style={{ display: 'block', fontSize: '13px', color: '#b4ff04', marginBottom: '6px', fontWeight: 800 }}>
-                      小時制場租費用 (NT$) <span style={{ color: '#ef4444' }}>*</span>
+                    <label style={{ display: 'block', fontSize: '13px', color: isExposure ? '#cbd5e1' : '#b4ff04', marginBottom: '6px', fontWeight: 800 }}>
+                      小時制場租費用 (NT$) {!isExposure && <span style={{ color: '#ef4444' }}>*</span>}
+                      {isExposure && <span style={{ color: '#64748b', fontWeight: 500, fontSize: '12px' }}>（選填）</span>}
                     </label>
                     <input
                       type="number"
                       name="hourlyRate"
-                      required
-                      min="50"
+                      required={!isExposure}
+                      min={isExposure ? '0' : '50'}
                       max="5000"
                       value={formData.hourlyRate ?? ''}
                       onChange={handleChange}
-                      placeholder="統一價錢收費，不做多堂優惠，僅限 1 對 1 課程（例如：200）"
+                      placeholder={isExposure ? '選填（例如：250；留空顯示依場館公告）' : '統一價錢收費，不做多堂優惠，僅限 1 對 1 課程（例如：200）'}
                       style={{
                         width: '100%',
                         background: '#121927',
@@ -1074,13 +1198,16 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                       onFocus={(e) => e.target.style.borderColor = '#b4ff04'}
                       onBlur={(e) => e.target.style.borderColor = '#243248'}
                     />
-                    <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '6px', fontWeight: 600 }}>
-                      統一價錢收費，不做多堂優惠（每小時一格計費，僅開放教練做 1 對 1 課程）
-                    </div>
+                    {!isExposure && (
+                      <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '6px', fontWeight: 600 }}>
+                        統一價錢收費，不做多堂優惠（每小時一格計費，僅開放教練做 1 對 1 課程）
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* SCHEDULE TABLE SECTION: 1 到 7，每天 8:00 到 24:00 */}
+                {/* SCHEDULE TABLE SECTION: 僅「預約系統合作場館」顯示 */}
+                {!isExposure && (
                 <div style={{
                   background: '#070b13',
                   borderRadius: '14px',
@@ -1359,6 +1486,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                     </table>
                   </div>
                 </div>
+                )}
               </div>
 
               {/* SECTION 3 / 4: 場館介紹 與 給教練的話或規則 */}
@@ -1370,13 +1498,13 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                   hint: '介紹您的場館環境特色、器材與氛圍（若未填寫，前台將自動顯示「無場館介紹」）',
                   placeholder: '例如：本館位於大安區捷運站旁，空間約 80 坪，配備 4 座深蹲架、自由重量區與衝刺草皮區，採光明亮、空調舒適...'
                 },
-                {
+                ...(!isExposure ? [{
                   num: '4',
                   name: 'coachIntro',
                   title: '給教練的話或規則',
                   hint: '給進駐教練的叮嚀、帶課規範或入場須知（若未填寫，前台將自動顯示「無特殊介紹」）',
                   placeholder: '例如：入場需穿著乾淨室內訓練鞋；深蹲架與衝刺草皮區熱門時段請禮貌輪替；器材使用完畢請歸位並擦拭...'
-                }
+                }] : [])
               ].map(sec => {
                 const len = formData[sec.name]?.length || 0;
                 return (
@@ -1463,22 +1591,24 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
               }}>
                 <div style={{ marginBottom: '18px' }}>
                   <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
-                    5. 場館聯繫管道
+                    {isExposure ? '4. 負責人聯繫方式（選填，僅供審核通知）' : '5. 場館聯繫管道'}
                   </h3>
                   <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '6px', lineHeight: 1.6 }}>
-                    此處填寫之電話、Gmail 不會顯示於前台；Gmail 用於自動發送教練預約通知，電話用於在遇到教練問題時，需確認情況屬實、聯絡場館或是有相關權利的聯絡人。
+                    {isExposure
+                      ? '純曝光場館無須填寫也可送出；若您希望審核通過後收到上架通知信，歡迎留下 Email。此處資料不會公開於前台。'
+                      : '此處填寫之電話、Gmail 不會顯示於前台；Gmail 用於自動發送教練預約通知，電話用於在遇到教練問題時，需確認情況屬實、聯絡場館或是有相關權利的聯絡人。'}
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '13px', color: '#cbd5e1', marginBottom: '6px', fontWeight: 600 }}>
-                      場館聯繫電話 <span style={{ color: '#ef4444' }}>*</span>
+                      場館聯繫電話 {!isExposure && <span style={{ color: '#ef4444' }}>*</span>}
                     </label>
                     <input
                       type="text"
                       name="phone"
-                      required
+                      required={!isExposure}
                       placeholder="例如：02-2775-8899"
                       value={formData.phone}
                       onChange={handleChange}
@@ -1499,15 +1629,15 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
 
                   <div>
                     <label style={{ display: 'block', fontSize: '13px', color: '#cbd5e1', marginBottom: '6px', fontWeight: 600 }}>
-                      場租專用 Gmail <span style={{ color: '#ef4444' }}>*</span>
+                      {isExposure ? '通知信箱（選填）' : '場租專用 Gmail'} {!isExposure && <span style={{ color: '#ef4444' }}>*</span>}
                     </label>
                     <input
                       type="email"
                       name="email"
-                      required
+                      required={!isExposure}
                       placeholder="例如：gymspot.tw@gmail.com"
-                      pattern="[A-Za-z0-9._%+\-]+@gmail\.com"
-                      title="請輸入 Gmail 信箱 (@gmail.com)"
+                      pattern={isExposure ? undefined : '[A-Za-z0-9._%+\\-]+@gmail\\.com'}
+                      title={isExposure ? '請輸入電子信箱' : '請輸入 Gmail 信箱 (@gmail.com)'}
                       value={formData.email}
                       onChange={handleChange}
                       style={{
@@ -1545,18 +1675,20 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
-                        6. 首頁圖與場館／器材照片
+                        {isExposure ? '5. 場館封面照（與選填實景照）' : '6. 首頁圖與場館／器材照片'}
                       </h3>
                       <span style={{
                         fontSize: '12px',
                         fontWeight: 700,
-                        color: venuePhotos.length >= 4 && venuePhotos.length <= 10 ? '#b4ff04' : '#ef4444'
+                        color: isExposure ? (coverPhoto ? '#b4ff04' : '#f59e0b') : (venuePhotos.length >= 4 && venuePhotos.length <= 10 ? '#b4ff04' : '#ef4444')
                       }}>
-                        至少 4 張，至多 10 張 *
+                        {isExposure ? '上傳 1 張封面圖即可（右側實景照選填）' : '至少 4 張，至多 10 張 *'}
                       </span>
                     </div>
                     <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '6px' }}>
-                      左側上傳 1 張首頁圖；右側上傳 4～10 張場館／器材照片（建議：場地全貌、深蹲架、自由重量區、有氧及特色器材）
+                      {isExposure
+                        ? '左側上傳 1 張首頁封面圖即可快速送出；若想展示更多器材與環境，也可於右側自由補傳（至多 10 張）'
+                        : '左側上傳 1 張首頁圖；右側上傳 4～10 張場館／器材照片（建議：場地全貌、深蹲架、自由重量區、有氧及特色器材）'}
                     </div>
                   </div>
 
@@ -2009,6 +2141,15 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                             </div>
                           )}
                           <div style={{
+                            position: 'absolute', top: '8px', left: '8px',
+                            background: isExposure ? 'rgba(15, 23, 42, 0.86)' : 'rgba(10, 20, 4, 0.88)',
+                            border: isExposure ? '1px solid rgba(203, 213, 225, 0.45)' : '1px solid rgba(180, 255, 4, 0.65)',
+                            borderRadius: '999px', padding: '2px 8px', fontSize: '10px',
+                            color: isExposure ? '#e2e8f0' : '#b4ff04', fontWeight: 800
+                          }}>
+                            {isExposure ? '場租場館' : '⚡ 預約系統合作場館'}
+                          </div>
+                          <div style={{
                             position: 'absolute', bottom: '8px', right: '8px',
                             background: 'rgba(10, 15, 26, 0.85)', border: '1px solid #243248',
                             borderRadius: '999px', padding: '3px 8px', fontSize: '10.5px', color: '#e2e8f0', fontWeight: 700
@@ -2029,13 +2170,19 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                             display: 'flex', alignItems: 'center', justifyContent: 'space-between'
                           }}>
                             <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>小時制場租</span>
-                            <span style={{ fontSize: '15px', fontWeight: 900, color: '#b4ff04' }}>
-                              ${formData.hourlyRate || '180'}<span style={{ fontSize: '11px', fontWeight: 600, color: '#94a3b8' }}>/小時</span>
-                            </span>
+                            {Number(formData.hourlyRate) > 0 ? (
+                              <span style={{ fontSize: '15px', fontWeight: 900, color: isExposure ? '#f8fafc' : '#b4ff04' }}>
+                                ${formData.hourlyRate}<span style={{ fontSize: '11px', fontWeight: 600, color: '#94a3b8' }}>/小時</span>
+                              </span>
+                            ) : (
+                              <span style={{ fontSize: '12px', fontWeight: 800, color: '#cbd5e1' }}>
+                                {isExposure ? '依場館公告' : '$200/小時'}
+                              </span>
+                            )}
                           </div>
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px', marginTop: '10px' }}>
-                            <div style={{ background: '#121927', border: '1px solid #243248', borderRadius: '7px', padding: '6px 4px', textAlign: 'center', fontSize: '11px', color: '#cbd5e1', fontWeight: 700 }}>
-                              預約上課
+                            <div style={{ background: isExposure ? '#1e293b' : '#121927', border: '1px solid #243248', borderRadius: '7px', padding: '6px 4px', textAlign: 'center', fontSize: '11px', color: '#f8fafc', fontWeight: 700 }}>
+                              {isExposure ? '前往聯繫' : '預約上課'}
                             </div>
                             <div style={{ background: '#121927', border: '1px solid #243248', borderRadius: '7px', padding: '6px 4px', textAlign: 'center', fontSize: '11px', color: '#cbd5e1', fontWeight: 700 }}>
                               查看場館
@@ -2145,7 +2292,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
-                        7. 合作條款
+                        {isExposure ? '6. 合作條款' : '7. 合作條款'}
                       </h3>
                       <span style={{
                         fontSize: '12px',

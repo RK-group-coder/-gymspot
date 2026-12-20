@@ -3,8 +3,36 @@ import { supabase } from './supabase';
 // =====================================================================
 // 1. 場館申請與上架資料 (gym_applications)
 // =====================================================================
+function normalizeExternalUrl(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return `https://${raw}`;
+}
+
+function extractListingMeta(sched) {
+  const obj = sched && typeof sched === 'object' ? sched : {};
+  const listingType = obj._listingType === 'exposure' ? 'exposure' : 'booking_partner';
+  const externalUrl = typeof obj._externalUrl === 'string' ? obj._externalUrl.trim() : '';
+  return { listingType, externalUrl };
+}
+
 export async function submitGymApplicationToSupabase(appData) {
   try {
+    const listingType = appData.listingType === 'exposure' ? 'exposure' : 'booking_partner';
+    const externalUrl = normalizeExternalUrl(appData.externalUrl);
+    const rawRate = appData.hourlyRate ?? appData.pricing?.hourlyRate;
+    const rateNum = Number(rawRate);
+    const safeRate = Number.isFinite(rateNum) && rateNum > 0
+      ? rateNum
+      : (listingType === 'exposure' ? 0 : 200);
+
+    const mergedSchedule = {
+      ...(appData.availableSchedule && typeof appData.availableSchedule === 'object' ? appData.availableSchedule : {}),
+      _listingType: listingType,
+      ...(externalUrl ? { _externalUrl: externalUrl } : {})
+    };
+
     const row = {
       id: appData.id,
       status: appData.status || 'pending',
@@ -15,14 +43,14 @@ export async function submitGymApplicationToSupabase(appData) {
       address: appData.address,
       lat: appData.lat || null,
       lng: appData.lng || null,
-      phone: appData.phone,
-      email: appData.email,
-      hourly_rate: Number(appData.hourlyRate || appData.pricing?.hourlyRate || 200),
+      phone: appData.phone || '',
+      email: appData.email || '',
+      hourly_rate: safeRate,
       gym_intro: appData.gymIntro || '',
       coach_intro: appData.coachIntro || '',
       cover_image: appData.coverImage || '',
       photos: appData.photos || [],
-      available_schedule: appData.availableSchedule || {},
+      available_schedule: mergedSchedule,
       agreed_terms: appData.agreedTerms !== false,
       agreed_terms_at: appData.agreedTermsAt || new Date().toLocaleString('zh-TW'),
       submitted_at: appData.submittedAt || new Date().toLocaleString('zh-TW')
@@ -46,32 +74,39 @@ export async function fetchGymApplicationsFromSupabase() {
       .select('*')
       .order('created_at', { ascending: false });
     if (error || !data) return null;
-    return data.map((r) => ({
-      id: r.id,
-      status: r.status,
-      name: r.name,
-      shortName: r.short_name || r.name,
-      brand: r.short_name || r.name,
-      city: r.city,
-      district: r.district,
-      address: r.address,
-      lat: r.lat ?? null,
-      lng: r.lng ?? null,
-      phone: r.phone,
-      email: r.email,
-      hourlyRate: r.hourly_rate,
-      pricing: { hourlyRate: r.hourly_rate, offPeakPerHour: r.hourly_rate, peakPerHour: r.hourly_rate },
-      gymIntro: r.gym_intro,
-      coachIntro: r.coach_intro,
-      coverImage: r.cover_image,
-      photos: r.photos || [],
-      availableSchedule: r.available_schedule || {},
-      agreedTerms: r.agreed_terms,
-      agreedTermsAt: r.agreed_terms_at,
-      reviewerNote: r.reviewer_note,
-      submittedAt: r.submitted_at || r.created_at,
-      createdAt: r.created_at || r.submitted_at || null
-    }));
+    return data.map((r) => {
+      const { listingType, externalUrl } = extractListingMeta(r.available_schedule);
+      const rateNum = Number(r.hourly_rate);
+      const safeRate = Number.isFinite(rateNum) && rateNum > 0 ? rateNum : (listingType === 'exposure' ? 0 : 200);
+      return {
+        id: r.id,
+        status: r.status,
+        listingType,
+        externalUrl,
+        name: r.name,
+        shortName: r.short_name || r.name,
+        brand: r.short_name || r.name,
+        city: r.city,
+        district: r.district,
+        address: r.address,
+        lat: r.lat ?? null,
+        lng: r.lng ?? null,
+        phone: r.phone,
+        email: r.email,
+        hourlyRate: safeRate,
+        pricing: { hourlyRate: safeRate, offPeakPerHour: safeRate, peakPerHour: safeRate },
+        gymIntro: r.gym_intro,
+        coachIntro: r.coach_intro,
+        coverImage: r.cover_image,
+        photos: r.photos || [],
+        availableSchedule: r.available_schedule || {},
+        agreedTerms: r.agreed_terms,
+        agreedTermsAt: r.agreed_terms_at,
+        reviewerNote: r.reviewer_note,
+        submittedAt: r.submitted_at || r.created_at,
+        createdAt: r.created_at || r.submitted_at || null
+      };
+    });
   } catch {
     return null;
   }
@@ -103,9 +138,14 @@ export async function fetchApprovedGymsLiteFromSupabase() {
     return data.map((r) => {
       const rawCover = typeof r.cover_image === 'string' ? r.cover_image : '';
       const isFastUrl = rawCover.startsWith('https://') || rawCover.startsWith('http://') || rawCover.startsWith('/');
+      const { listingType, externalUrl } = extractListingMeta(r.available_schedule);
+      const rateNum = Number(r.hourly_rate);
+      const safeRate = Number.isFinite(rateNum) && rateNum > 0 ? rateNum : (listingType === 'exposure' ? 0 : 200);
       return {
         id: r.id,
         status: r.status,
+        listingType,
+        externalUrl,
         name: r.name,
         shortName: r.short_name || r.name,
         brand: r.short_name || r.name,
@@ -116,8 +156,8 @@ export async function fetchApprovedGymsLiteFromSupabase() {
         lng: r.lng ?? null,
         phone: r.phone,
         email: r.email,
-        hourlyRate: r.hourly_rate,
-        pricing: { hourlyRate: r.hourly_rate, offPeakPerHour: r.hourly_rate, peakPerHour: r.hourly_rate },
+        hourlyRate: safeRate,
+        pricing: { hourlyRate: safeRate, offPeakPerHour: safeRate, peakPerHour: safeRate },
         gymIntro: r.gym_intro,
         coachIntro: r.coach_intro,
         coverImage: isFastUrl ? rawCover : '',
@@ -175,9 +215,14 @@ export async function fetchGymByIdFromSupabase(id) {
       .eq('id', id)
       .maybeSingle();
     if (error || !r) return null;
+    const { listingType, externalUrl } = extractListingMeta(r.available_schedule);
+    const rateNum = Number(r.hourly_rate);
+    const safeRate = Number.isFinite(rateNum) && rateNum > 0 ? rateNum : (listingType === 'exposure' ? 0 : 200);
     return {
       id: r.id,
       status: r.status,
+      listingType,
+      externalUrl,
       name: r.name,
       shortName: r.short_name || r.name,
       brand: r.short_name || r.name,
@@ -188,8 +233,8 @@ export async function fetchGymByIdFromSupabase(id) {
       lng: r.lng ?? null,
       phone: r.phone,
       email: r.email,
-      hourlyRate: r.hourly_rate,
-      pricing: { hourlyRate: r.hourly_rate, offPeakPerHour: r.hourly_rate, peakPerHour: r.hourly_rate },
+      hourlyRate: safeRate,
+      pricing: { hourlyRate: safeRate, offPeakPerHour: safeRate, peakPerHour: safeRate },
       gymIntro: r.gym_intro,
       coachIntro: r.coach_intro,
       coverImage: r.cover_image,
@@ -246,9 +291,17 @@ export async function updateGymProfileInSupabase(id, profile) {
 export async function updateGymScheduleInSupabase(id, scheduleOverride) {
   if (!id || !scheduleOverride) return;
   try {
+    const { data: existing } = await supabase
+      .from('gym_applications')
+      .select('available_schedule')
+      .eq('id', id)
+      .maybeSingle();
+    const prevSched = existing?.available_schedule && typeof existing.available_schedule === 'object' ? existing.available_schedule : {};
     const weekly = scheduleOverride.weeklySchedule || {};
     const combined = {
       ...weekly,
+      ...(prevSched._listingType ? { _listingType: prevSched._listingType } : {}),
+      ...(prevSched._externalUrl ? { _externalUrl: prevSched._externalUrl } : {}),
       __override: {
         closedDates: Array.isArray(scheduleOverride.closedDates) ? scheduleOverride.closedDates : [],
         closedSlots: Array.isArray(scheduleOverride.closedSlots) ? scheduleOverride.closedSlots : [],
@@ -262,6 +315,30 @@ export async function updateGymScheduleInSupabase(id, scheduleOverride) {
       .eq('id', id);
     if (error) console.warn('[Supabase] updateGymSchedule error:', error.message);
   } catch {}
+}
+
+export async function updateGymListingMetaInSupabase(id, { listingType, externalUrl, existingSchedule = {} }) {
+  if (!id) return false;
+  try {
+    const cleanType = listingType === 'exposure' ? 'exposure' : 'booking_partner';
+    const cleanUrl = normalizeExternalUrl(externalUrl);
+    const nextSchedule = {
+      ...(existingSchedule && typeof existingSchedule === 'object' ? existingSchedule : {}),
+      _listingType: cleanType,
+      _externalUrl: cleanUrl
+    };
+    const { error } = await supabase
+      .from('gym_applications')
+      .update({ available_schedule: nextSchedule, updated_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) {
+      console.warn('[Supabase] updateGymListingMeta error:', error.message);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function fetchVenueScheduleFromSupabase(id) {

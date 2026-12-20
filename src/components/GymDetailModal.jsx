@@ -10,9 +10,12 @@ import {
   FileText,
   Image as ImageIcon,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  ExternalLink,
+  Zap
 } from 'lucide-react';
 import { buildGoogleMapsRouteUrl, formatDistance } from '../utils/geo';
+import { trackGaEvent } from '../utils/analytics';
 import GymBookingModal from './GymBookingModal';
 
 const DAY_NAMES = ['一', '二', '三', '四', '五', '六', '日'];
@@ -74,7 +77,8 @@ export default function GymDetailModal({
 
   useEffect(() => {
     setLightboxIndex(null);
-    setActiveTab(mode === 'booking' ? 'booking' : 'overview');
+    const isExp = gym?.listingType === 'exposure';
+    setActiveTab(!isExp && mode === 'booking' ? 'booking' : 'overview');
   }, [gym, mode]);
 
   // 場館／器材照片（載入中或無照片時保持空白，不閃現測試圖）
@@ -93,8 +97,12 @@ export default function GymDetailModal({
 
   if (!gym) return null;
 
+  const isExposure = gym.listingType === 'exposure';
+  const externalUrl = (gym.externalUrl || '').trim();
   const googleRouteUrl = buildGoogleMapsRouteUrl(gym.address, userLat, userLng);
-  const hourlyRate = gym.pricing?.hourlyRate || gym.pricing?.offPeakPerHour || 200;
+  const rawRate = Number(gym.pricing?.hourlyRate ?? gym.pricing?.offPeakPerHour ?? gym.hourlyRate ?? 0);
+  const hasPrice = Number.isFinite(rawRate) && rawRate > 0;
+  const hourlyRate = hasPrice ? rawRate : (isExposure ? 0 : 200);
   const schedule = gym.availableSchedule || null;
   const hasSchedule = schedule && Object.keys(schedule).length > 0;
 
@@ -237,6 +245,23 @@ export default function GymDetailModal({
             gap: '12px'
           }}>
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '4px 11px',
+                borderRadius: '9999px',
+                fontSize: '11.5px',
+                fontWeight: 800,
+                marginBottom: '8px',
+                backdropFilter: 'blur(8px)',
+                background: isExposure ? 'rgba(15, 23, 42, 0.84)' : 'rgba(10, 20, 4, 0.86)',
+                border: isExposure ? '1px solid rgba(203, 213, 225, 0.45)' : '1px solid rgba(180, 255, 4, 0.65)',
+                color: isExposure ? '#e2e8f0' : '#b4ff04'
+              }}>
+                {!isExposure && <Zap size={12} fill="#b4ff04" color="#b4ff04" />}
+                <span>{isExposure ? '場租場館' : '預約系統合作場館'}</span>
+              </div>
               <h2 style={{
                 fontSize: isMobile ? '20px' : 'clamp(22px, 3.5vw, 28px)',
                 fontWeight: 900,
@@ -289,7 +314,8 @@ export default function GymDetailModal({
           </div>
         </div>
 
-        {/* 兩分頁導覽列：總覽 / 預約 */}
+        {/* 兩分頁導覽列：總覽 / 預約（純曝光場租場館隱藏預約分頁） */}
+        {!isExposure && (
         <div
           style={{
             display: 'grid',
@@ -354,13 +380,16 @@ export default function GymDetailModal({
             );
           })}
         </div>
+        )}
 
         <div style={{ padding: isMobile ? '14px 12px 26px' : '24px 28px 28px', display: 'flex', flexDirection: 'column', gap: isMobile ? '14px' : '20px' }}>
           {/* 分頁 1：總覽 */}
           {activeTab === 'overview' && (
             <>
-              {/* 右滑場館／器材照片牆 */}
+              {/* 右滑場館／器材照片牆（純曝光場館若無額外相簿照則精簡隱藏照片牆標題，直接呈現行動按鈕） */}
               <div style={responsiveCardStyle}>
+                {(!isExposure || photos.length > 0) && (
+                <>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
                   <h3 style={{ ...sectionTitle, marginBottom: 0, fontSize: isMobile ? '14.5px' : '15px' }}>
                     <span>場館／器材照片牆</span>
@@ -497,17 +526,19 @@ export default function GymDetailModal({
                     ))}
                   </div>
                 )}
+                </>
+                )}
 
-                {/* 照片牆下方：左右兩個寬型長方形按鈕（立即預約課表時段、Google Maps 路線導航）＋ 右側小時制場租價錢 */}
+                {/* 照片牆下方：左右兩個寬型長方形按鈕 ＋ 右側小時制場租價錢 */}
                 <div
                   ref={contactRef}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: isMobile ? '8px' : '12px',
-                    marginTop: isMobile ? '12px' : '16px',
-                    paddingTop: isMobile ? '12px' : '16px',
-                    borderTop: '1px solid #1f1f1f'
+                    marginTop: (!isExposure || photos.length > 0) ? (isMobile ? '12px' : '16px') : 0,
+                    paddingTop: (!isExposure || photos.length > 0) ? (isMobile ? '12px' : '16px') : 0,
+                    borderTop: (!isExposure || photos.length > 0) ? '1px solid #1f1f1f' : 'none'
                   }}
                 >
                   {/* 左側：桌機與手機皆為左右並排的兩個寬型長方形按鈕 */}
@@ -516,45 +547,90 @@ export default function GymDetailModal({
                       flex: 1,
                       minWidth: 0,
                       display: 'grid',
-                      gridTemplateColumns: '1fr 1fr',
+                      gridTemplateColumns: (!isExposure || externalUrl) ? '1fr 1fr' : '1fr',
                       gap: isMobile ? '8px' : '12px'
                     }}
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                      if (!isLoggedIn) {
-                        onRequireAuth?.();
-                        return;
-                      }
-                      setActiveTab('booking');
-                    }}
-                      style={{
-                        width: '100%',
-                        height: isMobile ? '46px' : '48px',
-                        minHeight: isMobile ? '46px' : '48px',
-                        background: 'linear-gradient(135deg, #b4ff04 0%, #8ce000 100%)',
-                        color: '#0a1402',
-                        border: 'none',
-                        borderRadius: '10px',
-                        padding: isMobile ? '0 8px' : '0 20px',
-                        fontSize: isMobile ? '12.5px' : '14px',
-                        fontWeight: 900,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: isMobile ? '5px' : '8px',
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 14px rgba(180, 255, 4, 0.35)',
-                        transition: 'transform 0.15s ease',
-                        whiteSpace: 'nowrap'
+                    {isExposure ? (
+                      externalUrl && (
+                        <a
+                          href={externalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            trackGaEvent('click_external_venue', {
+                              gym_id: gym.id,
+                              gym_name: gym.name,
+                              gym_city: gym.city || '',
+                              external_url: externalUrl
+                            });
+                          }}
+                          style={{
+                            width: '100%',
+                            height: isMobile ? '46px' : '48px',
+                            minHeight: isMobile ? '46px' : '48px',
+                            background: 'linear-gradient(135deg, #f8fafc 0%, #cbd5e1 100%)',
+                            color: '#0f172a',
+                            border: 'none',
+                            borderRadius: '10px',
+                            padding: isMobile ? '0 8px' : '0 20px',
+                            fontSize: isMobile ? '12.5px' : '14px',
+                            fontWeight: 900,
+                            textDecoration: 'none',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: isMobile ? '5px' : '8px',
+                            cursor: 'pointer',
+                            boxShadow: '0 4px 14px rgba(248, 250, 252, 0.22)',
+                            transition: 'transform 0.15s ease',
+                            whiteSpace: 'nowrap',
+                            boxSizing: 'border-box'
+                          }}
+                          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}
+                        >
+                          <ExternalLink size={isMobile ? 15 : 17} style={{ flexShrink: 0 }} />
+                          <span>{isMobile ? '前往場館聯繫' : '前往場館官方連結 / 聯繫'}</span>
+                        </a>
+                      )
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                        if (!isLoggedIn) {
+                          onRequireAuth?.();
+                          return;
+                        }
+                        setActiveTab('booking');
                       }}
-                      onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}
-                    >
-                      <Calendar size={isMobile ? 15 : 18} style={{ flexShrink: 0 }} />
-                      <span>{isMobile ? '立即預約時段' : '立即預約課表時段'}</span>
-                    </button>
+                        style={{
+                          width: '100%',
+                          height: isMobile ? '46px' : '48px',
+                          minHeight: isMobile ? '46px' : '48px',
+                          background: 'linear-gradient(135deg, #b4ff04 0%, #8ce000 100%)',
+                          color: '#0a1402',
+                          border: 'none',
+                          borderRadius: '10px',
+                          padding: isMobile ? '0 8px' : '0 20px',
+                          fontSize: isMobile ? '12.5px' : '14px',
+                          fontWeight: 900,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: isMobile ? '5px' : '8px',
+                          cursor: 'pointer',
+                          boxShadow: '0 4px 14px rgba(180, 255, 4, 0.35)',
+                          transition: 'transform 0.15s ease',
+                          whiteSpace: 'nowrap'
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}
+                      >
+                        <Calendar size={isMobile ? 15 : 18} style={{ flexShrink: 0 }} />
+                        <span>{isMobile ? '立即預約時段' : '立即預約課表時段'}</span>
+                      </button>
+                    )}
 
                     <a
                       href={googleRouteUrl}
@@ -597,17 +673,30 @@ export default function GymDetailModal({
                     flexShrink: 0,
                     whiteSpace: 'nowrap'
                   }}>
-                    <span style={{
-                      fontSize: isMobile ? '25px' : '34px',
-                      fontWeight: 900,
-                      color: '#b4ff04',
-                      lineHeight: 1
-                    }}>
-                      ${hourlyRate}
-                    </span>
-                    <span style={{ fontSize: isMobile ? '11.5px' : '13px', color: '#94a3b8', fontWeight: 700 }}>
-                      /小時
-                    </span>
+                    {hasPrice ? (
+                      <>
+                        <span style={{
+                          fontSize: isMobile ? '25px' : '34px',
+                          fontWeight: 900,
+                          color: isExposure ? '#f8fafc' : '#b4ff04',
+                          lineHeight: 1
+                        }}>
+                          ${hourlyRate}
+                        </span>
+                        <span style={{ fontSize: isMobile ? '11.5px' : '13px', color: '#94a3b8', fontWeight: 700 }}>
+                          /小時
+                        </span>
+                      </>
+                    ) : (
+                      <span style={{
+                        fontSize: isMobile ? '14px' : '16px',
+                        fontWeight: 800,
+                        color: '#cbd5e1',
+                        lineHeight: 1.2
+                      }}>
+                        依場館公告
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -628,7 +717,8 @@ export default function GymDetailModal({
                 </p>
               </div>
 
-              {/* 給教練的話或規則 */}
+              {/* 給教練的話或規則（純曝光場館若無填寫則不顯示空白區塊） */}
+              {(!isExposure || (gym.coachIntro && gym.coachIntro.trim() && gym.coachIntro.trim() !== '無特殊介紹')) && (
               <div style={responsiveCardStyle}>
                 <h3 style={sectionTitle}>
                   給教練的話或規則
@@ -643,6 +733,7 @@ export default function GymDetailModal({
                   {gym.coachIntro?.trim() || '無特殊介紹'}
                 </p>
               </div>
+              )}
             </>
           )}
 

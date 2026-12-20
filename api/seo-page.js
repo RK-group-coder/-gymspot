@@ -108,24 +108,40 @@ function renderCityChips(activeCitySlug) {
   ).join('')}</div>`;
 }
 
+function getGymSeoMeta(g) {
+  const sched = g?.available_schedule && typeof g.available_schedule === 'object' ? g.available_schedule : {};
+  const isExposure = sched._listingType === 'exposure';
+  const externalUrl = typeof sched._externalUrl === 'string' ? sched._externalUrl.trim() : '';
+  const rateNum = Number(g?.hourly_rate);
+  const rate = Number.isFinite(rateNum) && rateNum > 0 ? rateNum : (isExposure ? 0 : 200);
+  return { isExposure, externalUrl, rate };
+}
+
 function renderGymCardHtml(g) {
   const img =
     g.cover_image && String(g.cover_image).startsWith('http')
       ? `<img class="card-img" src="${escapeHtml(g.cover_image)}" alt="${escapeHtml(g.name)} 場租健身房" loading="lazy" />`
       : `<div class="card-img"></div>`;
-  const rate = g.hourly_rate || 200;
+  const { isExposure, externalUrl, rate } = getGymSeoMeta(g);
+  const priceLabel = rate > 0 ? `NT$ ${rate} / 時` : '依場館公告';
+  const badgeHtml = isExposure
+    ? `<span style="font-size:11px;font-weight:700;color:#cbd5e1;background:#1e293b;padding:2px 8px;border-radius:999px;">場租場館</span>`
+    : `<span style="font-size:11px;font-weight:800;color:#b4ff04;background:rgba(180,255,4,0.12);border:1px solid rgba(180,255,4,0.35);padding:2px 8px;border-radius:999px;">⚡ 預約系統合作場館</span>`;
   return `<article class="card">
     <a href="/gym/${encodeURIComponent(g.id)}">${img}</a>
     <div class="card-body">
+      <div style="margin-bottom:6px;">${badgeHtml}</div>
       <div class="card-top">
         <h3 class="card-title"><a href="/gym/${encodeURIComponent(g.id)}">${escapeHtml(g.name)}</a></h3>
-        <span class="price">NT$ ${rate} / 時</span>
+        <span class="price">${priceLabel}</span>
       </div>
       <div class="meta">${escapeHtml(g.city || '')}${escapeHtml(g.district || '')} · ${escapeHtml(g.address || '')}</div>
       ${g.gym_intro ? `<p class="intro">${escapeHtml(g.gym_intro)}</p>` : ''}
       <div class="card-actions">
         <a class="btn-ghost" href="/gym/${encodeURIComponent(g.id)}">查看場館介紹</a>
-        <a class="btn-primary" href="/?gym=${encodeURIComponent(g.id)}">立即線上預約</a>
+        ${isExposure && externalUrl
+          ? `<a class="btn-primary" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">前往聯繫場館</a>`
+          : `<a class="btn-primary" href="/?gym=${encodeURIComponent(g.id)}">${isExposure ? '在地圖中查看' : '立即線上預約'}</a>`}
       </div>
     </div>
   </article>`;
@@ -179,10 +195,15 @@ export default async function handler(req, res) {
       ''
     ];
     for (const g of allGyms) {
+      const { isExposure, externalUrl, rate } = getGymSeoMeta(g);
       lines.push(`## ${g.name}（${g.city || ''}${g.district || ''}）`);
+      lines.push(`- 場館類型：${isExposure ? '場租場館' : '預約系統合作場館（支援站內線上即時預約）'}`);
       lines.push(`- 地區：${g.city || ''} ${g.district || ''}`);
       lines.push(`- 地址：${g.address || '詳見官網地圖'}`);
-      lines.push(`- 場租報價：NT$ ${g.hourly_rate || 200} / 小時（公開透明、免綁長約）`);
+      lines.push(`- 場租報價：${rate > 0 ? `NT$ ${rate} / 小時（公開透明、免綁長約）` : '依場館官方公告'}`);
+      if (isExposure && externalUrl) {
+        lines.push(`- 官方聯繫／預約連結：${externalUrl}`);
+      }
       if (g.gym_intro) {
         lines.push(`- 場館特色：${String(g.gym_intro).replace(/\s+/g, ' ').slice(0, 180)}`);
       }
@@ -216,13 +237,16 @@ export default async function handler(req, res) {
     }
 
     const cityObj = findCityByName(gym.city);
-    const rate = gym.hourly_rate || 200;
+    const { isExposure, externalUrl, rate } = getGymSeoMeta(gym);
     const sameCityGyms = allGyms.filter(
       (g) => g.id !== gym.id && normalizeCityName(g.city) === normalizeCityName(gym.city)
     );
     const canonicalUrl = `${SITE_ORIGIN}/gym/${encodeURIComponent(gym.id)}`;
-    const title = `${gym.name}｜${gym.city || ''}${gym.district || ''}自由教練場租健身房 NT$${rate}/時｜肌動組 GYMspot`;
-    const description = `${gym.name}位於${gym.city || ''}${gym.district || ''}${gym.address || ''}，自由教練單次場租 NT$${rate}/小時，免綁長約。透過肌動組 GYMspot 線上即時查看空檔並預約授課時段。`;
+    const priceTitlePart = rate > 0 ? ` NT$${rate}/時` : '';
+    const title = `${gym.name}｜${gym.city || ''}${gym.district || ''}自由教練場租健身房${priceTitlePart}｜肌動組 GYMspot`;
+    const description = isExposure
+      ? `${gym.name}位於${gym.city || ''}${gym.district || ''}${gym.address || ''}，${rate > 0 ? `自由教練場租 NT$${rate}/小時，` : ''}透過肌動組 GYMspot 查看場館介紹並前往官方管道聯繫租借。`
+      : `${gym.name}位於${gym.city || ''}${gym.district || ''}${gym.address || ''}，自由教練單次場租 NT$${rate}/小時，免綁長約。透過肌動組 GYMspot 線上即時查看空檔並預約授課時段。`;
     const photos = Array.isArray(gym.photos) ? gym.photos.filter((p) => typeof p === 'string' && p.startsWith('http')) : [];
     const ogImg = gym.cover_image && gym.cover_image.startsWith('http') ? gym.cover_image : photos[0] || `${SITE_ORIGIN}/og-image.jpg?v=2`;
 
@@ -279,12 +303,17 @@ export default async function handler(req, res) {
             <div class="meta">${escapeHtml(gym.city || '')}${escapeHtml(gym.district || '')} · ${escapeHtml(gym.address || '')}</div>
           </div>
           <div style="text-align:right;">
-            <div style="font-size:28px;font-weight:900;color:#b4ff04;">NT$ ${rate} <span style="font-size:14px;color:#cbd5e1;">/ 小時</span></div>
-            <div style="font-size:12px;color:#94a3b8;">公開透明報價 · 免綁長約</div>
+            ${rate > 0
+              ? `<div style="font-size:28px;font-weight:900;color:#b4ff04;">NT$ ${rate} <span style="font-size:14px;color:#cbd5e1;">/ 小時</span></div>`
+              : `<div style="font-size:20px;font-weight:900;color:#f8fafc;">依場館公告</div>`}
+            <div style="font-size:12px;color:#94a3b8;">${isExposure ? '場租場館 · 外部管道聯繫' : '預約系統合作場館 · 公開透明報價'}</div>
           </div>
         </div>
         <div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;">
-          <a class="btn-primary" href="/?gym=${encodeURIComponent(gym.id)}">立即查看空檔並線上預約</a>
+          ${isExposure && externalUrl
+            ? `<a class="btn-primary" href="${escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer">前往官方連結聯繫場租</a>
+               <a class="btn-ghost" href="/?gym=${encodeURIComponent(gym.id)}">在地圖中開啟</a>`
+            : `<a class="btn-primary" href="/?gym=${encodeURIComponent(gym.id)}">${isExposure ? '在地圖中查看場館' : '立即查看空檔並線上預約'}</a>`}
           ${cityObj ? `<a class="btn-ghost" href="/area/${cityObj.slug}">看更多${escapeHtml(cityObj.short)}場租健身房</a>` : ''}
         </div>
       </div>

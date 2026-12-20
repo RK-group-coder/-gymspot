@@ -245,6 +245,56 @@ body {
   border-top-color: #b4ff04;
 }
 
+/* 純曝光場租場館圖釘（沉穩灰白框，一眼區分預約系統合作場館） */
+.pin-bubble.exposure {
+  background: rgba(15, 23, 42, 0.94);
+  border-color: rgba(203, 213, 225, 0.72);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+
+.pin-bubble.exposure .pin-dot {
+  background: #cbd5e1;
+  box-shadow: 0 0 5px rgba(203, 213, 225, 0.65);
+}
+
+.pin-bubble.exposure .pin-price-badge {
+  color: #e2e8f0;
+}
+
+.pin-bubble.exposure .pin-tail {
+  border-top-color: rgba(203, 213, 225, 0.8);
+}
+
+.pin-bubble.exposure:hover,
+.pin-bubble.exposure.active {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), 0 0 18px rgba(255, 255, 255, 0.45);
+}
+
+.pin-bubble.exposure:hover .pin-dot,
+.pin-bubble.exposure.active .pin-dot {
+  background: #0f172a;
+  box-shadow: none;
+}
+
+.pin-bubble.exposure:hover .pin-gym-name,
+.pin-bubble.exposure.active .pin-gym-name {
+  color: #0f172a;
+}
+
+.pin-bubble.exposure:hover .pin-price-badge,
+.pin-bubble.exposure.active .pin-price-badge {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+.pin-bubble.exposure:hover .pin-tail,
+.pin-bubble.exposure.active .pin-tail {
+  border-top-color: #f8fafc;
+}
+
 .user-pulse-marker {
   position: relative;
   width: 22px;

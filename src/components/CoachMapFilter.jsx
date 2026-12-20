@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useCallback } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, Zap, Layers } from 'lucide-react';
 
 function buildWatermarkGradients(leftPct, rightPct) {
   const feather = 6;
@@ -33,7 +33,11 @@ function buildWatermarkGradients(leftPct, rightPct) {
 export default function CoachMapFilter({
   activeCity,
   onCityChange,
-  cityList = []
+  cityList = [],
+  venueMode = 'all',
+  onVenueModeChange,
+  allCount = 0,
+  bookingPartnerCount = 0
 }) {
   const scrollRef = useRef(null);
   const textLayerRef = useRef(null);
@@ -121,6 +125,69 @@ export default function CoachMapFilter({
       >
         GYMspot
       </div>
+      {/* 模式切換：全部場館 vs 僅預約系統合作場館 */}
+      {onVenueModeChange && (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1.25fr',
+          gap: '6px',
+          background: 'rgba(15, 15, 15, 0.92)',
+          padding: '4px',
+          borderRadius: '11px',
+          border: '1px solid #222222',
+          position: 'relative',
+          zIndex: 1
+        }}>
+          <button
+            type="button"
+            onClick={() => onVenueModeChange('all')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '5px',
+              padding: '7px 10px',
+              borderRadius: '8px',
+              border: venueMode === 'all' ? '1px solid rgba(255, 255, 255, 0.35)' : '1px solid transparent',
+              background: venueMode === 'all' ? '#1e293b' : 'transparent',
+              color: venueMode === 'all' ? '#ffffff' : '#94a3b8',
+              fontSize: '12px',
+              fontWeight: venueMode === 'all' ? 800 : 600,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <Layers size={13} />
+            <span>全部場館 ({allCount})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onVenueModeChange('booking_partner')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '5px',
+              padding: '7px 10px',
+              borderRadius: '8px',
+              border: venueMode === 'booking_partner' ? '1px solid #b4ff04' : '1px solid transparent',
+              background: venueMode === 'booking_partner' ? 'rgba(180, 255, 4, 0.16)' : 'transparent',
+              color: venueMode === 'booking_partner' ? '#b4ff04' : '#94a3b8',
+              fontSize: '12px',
+              fontWeight: venueMode === 'booking_partner' ? 900 : 600,
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+              boxShadow: venueMode === 'booking_partner' ? '0 0 10px rgba(180, 255, 4, 0.28)' : 'none',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <Zap size={13} fill={venueMode === 'booking_partner' ? '#b4ff04' : 'none'} />
+            <span>僅預約系統合作 ({bookingPartnerCount})</span>
+          </button>
+        </div>
+      )}
+
       {/* 縣市篩選 (各縣市左側皆標示場館數量) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', position: 'relative', zIndex: 1 }}>
         <div style={{

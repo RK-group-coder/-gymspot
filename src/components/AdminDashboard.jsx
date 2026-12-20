@@ -24,7 +24,9 @@ import {
   Image as ImageIcon,
   Check,
   ChevronRight,
-  X
+  X,
+  Zap,
+  Upload
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import AdminSocialCenter from './AdminSocialCenter';
@@ -32,8 +34,13 @@ import { ensureVenuePortalCreds, getVenuePortalCreds } from '../utils/venuePorta
 import {
   fetchGymApplicationsFromSupabase,
   updateGymApplicationStatusInSupabase,
-  fetchCoachMembersFromSupabase
+  fetchCoachMembersFromSupabase,
+  submitGymApplicationToSupabase,
+  updateGymListingMetaInSupabase
 } from '../lib/supabaseService';
+import { uploadGymImageToStorage } from '../lib/imageStorage';
+import { TAIWAN_CITIES, TAIWAN_DISTRICTS } from '../utils/geo';
+import { geocodeTaiwanAddress, getCityCenter } from '../utils/geocode';
 import { 
   getApplications, 
   updateApplicationStatus, 
@@ -68,6 +75,164 @@ export default function AdminDashboard({ onNavigateHome }) {
   const [lightboxImage, setLightboxImage] = useState(null);
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
+
+  // 快速新增純曝光「場租場館」Modal 狀態
+  const [isQuickExposureOpen, setIsQuickExposureOpen] = useState(false);
+  const [quickForm, setQuickForm] = useState({
+    name: '',
+    shortName: '',
+    city: '台北市',
+    district: '大安區',
+    address: '',
+    hourlyRate: '',
+    externalUrl: '',
+    coverImage: '',
+    gymIntro: ''
+  });
+  const [quickCoverUploading, setQuickCoverUploading] = useState(false);
+  const [quickSubmitting, setQuickSubmitting] = useState(false);
+
+  // 檢視抽屜內編輯場館類型與跳轉網址
+  const [editListingType, setEditListingType] = useState('booking_partner');
+  const [editExternalUrl, setEditExternalUrl] = useState('');
+  const [isSavingListingMeta, setIsSavingListingMeta] = useState(false);
+
+  useEffect(() => {
+    if (selectedApp) {
+      setEditListingType(selectedApp.listingType === 'exposure' ? 'exposure' : 'booking_partner');
+      setEditExternalUrl(selectedApp.externalUrl || '');
+    }
+  }, [selectedApp?.id]);
+
+  const handleSaveListingMeta = async () => {
+    if (!selectedApp) return;
+    setIsSavingListingMeta(true);
+    try {
+      const ok = await updateGymListingMetaInSupabase(selectedApp.id, {
+        listingType: editListingType,
+        externalUrl: editExternalUrl,
+        existingSchedule: selectedApp.availableSchedule || {}
+      });
+      if (ok) {
+        const cleanUrl = editExternalUrl.trim() && !/^https?:\/\//i.test(editExternalUrl.trim())
+          ? `https://${editExternalUrl.trim()}`
+          : editExternalUrl.trim();
+        const updatedSched = {
+          ...(selectedApp.availableSchedule || {}),
+          _listingType: editListingType,
+          _externalUrl: cleanUrl
+        };
+        setApplications((prev) =>
+          prev.map((item) =>
+            item.id === selectedApp.id
+              ? { ...item, listingType: editListingType, externalUrl: cleanUrl, availableSchedule: updatedSched }
+              : item
+          )
+        );
+        setSelectedApp((prev) =>
+          prev ? { ...prev, listingType: editListingType, externalUrl: cleanUrl, availableSchedule: updatedSched } : prev
+        );
+        showToast('✅ 已更新場館模式與跳轉連結！');
+      } else {
+        showToast('⚠️ 更新失敗，請稍後再試');
+      }
+    } finally {
+      setIsSavingListingMeta(false);
+    }
+  };
+
+  const handleQuickCoverUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setQuickCoverUploading(true);
+    try {
+      const url = await uploadGymImageToStorage(file, 'covers');
+      if (!url) {
+        showToast('⚠️ 圖片格式不支援（請使用 JPG、PNG 或 WebP）');
+        return;
+      }
+      setQuickForm((prev) => ({ ...prev, coverImage: url }));
+      showToast('✅ 封面照片已上傳成功');
+    } catch (err) {
+      showToast(`⚠️ 圖片上傳失敗：${err?.message || '請再試一次'}`);
+    } finally {
+      setQuickCoverUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleQuickExposureSubmit = async (e) => {
+    e.preventDefault();
+    if (!quickForm.name.trim() || !quickForm.address.trim() || !quickForm.externalUrl.trim()) {
+      showToast('⚠️ 請填寫場館名稱、詳細地址與外部跳轉網址');
+      return;
+    }
+    setQuickSubmitting(true);
+    try {
+      const newId = `gym-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      let coords = await geocodeTaiwanAddress(quickForm.address.trim(), quickForm.city, quickForm.district);
+      if (!coords) coords = getCityCenter(quickForm.city);
+      const cleanUrl = /^https?:\/\//i.test(quickForm.externalUrl.trim())
+        ? quickForm.externalUrl.trim()
+        : `https://${quickForm.externalUrl.trim()}`;
+      const rateNum = Number(quickForm.hourlyRate);
+      const safeRate = Number.isFinite(rateNum) && rateNum > 0 ? rateNum : 0;
+
+      const payload = {
+        id: newId,
+        status: 'approved',
+        listingType: 'exposure',
+        externalUrl: cleanUrl,
+        name: quickForm.name.trim(),
+        shortName: quickForm.shortName.trim() || quickForm.name.trim(),
+        brand: quickForm.shortName.trim() || quickForm.name.trim(),
+        city: quickForm.city,
+        district: quickForm.district,
+        address: quickForm.address.trim(),
+        lat: coords?.lat || null,
+        lng: coords?.lng || null,
+        phone: '',
+        email: '',
+        hourlyRate: safeRate,
+        gymIntro: quickForm.gymIntro.trim() || '歡迎透過官方連結聯繫預約場租。',
+        coachIntro: '',
+        coverImage: quickForm.coverImage.trim(),
+        photos: quickForm.coverImage.trim() ? [quickForm.coverImage.trim()] : [],
+        availableSchedule: {
+          _listingType: 'exposure',
+          _externalUrl: cleanUrl
+        },
+        agreedTerms: true,
+        submittedAt: new Date().toLocaleString('zh-TW')
+      };
+
+      const saved = await submitGymApplicationToSupabase(payload);
+      if (!saved) {
+        showToast('⚠️ 寫入 Supabase 失敗，請檢查網路或欄位');
+        return;
+      }
+      saveApplication(payload);
+      updateApplicationStatus(newId, 'approved', '管理員快速上架（純曝光場租場館）');
+      setApplications((prev) => [{ ...payload, createdAt: new Date().toISOString() }, ...prev]);
+      setIsQuickExposureOpen(false);
+      setQuickForm({
+        name: '',
+        shortName: '',
+        city: '台北市',
+        district: '大安區',
+        address: '',
+        hourlyRate: '',
+        externalUrl: '',
+        coverImage: '',
+        gymIntro: ''
+      });
+      setActiveTab('approved');
+      confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+      showToast(`🚀 「${payload.name}」已以純曝光場租場館上架至地圖！`);
+    } finally {
+      setQuickSubmitting(false);
+    }
+  };
 
   const loadData = async () => {
     const remoteApps = await fetchGymApplicationsFromSupabase();
@@ -1157,29 +1322,54 @@ export default function AdminDashboard({ onNavigateHome }) {
             ))}
           </div>
 
-          {/* Search Input */}
-          <div style={{
-            position: 'relative',
-            width: '100%',
-            maxWidth: '320px'
-          }}>
-            <Search size={15} color="#64748b" style={{ position: 'absolute', left: '12px', top: '11px' }} />
-            <input
-              type="text"
-              placeholder="搜尋場館名稱、品牌、城市..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+          {/* Right controls: Quick Add Exposure Venue + Search Input */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => setIsQuickExposureOpen(true)}
               style={{
-                width: '100%',
-                background: '#0e1524',
-                border: '1px solid #1e293b',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: '#b4ff04',
+                color: '#0a1402',
+                border: 'none',
                 borderRadius: '10px',
-                padding: '9px 12px 9px 34px',
-                color: '#fff',
+                padding: '9px 15px',
                 fontSize: '13px',
-                outline: 'none'
+                fontWeight: 900,
+                cursor: 'pointer',
+                boxShadow: '0 0 14px rgba(180, 255, 4, 0.25)',
+                whiteSpace: 'nowrap'
               }}
-            />
+            >
+              <PlusCircle size={15} />
+              <span>快速新增純曝光場館</span>
+            </button>
+
+            <div style={{
+              position: 'relative',
+              width: '260px',
+              maxWidth: '100%'
+            }}>
+              <Search size={15} color="#64748b" style={{ position: 'absolute', left: '12px', top: '11px' }} />
+              <input
+                type="text"
+                placeholder="搜尋場館名稱、品牌、城市..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{
+                  width: '100%',
+                  background: '#0e1524',
+                  border: '1px solid #1e293b',
+                  borderRadius: '10px',
+                  padding: '9px 12px 9px 34px',
+                  color: '#fff',
+                  fontSize: '13px',
+                  outline: 'none'
+                }}
+              />
+            </div>
           </div>
         </div>
 
@@ -1238,8 +1428,39 @@ export default function AdminDashboard({ onNavigateHome }) {
                               }}
                             />
                             <div>
-                              <div style={{ fontWeight: 800, color: '#f8fafc', fontSize: '14px' }}>
-                                {app.name}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                <span style={{ fontWeight: 800, color: '#f8fafc', fontSize: '14px' }}>
+                                  {app.name}
+                                </span>
+                                {app.listingType === 'exposure' ? (
+                                  <span style={{
+                                    fontSize: '10.5px',
+                                    fontWeight: 800,
+                                    padding: '2px 7px',
+                                    borderRadius: '999px',
+                                    background: 'rgba(148, 163, 184, 0.16)',
+                                    border: '1px solid rgba(203, 213, 225, 0.35)',
+                                    color: '#cbd5e1'
+                                  }}>
+                                    場租場館
+                                  </span>
+                                ) : (
+                                  <span style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '3px',
+                                    fontSize: '10.5px',
+                                    fontWeight: 800,
+                                    padding: '2px 7px',
+                                    borderRadius: '999px',
+                                    background: 'rgba(180, 255, 4, 0.12)',
+                                    border: '1px solid rgba(180, 255, 4, 0.4)',
+                                    color: '#b4ff04'
+                                  }}>
+                                    <Zap size={10} fill="#b4ff04" />
+                                    預約系統合作
+                                  </span>
+                                )}
                               </div>
                               <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>
                                 {app.brand} · 申請時間：{(() => {
@@ -1261,8 +1482,14 @@ export default function AdminDashboard({ onNavigateHome }) {
                         </td>
 
                         <td style={{ padding: '14px 16px' }}>
-                          <span style={{ color: '#b4ff04', fontWeight: 800 }}>${app.hourlyRate}</span>
-                          <span style={{ fontSize: '11px', color: '#64748b' }}> / hr</span>
+                          {Number(app.hourlyRate) > 0 ? (
+                            <>
+                              <span style={{ color: '#b4ff04', fontWeight: 800 }}>${app.hourlyRate}</span>
+                              <span style={{ fontSize: '11px', color: '#64748b' }}> / hr</span>
+                            </>
+                          ) : (
+                            <span style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 700 }}>依場館公告</span>
+                          )}
                         </td>
 
                         <td style={{ padding: '14px 16px' }}>
@@ -1594,6 +1821,105 @@ export default function AdminDashboard({ onNavigateHome }) {
                       備註：{selectedApp.reviewerNote}
                     </div>
                   )}
+                </div>
+              </div>
+
+              {/* 0. 場館模式與外部跳轉網址設定 */}
+              <div style={{
+                background: '#101726',
+                borderRadius: '14px',
+                border: '1px solid #1e293b',
+                padding: '18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                  <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+                    場館合作模式與外部跳轉連結
+                  </h3>
+                  <button
+                    type="button"
+                    disabled={isSavingListingMeta}
+                    onClick={handleSaveListingMeta}
+                    style={{
+                      background: '#b4ff04',
+                      color: '#0a1402',
+                      border: 'none',
+                      borderRadius: '8px',
+                      padding: '6px 14px',
+                      fontSize: '12px',
+                      fontWeight: 900,
+                      cursor: isSavingListingMeta ? 'wait' : 'pointer',
+                      opacity: isSavingListingMeta ? 0.6 : 1
+                    }}
+                  >
+                    {isSavingListingMeta ? '儲存中...' : '儲存模式設定'}
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setEditListingType('booking_partner')}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      background: editListingType === 'booking_partner' ? 'rgba(180, 255, 4, 0.12)' : '#090e17',
+                      border: editListingType === 'booking_partner' ? '1.5px solid #b4ff04' : '1px solid #1e293b',
+                      color: editListingType === 'booking_partner' ? '#b4ff04' : '#94a3b8',
+                      fontWeight: 800,
+                      fontSize: '12.5px'
+                    }}
+                  >
+                    ⚡ 預約系統合作場館
+                    <div style={{ fontSize: '11px', fontWeight: 500, color: '#94a3b8', marginTop: '3px' }}>
+                      支援站內時段預約＋點數扣抵
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditListingType('exposure')}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      background: editListingType === 'exposure' ? 'rgba(248, 250, 252, 0.1)' : '#090e17',
+                      border: editListingType === 'exposure' ? '1.5px solid #e2e8f0' : '1px solid #1e293b',
+                      color: editListingType === 'exposure' ? '#f8fafc' : '#94a3b8',
+                      fontWeight: 800,
+                      fontSize: '12.5px'
+                    }}
+                  >
+                    場租場館（純曝光）
+                    <div style={{ fontSize: '11px', fontWeight: 500, color: '#94a3b8', marginTop: '3px' }}>
+                      封面＋介紹文＋外部跳轉網址
+                    </div>
+                  </button>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>
+                    外部跳轉網址（LINE / IG / 官網 / 預約連結，純曝光模式適用）
+                  </label>
+                  <input
+                    type="url"
+                    value={editExternalUrl}
+                    onChange={(e) => setEditExternalUrl(e.target.value)}
+                    placeholder="https://lin.ee/... 或 https://www.instagram.com/..."
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      background: '#090e17',
+                      border: '1px solid #1e293b',
+                      borderRadius: '8px',
+                      padding: '9px 12px',
+                      color: '#f8fafc',
+                      fontSize: '13px',
+                      outline: 'none'
+                    }}
+                  />
                 </div>
               </div>
 
@@ -2230,6 +2556,293 @@ export default function AdminDashboard({ onNavigateHome }) {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Modal: 快速新增純曝光場租場館 */}
+      {isQuickExposureOpen && (
+        <div
+          onClick={() => !quickSubmitting && setIsQuickExposureOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1200,
+            background: 'rgba(0, 0, 0, 0.82)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px'
+          }}
+        >
+          <form
+            onSubmit={handleQuickExposureSubmit}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#0e1524',
+              border: '1px solid #26334a',
+              borderRadius: '18px',
+              width: '100%',
+              maxWidth: '620px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.75)',
+              display: 'flex',
+              flexDirection: 'column'
+            }}
+          >
+            <div style={{
+              padding: '18px 24px',
+              borderBottom: '1px solid #1e293b',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between'
+            }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 900, color: '#f8fafc' }}>
+                  快速新增純曝光「場租場館」
+                </h2>
+                <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '3px' }}>
+                  只需封面照、介紹文與外部跳轉網址，送出立即自動核准上線地圖與 SEO 頁面
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsQuickExposureOpen(false)}
+                style={{
+                  background: '#1e293b',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: '32px',
+                  height: '32px',
+                  color: '#cbd5e1',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+                    場館完整名稱 *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={quickForm.name}
+                    onChange={(e) => setQuickForm((p) => ({ ...p, name: e.target.value }))}
+                    placeholder="例如：鐵人訓練工作室 大安館"
+                    style={{
+                      width: '100%', boxSizing: 'border-box', background: '#090e17', border: '1px solid #1e293b',
+                      borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '13px'
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+                    地圖標籤簡稱（選填）
+                  </label>
+                  <input
+                    type="text"
+                    value={quickForm.shortName}
+                    onChange={(e) => setQuickForm((p) => ({ ...p, shortName: e.target.value }))}
+                    placeholder="留空則同完整名稱"
+                    style={{
+                      width: '100%', boxSizing: 'border-box', background: '#090e17', border: '1px solid #1e293b',
+                      borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '13px'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+                    縣市 *
+                  </label>
+                  <select
+                    value={quickForm.city}
+                    onChange={(e) => {
+                      const nextCity = e.target.value;
+                      const nextDist = (TAIWAN_DISTRICTS[nextCity] || [])[0] || '';
+                      setQuickForm((p) => ({ ...p, city: nextCity, district: nextDist }));
+                    }}
+                    style={{
+                      width: '100%', boxSizing: 'border-box', background: '#090e17', border: '1px solid #1e293b',
+                      borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '13px'
+                    }}
+                  >
+                    {TAIWAN_CITIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+                    行政區 *
+                  </label>
+                  <select
+                    value={quickForm.district}
+                    onChange={(e) => setQuickForm((p) => ({ ...p, district: e.target.value }))}
+                    style={{
+                      width: '100%', boxSizing: 'border-box', background: '#090e17', border: '1px solid #1e293b',
+                      borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '13px'
+                    }}
+                  >
+                    {(TAIWAN_DISTRICTS[quickForm.city] || []).map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+                    每小時場租 NT$（選填）
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={quickForm.hourlyRate}
+                    onChange={(e) => setQuickForm((p) => ({ ...p, hourlyRate: e.target.value }))}
+                    placeholder="留空顯示依場館公告"
+                    style={{
+                      width: '100%', boxSizing: 'border-box', background: '#090e17', border: '1px solid #1e293b',
+                      borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '13px'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+                  詳細地址 *（自動解析地圖經緯度）
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={quickForm.address}
+                  onChange={(e) => setQuickForm((p) => ({ ...p, address: e.target.value }))}
+                  placeholder="例如：台北市大安區忠孝東路四段 216 巷 19 號 B1"
+                  style={{
+                    width: '100%', boxSizing: 'border-box', background: '#090e17', border: '1px solid #1e293b',
+                    borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '13px'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#b4ff04', marginBottom: '6px' }}>
+                  外部跳轉網址 *（官方 LINE / IG / 官網 / 預約表單）
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={quickForm.externalUrl}
+                  onChange={(e) => setQuickForm((p) => ({ ...p, externalUrl: e.target.value }))}
+                  placeholder="https://lin.ee/... 或 https://www.instagram.com/..."
+                  style={{
+                    width: '100%', boxSizing: 'border-box', background: '#090e17', border: '1px solid rgba(180,255,4,0.4)',
+                    borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '13px'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+                  封面照片（直接上傳或貼上圖片網址）
+                </label>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    value={quickForm.coverImage}
+                    onChange={(e) => setQuickForm((p) => ({ ...p, coverImage: e.target.value }))}
+                    placeholder="https://... 或點右側按鈕上傳圖片"
+                    style={{
+                      flex: 1, boxSizing: 'border-box', background: '#090e17', border: '1px solid #1e293b',
+                      borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '13px'
+                    }}
+                  />
+                  <label style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '6px',
+                    background: '#1e293b', color: '#f8fafc', border: '1px solid #334155',
+                    borderRadius: '8px', padding: '9px 14px', fontSize: '12.5px', fontWeight: 700,
+                    cursor: quickCoverUploading ? 'wait' : 'pointer', whiteSpace: 'nowrap'
+                  }}>
+                    <Upload size={14} />
+                    <span>{quickCoverUploading ? '上傳中...' : '上傳封面'}</span>
+                    <input
+                      type="file"
+                      accept="image/png, image/jpeg, image/webp"
+                      onChange={handleQuickCoverUpload}
+                      style={{ display: 'none' }}
+                    />
+                  </label>
+                </div>
+                {quickForm.coverImage && (
+                  <img
+                    src={quickForm.coverImage}
+                    alt="封面預覽"
+                    style={{
+                      marginTop: '10px', width: '100%', maxHeight: '160px', objectFit: 'cover',
+                      borderRadius: '10px', border: '1px solid #1e293b'
+                    }}
+                  />
+                )}
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '6px' }}>
+                  場館介紹文
+                </label>
+                <textarea
+                  rows={4}
+                  value={quickForm.gymIntro}
+                  onChange={(e) => setQuickForm((p) => ({ ...p, gymIntro: e.target.value }))}
+                  placeholder="輸入場館環境、主要器材、交通位置或場租說明..."
+                  style={{
+                    width: '100%', boxSizing: 'border-box', background: '#090e17', border: '1px solid #1e293b',
+                    borderRadius: '8px', padding: '10px 12px', color: '#fff', fontSize: '13px', resize: 'vertical', lineHeight: 1.6
+                  }}
+                />
+              </div>
+            </div>
+
+            <div style={{
+              padding: '14px 24px',
+              borderTop: '1px solid #1e293b',
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: '10px'
+            }}>
+              <button
+                type="button"
+                onClick={() => setIsQuickExposureOpen(false)}
+                style={{
+                  background: '#1e293b', color: '#cbd5e1', border: 'none',
+                  borderRadius: '8px', padding: '10px 18px', fontWeight: 700, fontSize: '13px', cursor: 'pointer'
+                }}
+              >
+                取消
+              </button>
+              <button
+                type="submit"
+                disabled={quickSubmitting || quickCoverUploading}
+                style={{
+                  background: '#b4ff04', color: '#0a1402', border: 'none',
+                  borderRadius: '8px', padding: '10px 22px', fontWeight: 900, fontSize: '13.5px',
+                  cursor: (quickSubmitting || quickCoverUploading) ? 'wait' : 'pointer',
+                  opacity: (quickSubmitting || quickCoverUploading) ? 0.65 : 1
+                }}
+              >
+                {quickSubmitting ? '定位並上架中...' : '立即發布上架至地圖'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

@@ -48,7 +48,7 @@ export default function App() {
   // Master Gyms List (instant localStorage cache + Vercel Edge/Supabase fast query)
   const [gyms, setGyms] = useState(() => {
     try {
-      const cached = localStorage.getItem('gymspot_gyms_lite_cache_v2');
+      const cached = localStorage.getItem('gymspot_gyms_lite_cache_v3');
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -96,22 +96,32 @@ export default function App() {
           const prevMap = new Map(prev.map((g) => [g.id, g]));
           const nextList = approvedRows.map((g) => {
             const existing = prevMap.get(g.id);
-            const rate = g.pricing?.hourlyRate || g.hourlyRate || g.hourly_rate || existing?.pricing?.hourlyRate || 200;
+            const listingType = g.listingType === 'exposure' || g.availableSchedule?._listingType === 'exposure'
+              ? 'exposure'
+              : 'booking_partner';
+            const externalUrl = (g.externalUrl || g.availableSchedule?._externalUrl || '').trim();
+            const rawRate = Number(g.pricing?.hourlyRate ?? g.hourlyRate ?? g.hourly_rate ?? 0);
+            const rate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : (listingType === 'exposure' ? 0 : 200);
             const resolved = resolveCoords(g, existing);
             const merged = {
               ...existing,
               ...g,
+              listingType,
+              externalUrl,
+              hourlyRate: rate,
               coverImage: g.coverImage || existing?.coverImage || '',
               photos: existing?.photos?.length ? existing.photos : (g.photos || []),
               lat: resolved.lat,
               lng: resolved.lng,
               _needsGeocode: resolved.needsGeocode,
-              pricing: g.pricing || existing?.pricing || {
+              pricing: {
+                ...(existing?.pricing || {}),
+                ...(g.pricing || {}),
                 hourlyRate: rate,
                 offPeakPerHour: rate,
                 peakPerHour: rate,
-                studentCleanFee: 0,
-                cleanFeeDesc: '免收學員人頭清潔費',
+                studentCleanFee: existing?.pricing?.studentCleanFee || 0,
+                cleanFeeDesc: existing?.pricing?.cleanFeeDesc || '免收學員人頭清潔費',
                 peakHoursRange: '全時段開放',
                 offPeakHoursRange: '依週時段表格勾選開放',
                 packageDeals: []
@@ -130,7 +140,7 @@ export default function App() {
                   : '',
               photos: []
             }));
-            localStorage.setItem('gymspot_gyms_lite_cache_v2', JSON.stringify(liteCache));
+            localStorage.setItem('gymspot_gyms_lite_cache_v3', JSON.stringify(liteCache));
           } catch {}
           return nextList;
         });
@@ -183,6 +193,7 @@ export default function App() {
     }
   });
   const [searchQuery, setSearchQuery] = useState('');
+  const [venueMode, setVenueMode] = useState('all'); // 'all' | 'booking_partner'
   const [focusTarget, setFocusTarget] = useState(null);
   const [sortBy, setSortBy] = useState('distance');
 
@@ -537,10 +548,30 @@ export default function App() {
     '全部縣市': { lat: 23.8500, lng: 120.9500, zoom: 8 }
   };
 
+  // Mode-filtered gyms: 'all' (全部場館) vs 'booking_partner' (僅預約系統合作場館)
+  const bookingPartnerCount = useMemo(
+    () => gyms.filter((g) => g.listingType !== 'exposure').length,
+    [gyms]
+  );
+
+  const modeFilteredGyms = useMemo(() => {
+    if (venueMode === 'booking_partner') {
+      return gyms.filter((g) => g.listingType !== 'exposure');
+    }
+    return gyms;
+  }, [gyms, venueMode]);
+
+  const handleVenueModeChange = (nextMode) => {
+    setVenueMode(nextMode);
+    if (nextMode === 'booking_partner' && selectedGym?.listingType === 'exposure') {
+      setSelectedGym(null);
+    }
+  };
+
   // Dynamic City List with venue count marked on the left
   const cityList = useMemo(() => {
     const counts = {};
-    gyms.forEach(g => {
+    modeFilteredGyms.forEach(g => {
       counts[g.city] = (counts[g.city] || 0) + 1;
     });
     const knownOrder = ['台北市', '新北市', '台中市', '高雄市'];
@@ -553,16 +584,16 @@ export default function App() {
     // Cities with gyms first (by known order / count), empty ones after
     sortedCities.sort((a, b) => (counts[b] ? 1 : 0) - (counts[a] ? 1 : 0));
     return [
-      { name: '全部縣市', count: gyms.length },
+      { name: '全部縣市', count: modeFilteredGyms.length },
       ...sortedCities.map(city => ({ name: city, count: counts[city] || 0 }))
     ];
-  }, [gyms]);
+  }, [modeFilteredGyms]);
 
   // Dynamic District List with venue count marked on the left
   const districtList = useMemo(() => {
     const relevantGyms = activeCity === '全部縣市'
-      ? gyms
-      : gyms.filter(g => g.city === activeCity);
+      ? modeFilteredGyms
+      : modeFilteredGyms.filter(g => g.city === activeCity);
 
     const counts = {};
     relevantGyms.forEach(g => {
@@ -580,7 +611,7 @@ export default function App() {
       { name: '全部行政區', count: relevantGyms.length },
       ...sortedDistricts.map(district => ({ name: district, count: counts[district] || 0 }))
     ];
-  }, [gyms, activeCity]);
+  }, [modeFilteredGyms, activeCity]);
 
   // Filter Handlers with automatic map camera fly-to
   const handleCityChange = (cityName) => {
@@ -687,7 +718,7 @@ export default function App() {
 
   // Calculate Distances and Apply Two-tier Filters & Sorting
   const processedGyms = useMemo(() => {
-    let list = gyms.map((gym) => {
+    let list = modeFilteredGyms.map((gym) => {
       const distance = calculateDistanceKm(
         userLocation.lat,
         userLocation.lng,
@@ -810,7 +841,7 @@ export default function App() {
     }
 
     return list;
-  }, [gyms, userLocation, hasRealLocation, isLoggedIn, coachArea, sessionRandomSalt, activeCity, activeDistrict, searchQuery, sortBy, selectedGym]);
+  }, [modeFilteredGyms, gyms, userLocation, hasRealLocation, isLoggedIn, coachArea, sessionRandomSalt, activeCity, activeDistrict, searchQuery, sortBy, selectedGym]);
 
   const verifiedCount = useMemo(() => gyms.filter(g => g.isVerified).length, [gyms]);
 
@@ -1203,7 +1234,7 @@ export default function App() {
           >
             <div className="sheet-handle" />
           </div>
-          {/* Top of Sidebar: Two-tier City & District Filter */}
+          {/* Top of Sidebar: Mode Toggle + Two-tier City & District Filter */}
           <div style={{ flexShrink: 0 }}>
             <CoachMapFilter
               activeCity={activeCity}
@@ -1213,6 +1244,10 @@ export default function App() {
               cityList={cityList}
               districtList={districtList}
               onResetFilters={handleResetFilters}
+              venueMode={venueMode}
+              onVenueModeChange={handleVenueModeChange}
+              allCount={gyms.length}
+              bookingPartnerCount={bookingPartnerCount}
             />
           </div>
 
@@ -1228,7 +1263,7 @@ export default function App() {
             {/* Header inside list */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
               <span style={{ fontSize: '14px', fontWeight: 700, color: '#e2e8f0' }}>
-                場租健身房清單 ({processedGyms.length})
+                {venueMode === 'booking_partner' ? '預約系統合作場館清單' : '場租健身房清單'} ({processedGyms.length})
               </span>
             </div>
 

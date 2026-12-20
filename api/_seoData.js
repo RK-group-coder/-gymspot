@@ -249,7 +249,7 @@ export function escapeHtml(str) {
 
 export async function fetchApprovedGymsForSeo() {
   const cols =
-    'id,name,short_name,city,district,address,lat,lng,hourly_rate,gym_intro,coach_intro,cover_image,photos';
+    'id,name,short_name,city,district,address,lat,lng,hourly_rate,gym_intro,coach_intro,cover_image,photos,available_schedule';
   const url = `${SUPABASE_URL}/rest/v1/gym_applications?status=eq.approved&order=created_at.desc&select=${encodeURIComponent(cols)}`;
   try {
     const res = await fetch(url, {
@@ -265,3 +265,4 @@ export async function fetchApprovedGymsForSeo() {
     return [];
   }
 }
+
