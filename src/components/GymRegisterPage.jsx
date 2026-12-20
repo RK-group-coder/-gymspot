@@ -1492,8 +1492,12 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                   num: '3',
                   name: 'gymIntro',
                   title: '場館介紹',
-                  hint: '介紹您的場館環境特色、器材與氛圍（若未填寫，前台將自動顯示「無場館介紹」）',
-                  placeholder: '例如：本館位於大安區捷運站旁，空間約 80 坪，配備 4 座深蹲架、自由重量區與衝刺草皮區，採光明亮、空調舒適...'
+                  hint: isExposure
+                    ? '介紹您的場館環境特色、器材設備、場租方案與價格、預約流程或入場須知（若未填寫，前台將自動顯示「無場館介紹」）'
+                    : '介紹您的場館環境特色、器材與氛圍（若未填寫，前台將自動顯示「無場館介紹」）',
+                  placeholder: isExposure
+                    ? '例如：本館位於大安區捷運站旁，配備 4 座深蹲架與自由重量區。\n【場租方案與價格】單次 250 元／小時，另有月租／時數包方案。\n【預約流程】點擊上方連結加入官方 LINE，傳送教練證照與欲預約時段即可安排...'
+                    : '例如：本館位於大安區捷運站旁，空間約 80 坪，配備 4 座深蹲架、自由重量區與衝刺草皮區，採光明亮、空調舒適...'
                 },
                 ...(!isExposure ? [{
                   num: '4',
@@ -1679,12 +1683,12 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                         fontWeight: 700,
                         color: isExposure ? (coverPhoto ? '#b4ff04' : '#f59e0b') : (venuePhotos.length >= 4 && venuePhotos.length <= 10 ? '#b4ff04' : '#ef4444')
                       }}>
-                        {isExposure ? '上傳 1 張封面圖即可（右側實景照選填）' : '至少 4 張，至多 10 張 *'}
+                        {isExposure ? '僅「首頁圖」必填（右側補充圖皆為選填）' : '至少 4 張，至多 10 張 *'}
                       </span>
                     </div>
                     <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '6px' }}>
                       {isExposure
-                        ? '左側上傳 1 張首頁封面圖即可快速送出；若想展示更多器材與環境，也可於右側自由補傳（至多 10 張）'
+                        ? '左側上傳 1 張首頁封面圖即可快速送出；右側可自由補傳場館器材、方案價格介紹圖、預約流程圖等（選填，至多 10 張）'
                         : '左側上傳 1 張首頁圖；右側上傳 4～10 張場館／器材照片（建議：場地全貌、深蹲架、自由重量區、有氧及特色器材）'}
                     </div>
                   </div>
@@ -1695,23 +1699,31 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                     fontWeight: 700,
                     padding: '6px 12px',
                     borderRadius: '8px',
-                    background: venuePhotos.length >= 4 ? 'rgba(180, 255, 4, 0.12)' : venuePhotos.length > 0 ? 'rgba(245, 158, 11, 0.15)' : '#121927',
-                    color: venuePhotos.length >= 4 ? '#b4ff04' : venuePhotos.length > 0 ? '#f59e0b' : '#94a3b8',
-                    border: venuePhotos.length >= 4 ? '1px solid rgba(180, 255, 4, 0.3)' : venuePhotos.length > 0 ? '1px solid rgba(245, 158, 11, 0.3)' : '1px solid #243248',
+                    background: (isExposure ? coverPhoto : venuePhotos.length >= 4) ? 'rgba(180, 255, 4, 0.12)' : venuePhotos.length > 0 ? 'rgba(245, 158, 11, 0.15)' : '#121927',
+                    color: (isExposure ? coverPhoto : venuePhotos.length >= 4) ? '#b4ff04' : venuePhotos.length > 0 ? '#f59e0b' : '#94a3b8',
+                    border: (isExposure ? coverPhoto : venuePhotos.length >= 4) ? '1px solid rgba(180, 255, 4, 0.3)' : venuePhotos.length > 0 ? '1px solid rgba(245, 158, 11, 0.3)' : '1px solid #243248',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px'
                   }}>
-                    {venuePhotos.length >= 4 ? (
+                    {(isExposure ? coverPhoto : venuePhotos.length >= 4) ? (
                       <CheckCircle2 size={14} color="#b4ff04" />
                     ) : (
                       <AlertCircle size={14} color={venuePhotos.length > 0 ? '#f59e0b' : '#94a3b8'} />
                     )}
                     <span>
-                      {venuePhotos.length === 0 && '尚未上傳（至少 4 張，至多 10 張）'}
-                      {venuePhotos.length > 0 && venuePhotos.length < 4 && `已選 ${venuePhotos.length} / 10 張（還差 ${4 - venuePhotos.length} 張）`}
-                      {venuePhotos.length >= 4 && venuePhotos.length < 10 && `已選 ${venuePhotos.length} / 10 張（已達標，可再新增 ${10 - venuePhotos.length} 張）`}
-                      {venuePhotos.length === 10 && '已選 10 / 10 張（已達上限）'}
+                      {isExposure ? (
+                        coverPhoto
+                          ? `首頁圖已就緒・補充圖 ${venuePhotos.length} / 10 張（選填）`
+                          : `尚未上傳首頁圖（必填）・補充圖 ${venuePhotos.length} / 10 張（選填）`
+                      ) : (
+                        <>
+                          {venuePhotos.length === 0 && '尚未上傳（至少 4 張，至多 10 張）'}
+                          {venuePhotos.length > 0 && venuePhotos.length < 4 && `已選 ${venuePhotos.length} / 10 張（還差 ${4 - venuePhotos.length} 張）`}
+                          {venuePhotos.length >= 4 && venuePhotos.length < 10 && `已選 ${venuePhotos.length} / 10 張（已達標，可再新增 ${10 - venuePhotos.length} 張）`}
+                          {venuePhotos.length === 10 && '已選 10 / 10 張（已達上限）'}
+                        </>
+                      )}
                     </span>
                   </div>
                 </div>
@@ -1816,10 +1828,21 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                   {/* 右側：場館／器材照片 */}
                   <div>
                     <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#e2e8f0', marginBottom: '4px' }}>
-                      場館／器材照片 <span style={{ color: '#ef4444' }}>*</span>
-                      <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#94a3b8', marginLeft: '8px' }}>4～10 張・查看場館時的照片牆</span>
+                      {isExposure ? (
+                        <>
+                          其他補充圖片 <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#94a3b8' }}>（選填）</span>
+                          <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#94a3b8', marginLeft: '6px' }}>至多 10 張・查看場館時的照片牆</span>
+                        </>
+                      ) : (
+                        <>
+                          場館／器材照片 <span style={{ color: '#ef4444' }}>*</span>
+                          <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#94a3b8', marginLeft: '8px' }}>4～10 張・查看場館時的照片牆</span>
+                        </>
+                      )}
                     </div>
-                    <div style={{ height: '16px' }} />
+                    <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '10px', minHeight: '16px' }}>
+                      {isExposure ? '可放場館器材、方案價格介紹圖、預約流程說明圖等' : ''}
+                    </div>
                   {/* Upload Zone */}
                   <div
                     onClick={() => {
@@ -1847,12 +1870,16 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                   >
                     <ImageIcon size={32} color={venuePhotos.length >= 10 ? '#475569' : '#64748b'} style={{ margin: '0 auto 10px' }} />
                     <div style={{ fontSize: '14px', color: venuePhotos.length >= 10 ? '#94a3b8' : '#cbd5e1', fontWeight: 700 }}>
-                      {venuePhotos.length >= 10 ? '已達 10 張照片上限' : '點擊上傳或拖曳場館／器材照片至此'}
+                      {venuePhotos.length >= 10
+                        ? '已達 10 張照片上限'
+                        : (isExposure ? '點擊上傳或拖曳器材／方案／流程圖至此' : '點擊上傳或拖曳場館／器材照片至此')}
                     </div>
                     <div style={{ fontSize: '12px', color: '#64748b', marginTop: '6px' }}>
                       {venuePhotos.length >= 10 
                         ? '如需更換照片，請點擊下方預覽圖右上角的垃圾桶圖示刪除' 
-                        : `支援 JPG、PNG、WEBP，至少 4 張，至多 10 張（目前 ${venuePhotos.length} / 10）`}
+                        : (isExposure
+                            ? `支援 JPG、PNG、WEBP，選填至多 10 張（目前 ${venuePhotos.length} / 10）`
+                            : `支援 JPG、PNG、WEBP，至少 4 張，至多 10 張（目前 ${venuePhotos.length} / 10）`)}
                     </div>
                     <input
                       ref={photoInputRef}
