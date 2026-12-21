@@ -179,7 +179,7 @@ export default function CoachMapFilter({
               whiteSpace: 'nowrap'
             }}
           >
-            <span>僅合作場館 ({bookingPartnerCount})</span>
+            <span>預約合作場館 ({bookingPartnerCount})</span>
           </button>
         </div>
       )}

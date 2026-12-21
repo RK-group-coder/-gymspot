@@ -1263,7 +1263,7 @@ export default function App() {
             {/* Header inside list */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
               <span style={{ fontSize: '14px', fontWeight: 700, color: '#e2e8f0' }}>
-                {venueMode === 'booking_partner' ? '合作場館清單' : '場租健身房清單'} ({processedGyms.length})
+                {venueMode === 'booking_partner' ? '預約合作場館清單' : '場租健身房清單'} ({processedGyms.length})
               </span>
             </div>
 
