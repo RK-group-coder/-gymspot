@@ -904,7 +904,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                       </span>
                     </div>
                     <div style={{ fontSize: '12.5px', color: '#cbd5e1', lineHeight: 1.6 }}>
-                      沿用您原本的 LINE／IG／表單預約方式！只需上傳<strong> 1 張封面照、介紹文與跳轉網址</strong>，免填排班表，直接獲得地圖＋SEO／GEO 曝光。
+                      僅需<strong>基本資訊、一張封面、介紹文、跳轉網址</strong>，即上架網站地圖，建立 SEO / GEO 增加場館曝光。
                     </div>
                   </button>
 
