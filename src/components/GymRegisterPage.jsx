@@ -934,7 +934,7 @@ export default function GymRegisterPage({ onNavigateHome, onOpenTerms, onOpenAnt
                       </span>
                     </div>
                     <div style={{ fontSize: '12.5px', color: '#cbd5e1', lineHeight: 1.6 }}>
-                      享有免費專屬管理後台、每週排班表、自動通知審核與地圖<strong>螢光綠醒目合作標籤</strong>，並列入「僅預約系統合作」專屬篩選。
+                      享有免費專屬管理後台、每週排班表、自動通知審核與地圖<strong>螢光綠醒目合作標籤</strong>，並列入「預約系統合作」專屬篩選。
                     </div>
                   </button>
                 </div>
